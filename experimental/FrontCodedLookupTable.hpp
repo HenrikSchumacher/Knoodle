@@ -3,11 +3,11 @@
 
 namespace Knoodle
 {
-    /*!@brief A class for a lookupt table whose keys are fixed-size byte sequences. This is optimized for low storage space and descently fast lookup. An insertion operation has been omitted intentionally.
+    /*!@brief A class for a lookup table whose keys are fixed-size byte sequences. This is optimized for low storage space and descently fast lookup. An insertion operation has been omitted intentionally.
      */
     
     template<IntQ Int_,typename Value_T_>
-    class FrontEncodedLookupTable final
+    class FrontCodedLookupTable final
     {
         
     public:
@@ -16,7 +16,7 @@ namespace Knoodle
         using Byte_T  = unsigned char;
         using Value_T = Value_T_;
         
-        using Class_T = FrontEncodedLookupTable;
+        using Class_T = FrontCodedLookupTable;
         
         struct FindResult_T
         {
@@ -52,8 +52,6 @@ namespace Knoodle
         Int block_size  = default_block_size;
         Int last_block_size = 0;
         
-        // For each prefix byte `p` this table stores the first position of an entry greater or equal to `[p,0,0...]`.
-        
         Tensor2<Byte_T ,Int> block_keys;
         Tensor1<Int    ,Int> block_ptr;
         Tensor1<Byte_T ,Int> buffer;
@@ -61,54 +59,21 @@ namespace Knoodle
         mutable Tensor1<Byte_T,Int> last_key;
         mutable Tensor1<Byte_T,Int> this_key;
         
-        bool loadedQ = false;
-        bool failedQ = false;
+        bool blockedQ = false;
+        bool loadedQ  = false;
+        bool failedQ  = false;
         
     public:
         
-        FrontEncodedLookupTable() = default;
+        FrontCodedLookupTable() = default;
         
-        ~FrontEncodedLookupTable() = default;
-        
-        template<IntQ I_0, IntQ I_1, IntQ I_2>
-        int Reset(
-            const I_0 key_count_,
-            const I_1 key_size_,
-            const I_2 block_size_ = default_block_size
-        )
+        ~FrontCodedLookupTable() = default;
+
+        bool BlockedQ() const
         {
-            loadedQ = false;
-            failedQ = true;
-            
-            // TODO: We have to check whether Int is large enough.
-            
-            if( std::cmp_less(key_size_, 0) ) { return 1; }
-
-            if( std::cmp_greater(key_size_, 256) ) { return 2; }
-        
-            if( std::cmp_less(key_count_, 0) ) { return 3; }
-            
-            if( std::cmp_less(block_size_, 0) ) { return 4; }
-            
-            key_count   = static_cast<Int>(Ramp(key_count_));
-            key_size    = Max(Int{1},static_cast<Int>(Ramp(key_size_)));
-            block_size  = Max(Int{1},static_cast<Int>(Ramp(block_size_)));
-            block_count = CeilDivide(key_count,block_size);
-            last_block_size = (block_count > Int{0}) ? (key_count - (block_count - Int{1}) * block_size) : Int{0};
-            
-            block_keys  = Tensor2<Byte_T ,Int>(block_count + Int{1}, key_size);
-            block_ptr   = Tensor1<Int    ,Int>(block_count + Int{1});
-            buffer      = Tensor1<Value_T,Int>((key_count - block_count) * key_size, -1);
-            values      = Tensor1<Value_T,Int>(key_count);
-            last_key    = Tensor1<Byte_T ,Int>(key_size);
-            this_key    = Tensor1<Byte_T ,Int>(key_size);
-        
-            loadedQ     = false;
-            failedQ     = false;
-            
-            return 0;
+            return blockedQ;
         }
-
+        
         bool LoadedQ() const
         {
             return loadedQ;
@@ -169,24 +134,61 @@ namespace Knoodle
             return values;
         }
         
-#include "FrontEncodedLookupTable/Load.hpp"
-#include "FrontEncodedLookupTable/Find.hpp"
+        Size_T ValueByteCount() const
+        {
+            return sizeof(Value_T);
+        }
+        
+        Size_T IntByteCount() const
+        {
+            return sizeof(Int);
+        }
+        
+        Size_T AllocatedByteCount() const
+        {
+            Size_T byte_count = 0;
+            
+            byte_count += ToSize_T(block_ptr.Size() ) * sizeof(Int    );
+            byte_count += ToSize_T(last_key.Size()  ) * sizeof(Byte_T );
+            byte_count += ToSize_T(this_key.Size()  ) * sizeof(Byte_T );
+            byte_count += ToSize_T(block_keys.Size()) * sizeof(Byte_T );
+            byte_count += ToSize_T(buffer.Size()    ) * sizeof(Byte_T );
+            byte_count += ToSize_T(values.Size()    ) * sizeof(Value_T);
+            
+            return byte_count;
+        }
+        
+        std::string AllocatedByteCountString() const
+        {
+            return OutString::FromMisc( ClassName(), " allocations \n"
+                , "\t" , TOOLS_MEM_DUMP_STRING(block_ptr)
+                , "\t" , TOOLS_MEM_DUMP_STRING(last_key)
+                , "\t" , TOOLS_MEM_DUMP_STRING(this_key)
+                , "\t" , TOOLS_MEM_DUMP_STRING(block_keys)
+                , "\t" , TOOLS_MEM_DUMP_STRING(buffer)
+                , "\t" , TOOLS_MEM_DUMP_STRING(values) );
+        }
+
+#include "FrontCodedLookupTable/Helpers.hpp"
+#include "FrontCodedLookupTable/Reset.hpp"
+#include "FrontCodedLookupTable/Load.hpp"
+#include "FrontCodedLookupTable/Find.hpp"
                        
     public:
         
         using Msgr = Tools::Messenger<Class_T>;
 
         template<typename A>
-        static auto MethodName( const A & tag )
+        static consteval auto MethodName( const A & tag )
         {
             return Msgr::MethodName(tag);
         }
         
-        static auto ClassName()
+        static consteval auto ClassName()
         {
-            return ct_string("FrontEncodedLookupTable<") + TypeName<Int> + "," + TypeName<Value_T> + ">";
+            return ct_string("FrontCodedLookupTable<") + TypeName<Int> + "," + TypeName<Value_T> + ">";
         }
     
-    }; // class FrontEncodedLookupTable
+    }; // class FrontCodedLookupTable
 
 } // namespace Knoodle

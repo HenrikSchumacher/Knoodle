@@ -1,24 +1,29 @@
 private:
 
-static int MemCmp( const Byte_T * key_0, const Byte_T * key_1, const Int n )
-{
-    return std::memcmp(key_0,key_1,static_cast<Size_T>(n));
-}
-
 std::pair<Int,int> FindBlock() const
 {
     const Int n = key_size;
     Int L = 0;
-    Int R = block_count;
+    Int R = block_keys.Dim(0) - Int{1};
     
     int cmp = MemCmp(this_key.data(),block_keys.data(L),n);
     
-    if( cmp  < 0 ) { return {L,3}; } // Mark as failed.
+//    TOOLS_DUMP(this_key);
+//    TOOLS_DUMP(L);
+//    TOOLS_DUMP(R);
+//    TOOLS_DUMP(block_keys);
+//    valprint("L", OutString::FromVector(block_keys.data(L),key_size));
+//    valprint("R", OutString::FromVector(block_keys.data(R),key_size));
+//    TOOLS_DUMP(cmp);
+    
+    if( cmp  < 0 ) { return {L,3}; } // Mark as lower fail.
     if( cmp == 0 ) { return {L,1}; } // Mark as exact hit.
     
     cmp = MemCmp(this_key.data(),block_keys.data(R),n);
     
-    if( cmp  > 0 ) { return {R,3}; } // Mark as failed.
+//    TOOLS_DUMP(cmp);
+    
+    if( cmp  > 0 ) { return {R,4}; } // Mark as upper fail.
     if( cmp == 0 ) { return {R,2}; } // Mark as exact hit on last entry.
 
     // Invariants from here on: entry L <= this_key < entry R
@@ -52,20 +57,30 @@ public:
 template<IntQ I>
 FindResult_T Find( cptr<I> key ) const
 {
+    if( key_count <= Int{0} ) { return NotFound; }
+    
     this_key.Read(key);
+//    TOOLS_DUMP(this_key);
     
     auto [b,info] = FindBlock();
 
     Int k = b * block_size;
+//    
+//    TOOLS_DUMP(b);
+//    TOOLS_DUMP(info);
+//    TOOLS_DUMP(k);
     
     switch( info )
     {
         case 0  : break; // Move on to search within the block.
         case 3  : return NotFound;
+        case 4  : return NotFound;
         case 1  : return {values[k], 0};
         case 2  : return {values[key_count - Int(1)],0};
         default : return NotFound;
     }
+    
+    if( !blockedQ ) { return NotFound; }
     
     last_key.Read(block_keys.data(b));
     

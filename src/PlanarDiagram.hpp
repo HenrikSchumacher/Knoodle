@@ -790,20 +790,19 @@ namespace Knoodle
         
         std::string AllocatedByteCountString() const
         {
-            return
-                ClassName() + " allocations \n"
-                + "\t" + TOOLS_MEM_DUMP_STRING(C_arcs)
-                + "\t" + TOOLS_MEM_DUMP_STRING(C_state)
+            return OutString::FromMisc( ClassName(), " allocations \n"
+                , "\t" , TOOLS_MEM_DUMP_STRING(C_arcs)
+                , "\t" , TOOLS_MEM_DUMP_STRING(C_state)
 #ifdef PD_ALLOCATE_SCRATCH
-                + "\t" + TOOLS_MEM_DUMP_STRING(C_scratch)
+                , "\t" , TOOLS_MEM_DUMP_STRING(C_scratch)
 #endif
-                + "\t" + TOOLS_MEM_DUMP_STRING(A_cross)
-                + "\t" + TOOLS_MEM_DUMP_STRING(A_state)
-                + "\t" + TOOLS_MEM_DUMP_STRING(A_color)
+                , "\t" , TOOLS_MEM_DUMP_STRING(A_cross)
+                , "\t" , TOOLS_MEM_DUMP_STRING(A_state)
+                , "\t" , TOOLS_MEM_DUMP_STRING(A_color)
 #ifdef PD_ALLOCATE_SCRATCH
-                + "\t" + TOOLS_MEM_DUMP_STRING(A_scratch)
+                , "\t" , TOOLS_MEM_DUMP_STRING(A_scratch)
 #endif
-                ;
+                );
         }
         
         /*!@brief A coarse estimator of memory in use for this class instance. Does not account for quantities stored in the class' cache.*/
