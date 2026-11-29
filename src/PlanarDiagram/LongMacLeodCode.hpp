@@ -112,19 +112,10 @@ void WriteLongMacLeodCode( mptr<T> code ) const
             const T g_s_i = code[s_i];
             const T g_t_i = code[t_i];
             
-            if( g_s_i != g_t_i )
-            {
-                return (g_s_i > g_t_i);
-            }
+            if( g_s_i != g_t_i ) { return (g_s_i > g_t_i); }
                 
-            if( g_s_i > g_t_i )
-            {
-                return true;
-            }
-            else if( g_s_i < g_t_i )
-            {
-                return false;
-            }
+//            if( g_s_i > g_t_i ) { return true;  }
+//            if( g_s_i < g_t_i ) { return false; }
         }
         
         return false;

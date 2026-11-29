@@ -2,6 +2,7 @@
 
 namespace Tools
 {
+    
     /*!@brief Convert a little-endian byte sequence to an unsigned integer.
      *
      * The _first_ byte of the input is interpreted as _least_ significant; it is moved to the least significant byte of the output. Superfluous input bytes are ignored.
@@ -15,12 +16,12 @@ namespace Tools
      * @tparam N Compile-time length of byte sequence; when > 0, the input `N` is used as byte length; otherwise, `n` is used.
      *
      * @tparam keep_high_bytesQ Whether to keep the high bytes of `x` as they were. If you want to overwrite only the lower `n` bytes of `x`, but keep the other ones, then set this to `false`.
-     *
-     * @tparam Byte_T Type to represent the bytes. All but the least significant `CHAR_BIT` bits will be ignored.
-     *
-     * @tparam UInt The unsigned integer type of the output.
      */
-    template<Size_T N = VarSize, bool keep_high_bytesQ = false, IntQ Byte_T, UnsignedIntQ UInt, IntQ ExtInt = Size_T>
+    template<
+        Size_T N = VarSize,
+        bool keep_high_bytesQ = false,
+        IntQ Byte_T, UnsignedIntQ UInt, IntQ ExtInt = Size_T
+    >
     constexpr void FromLittleEndian( cptr<Byte_T> b, mref<UInt> x, const ExtInt n = static_cast<ExtInt>(N) )
     {
         if constexpr( std::endian::native == std::endian::little )
@@ -29,6 +30,7 @@ namespace Tools
             {
                 x = UInt{0};
             }
+            
             copy_buffer<N>( b, reinterpret_cast<UInt8 *>(&x), ToSize_T(n) );
         }
         else
@@ -84,13 +86,12 @@ namespace Tools
      *
      * @param n Length of the byte sequence.
      *
-     * @tparam Byte_T Type to represent the bytes. All but the least significant `CHAR_BIT` bits will be ignored.
-     *
-     * @tparam UInt The unsigned integer type of the input.
+     * @tparam N Compile-time length of byte sequence; when > 0, the input `N` is used as byte length; otherwise, `n` is used.
      */
     template<Size_T N = VarSize, UnsignedIntQ UInt, IntQ Byte_T, IntQ ExtInt = Size_T>
     constexpr void ToLittleEndian( cref<UInt> x, mptr<Byte_T> b, const ExtInt n = static_cast<ExtInt>(N) )
     {
+        
         if constexpr( std::endian::native == std::endian::little )
         {
             copy_buffer( reinterpret_cast<const UInt8 *>(&x), b, ToSize_T(n) );
@@ -131,10 +132,6 @@ namespace Tools
      * @tparam N Compile-time length of byte sequence; when > 0, the input `N` is used as byte length; otherwise, `n` is used.
      *
      * @tparam keep_high_bytesQ Whether to keep the high bytes of `x` as they were. If you want to overwrite only the lower `n` bytes of `x`, but keep the other ones, then set this to `false`.
-     *
-     * @tparam Byte_T Type to represent the bytes. All but the least significant `CHAR_BIT` bits will be ignored.
-     *
-     * @tparam UInt The unsigned integer type of the input.
      */
     template<Size_T N = VarSize, bool keep_high_bytesQ = false, IntQ Byte_T, UnsignedIntQ UInt, IntQ ExtInt = Size_T>
     constexpr void FromBigEndian( cptr<Byte_T> b, mref<UInt> x, const ExtInt n = static_cast<ExtInt>(N) )
@@ -191,9 +188,7 @@ namespace Tools
      *
      * @param n Length of the byte sequence.
      *
-     * @tparam Byte_T Type to represent the bytes. All but the least significant `CHAR_BIT` bits will be ignored.
-     *
-     * @tparam UInt The unsigned integer type of the input.
+     * @tparam N Compile-time length of byte sequence; when > 0, the input `N` is used as byte length; otherwise, `n` is used.
      */
     template<Size_T N = VarSize, UnsignedIntQ UInt, IntQ Byte_T, IntQ ExtInt = Size_T>
     constexpr void ToBigEndian( cref<UInt> x, mptr<Byte_T> b, const ExtInt n = static_cast<ExtInt>(N) )

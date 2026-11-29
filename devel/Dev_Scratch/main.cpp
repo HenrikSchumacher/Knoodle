@@ -22,6 +22,9 @@
 
 #include "../../Knoodle.hpp"
 #include "../../experimental/PerfectBinaryTree.hpp"
+#include "../../experimental/IntegerByteSequenceConversion.hpp"
+#include "../../experimental/IntegerKey.hpp"
+#include "../../experimental/ByteSequence.hpp"
 #include "../../experimental/LookupTree.hpp"
 //#include "../../experimental/FrontCodedLookupTable.hpp"
 
@@ -34,7 +37,7 @@ using namespace Tools;
 //using Int     = Int64;
 using Int     = Int16;
 
-using Key_T   = UInt64;
+using Key_T   = IntegerKey<UInt64>;
 //using Key_T   = UInt128;
 using Value_T = UInt32;
 

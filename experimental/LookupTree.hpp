@@ -1,6 +1,8 @@
 #pragma  once
 
-#include "ByteSequences.hpp"
+#include "IntegerByteSequenceConversion.hpp"
+#include "ByteSequence.hpp"
+#include "IntegerKey.hpp"
 
 namespace Knoodle
 {
@@ -217,6 +219,7 @@ namespace Knoodle
 #include "LookupTree/Load.hpp"
 #include "LookupTree/Get.hpp"
 #include "LookupTree/Find.hpp"
+#include "LookupTree/ToFile.hpp"
                        
     public:
         
