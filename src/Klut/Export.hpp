@@ -99,7 +99,7 @@ void WriteSubtableToFile( cref<Path_T> file, const Int n )
     
     if( std::cmp_not_equal(c, subtable.CrossingCount()) )
     {
-        Msgr::eprint("WriteSubtableToFile", "No ob crossings of diagram does not match requested number of crossings. Table must be corrupted. Aborting.");
+        Msgr::eprint("WriteSubtableToFile", "Number of crossings of diagram does not match requested number of crossings. Table must be corrupted. Aborting.");
         return;
     }
     

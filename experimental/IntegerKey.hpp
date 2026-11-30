@@ -2,7 +2,7 @@
 
 namespace Knoodle
 {
-    /*!@brief A type storing `n_` bytes with comparison function corresponding to `std::memcmp`, i.e., lexicographical ordering with
+    /*!@brief Wrapper type around an unsigned integer type to be used as `Key_T` in `LookupTree`.
      */
     template<UnsignedIntQ UInt_>
     class IntegerKey
@@ -25,6 +25,16 @@ namespace Knoodle
         static constexpr Size_T ByteCount()
         {
             return sizeof(UInt);
+        }
+        
+        static constexpr std::endian Endianness()
+        {
+            return std::endian::native;
+        }
+        
+        constexpr UInt Underlying() const
+        {
+            return x;
         }
         
 //        Byte_T * data()
@@ -50,12 +60,17 @@ namespace Knoodle
 //        }
 
         
-        constexpr friend std::strong_ordering operator<=>( cref<IntegerKey> a, cref<IntegerKey> b )
+        friend std::strong_ordering operator<=>( const IntegerKey & a, const IntegerKey & b )
         {
             return a.x <=> b.x;
         }
         
-        constexpr friend Size_T DeltaByteCount( cref<IntegerKey> a, cref<IntegerKey> b )
+        friend bool operator==( const IntegerKey & a, const IntegerKey & b )
+        {
+            return a.x ==  b.x;
+        }
+        
+        friend Size_T DeltaByteCount( const IntegerKey & a, const IntegerKey & b )
         {
             return DeltaByteCount(a.x,b.x);
         }
@@ -86,7 +101,7 @@ namespace Knoodle
             std::endian a_endian,
             IntQ a_T, IntQ ExtInt
         >
-        void Write( cptr<a_T> a, const ExtInt m ) const
+        void Write( mptr<a_T> a, const ExtInt m ) const
         {
             static_assert((a_endian == std::endian::big) || (a_endian == std::endian::little), "");
             
@@ -115,8 +130,67 @@ namespace Knoodle
         
         static consteval auto ClassName()
         {
-            return ct_string("IntegeKey<") + TypeName<UInt> + ">";
+            return ct_string("IntegerKey<") + TypeName<UInt> + ">";
         }
         
     }; // class IntegerKey
-}
+    
+} // namespace Knoodle
+
+namespace Tools
+{
+    template<UnsignedIntQ UInt>
+    struct ToChars<Knoodle::IntegerKey<UInt>>
+    {
+        static constexpr bool implementedQ = true;
+        
+//        static constexpr Size_T char_count = ToChars<UInt>::char_count;
+//        
+//        ToCharResult operator()( char * begin, char * end, const Knoodle::IntegerKey<UInt> & key ) const
+//        {
+//            return ToChars<UInt>()( begin, end, key.Underlying() );
+//        }
+        
+        static constexpr Size_T char_count = sizeof(UInt);
+        
+        ToCharResult operator()( char * begin, char * end, const Knoodle::IntegerKey<UInt> & key ) const
+        {
+            if( begin + char_count > end )
+            {
+                return {.ptr = begin, .failedQ = true};
+            }
+            
+            // Using network order
+            key.template Write<std::endian::big>(begin,char_count);
+            
+            return {.ptr = begin + char_count, .failedQ = false};
+        }
+    };
+    
+    template<UnsignedIntQ UInt>
+    struct FromChars<Knoodle::IntegerKey<UInt>>
+    {
+        static constexpr bool implementedQ = true;
+  
+//        FromCharResult operator()( char * begin, char * end, const Knoodle::IntegerKey<UInt> & key ) const
+//        {
+//            return FromChars<UInt>()( begin, end, key.Underlying() );
+//        }
+        
+        FromCharResult operator()( const char * const begin, const char * const end, Knoodle::IntegerKey<UInt> & key ) const
+        {
+            constexpr Size_T char_count = sizeof(UInt);
+            
+            if( begin + char_count > end )
+            {
+                return {.ptr = begin, .failedQ = true};
+            }
+            
+            // Using network order
+            key.template Read<std::endian::big>(begin,char_count);
+            
+            return {.ptr = begin + char_count, .failedQ = false};
+        }
+    };
+    
+} // namespace Tools

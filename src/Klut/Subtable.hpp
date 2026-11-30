@@ -2,7 +2,7 @@ public:
 
 
 // Stores and looks up data for a fixed number of crossings.
-class Subtable
+class   Subtable
 {
 public:
     
@@ -127,7 +127,7 @@ private:
             return;
         }
         
-        // v_file is supposed to contain pairs of knot_name and knot_count, separated by whitespace . Here  knot_name is a string identifier for the knot and knot_count is the number of times the knot occurs in the file.
+        // v_file is supposed to contain pairs of knot_name and knot_count, separated by whitespace. Here, knot_name is a string identifier for the knot and knot_count is the number of times the knot occurs in the file.
         // k_stream is supposed to contain all short MacLeod codes for all the knots, ordered with respect to knot_name, i.e., all keys of a given knot_name must appear consecutively.
         
         ID_T id = 0;

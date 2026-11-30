@@ -6,23 +6,30 @@
 
 namespace Knoodle
 {
-    /*!@brief Bla bla bla*/
+    /*!@brief A static lookup tree, using blocked front coding or blacked coding coombined with a static perfect binary tre for lookup. Compatible `Key_T` are `ByteSequence` and `IntegerKey`.
+     */
     
-    template<typename Key_T_, typename Value_T_, IntQ Int_>
+    template<typename Key_T_, typename Value_T_, IntQ Int_, std::endian external_endian_>
     class LookupTree final
     {
-        
     public:
         
         using Key_T     = Key_T_;
         using Value_T   = Value_T_;
         using Int       = Int_;
-        using Byte_T    = UInt8; // not an integral type instead of std::byte to make templating easier.
-        using ByteSeq_T = std::array<Byte_T,sizeof(Byte_T)>;
-        
+
         using Class_T   = LookupTree;
         using Tree_T    = PerfectBinaryTree<Int>;
         using Node_T    = Tree_T::Node_T;
+        
+        // Endianess of byte sequences used by the external world.
+//        static constexpr std::endian external_endian = std::endian::big;
+        static constexpr std::endian external_endian = external_endian_;
+        // Endianess of byte sequences used by the internal routines.
+        static constexpr std::endian internal_endian = Key_T::Endianness();
+        
+        using ByteSequence_T = ByteSequence<Key_T::ByteCount(),external_endian>;
+        using Byte_T         = ByteSequence_T::Byte_T;
         
         struct FindResult_T
         {
@@ -180,7 +187,12 @@ namespace Knoodle
         
         static constexpr Int KeyByteCount()
         {
-            return sizeof(Key_T);
+            return Key_T::ByteCount();
+        }
+        
+        static constexpr std::endian KeyEndianness()
+        {
+            return Key_T::Endianness();
         }
         
         static constexpr Size_T ValueByteCount()
@@ -197,10 +209,10 @@ namespace Knoodle
         {
             Size_T byte_count = 0;
             
-            byte_count += ToSize_T(block_ptr.Size()) * sizeof(Int    );
-            byte_count += ToSize_T(node_keys.Size()) * sizeof(Key_T );
-            byte_count += ToSize_T(buffer.Size()   ) * sizeof(Byte_T );
-            byte_count += ToSize_T(values.Size()   ) * sizeof(Value_T);
+            byte_count += block_ptr.AllocatedByteCount();
+            byte_count += node_keys.AllocatedByteCount();
+            byte_count += buffer.AllocatedByteCount();
+            byte_count += values.AllocatedByteCount();
                     
             return byte_count;
         }
@@ -214,28 +226,37 @@ namespace Knoodle
                 , "\t" , TOOLS_MEM_DUMP_STRING(values) );
         }
         
+        static LookupTree InvalidLookupTree()
+        {
+            LookupTree lut;
+            lut.failedQ = true;
+            return lut;
+        }
+        
 #include "LookupTree/Helpers.hpp"
 #include "LookupTree/Reset.hpp"
 #include "LookupTree/Load.hpp"
 #include "LookupTree/Get.hpp"
 #include "LookupTree/Find.hpp"
 #include "LookupTree/ToFile.hpp"
+#include "LookupTree/FromFile.hpp"
                        
     public:
         
         using Msgr = Tools::Messenger<Class_T>;
 
         template<typename A>
-        static consteval auto MethodName( const A & tag )
+        static auto MethodName( const A & tag )
         {
             return Msgr::MethodName(tag);
         }
         
-        static consteval auto ClassName()
+        static auto ClassName()
         {
-            return ct_string("LookupTree<") + TypeName<Key_T> + "," + TypeName<Value_T> + "," + TypeName<Int> + ">";
+            return std::string("LookupTree<") + Key_T::ClassName() + "," + TypeName<Value_T> + "," + TypeName<Int> + "," + Tools::ToString(external_endian) + ">";
         }
     
     }; // class LookupTree
 
 } // namespace Knoodle
+

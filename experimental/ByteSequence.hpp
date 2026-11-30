@@ -33,6 +33,11 @@ namespace Knoodle
             return n;
         }
         
+        static constexpr std::endian Endianness()
+        {
+            return endian;
+        }
+        
         Byte_T * data()
         {
             return &byte_seq[Size_T(0)];
@@ -59,7 +64,20 @@ namespace Knoodle
         {
             if constexpr ( endian == std::endian::big )
             {
-                return std::memcmp( a.data(), b.data() );
+                const int cmp = std::memcmp( a.data(), b.data(), n );
+                
+                if( cmp < 0 )
+                {
+                    return std::strong_ordering::less;
+                }
+                else if( cmp == 0 )
+                {
+                    return std::strong_ordering::equal;
+                }
+                else // if( cmp > 0 )
+                {
+                    return std::strong_ordering::greater;
+                }
             }
             else // if constexpr ( endian == std::endian::little )
             {
@@ -71,6 +89,11 @@ namespace Knoodle
                 
                 return std::strong_ordering::equal;
             }
+        }
+        
+        constexpr friend bool operator==( cref<ByteSequence> a, cref<ByteSequence> b )
+        {
+            return (std::memcmp( a.data(), b.data(), n ) == 0 );
         }
         
         constexpr friend Size_T DeltaByteCount( cref<ByteSequence> a, cref<ByteSequence> b )
@@ -92,7 +115,6 @@ namespace Knoodle
                 return 0;
             }
         }
-        
         
         template<
         std::endian a_endian,
@@ -149,7 +171,7 @@ namespace Knoodle
         template<
         std::endian a_endian,
         IntQ a_T, IntQ ExtInt>
-        void Write( cptr<a_T> a, const ExtInt m ) const
+        void Write( mptr<a_T> a, const ExtInt m ) const
         {
             static_assert((a_endian == std::endian::big) || (a_endian == std::endian::little), "");
             
@@ -189,14 +211,7 @@ namespace Knoodle
         
         friend std::string ToString( cref<ByteSequence> b )
         {
-            if constexpr ( endian == std::endian::big )
-            {
-                return OutString::FromMisc( "BigEndian", b.byte_seq );
-            }
-            else // if constexpr ( endian == std::endian::little )
-            {
-                return OutString::FromMisc( "LittleEndian", b.byte_seq );
-            }
+            return OutString::FromMisc(Tools::ToString(endian), b.byte_seq);
         }
         
         
@@ -210,16 +225,53 @@ namespace Knoodle
         
         static auto ClassName()
         {
-            if constexpr ( endian == std::endian::big )
-            {
-                return std::string("BigEndian<") + ToString(n) + ">";
-            }
-            else // if constexpr ( endian == std::endian::little )
-            {
-                return std::string("LittleEndian<") + ToString(n) + ">";
-            }
+            return std::string("ByteSequence<") + Tools::ToString(n) + "," + Tools::ToString(endian) + ">";
         }
         
     }; // class ByteSequence
     
 } // namespace Knoodle
+
+namespace Tools
+{
+    template<Size_T n, std::endian endian>
+    struct ToChars<Knoodle::ByteSequence<n,endian>>
+    {
+        static constexpr bool implementedQ = true;
+        
+        static constexpr Size_T char_count = n;
+        
+        ToCharResult operator()( char * begin, char * end, const Knoodle::ByteSequence<n,endian> & key ) const
+        {
+            if( begin + n > end )
+            {
+                return {.ptr = begin, .failedQ = true};
+            }
+            
+            // Using network order
+            key.template Write<std::endian::big>(begin,n);
+            
+            return {.ptr = begin + n, .failedQ = false};
+        }
+    };
+    
+    template<Size_T n, std::endian endian>
+    struct FromChars<Knoodle::ByteSequence<n,endian>>
+    {
+        static constexpr bool implementedQ = true;
+        
+        FromCharResult operator()( const char * const begin, const char * const end, Knoodle::ByteSequence<n,endian> & key ) const
+        {
+            if( begin + n > end )
+            {
+                return {.ptr = begin, .failedQ = true};
+            }
+            
+            // Using network order
+            key.template Read<std::endian::big>(begin,n);
+            
+            return {.ptr = begin + n, .failedQ = false};
+        }
+    };
+    
+} // namespace Tools

@@ -69,26 +69,27 @@ Key_T Key( ExtInt key_index ) const
         
         curr_key = node_keys[node.Index()];
     }
-    
-//    valprint("block_key_seq",ToByteSequence(curr_key));
         
     Int ptr = block_ptr[b];
     
     Int i;
     for( i = k_begin; i < k; ++i )
     {
-//        TOOLS_DUMP(i);
-        const Int delta_byte_count = buffer[ptr];
-//        TOOLS_DUMP(delta_byte_count);
+        const Byte_T delta_byte_count = buffer[ptr];
         ++ptr;
-        FromLittleEndian<VarSize,true>(&buffer[ptr], curr_key, delta_byte_count);
+        curr_key.template Read<internal_endian,true>(&buffer[ptr], delta_byte_count);
         ptr += delta_byte_count;
     }
     
-//    valprint("key_seq",ToByteSequence(curr_key));
-    
     return curr_key;
 }
+
+template<IntQ ExtInt>
+ByteSequence_T KeyByteSequence( ExtInt key_index ) const
+{
+    return ToByteSequence(Key(key_index));
+}
+
 
 template<typename B_T>
 void WriteBlock( Int b, cref<Key_T> block_key, mptr<B_T> keys ) const
@@ -97,23 +98,22 @@ void WriteBlock( Int b, cref<Key_T> block_key, mptr<B_T> keys ) const
     const Int k_end   = k_begin + ThisBlockSize(b);
     
     Key_T curr_key = block_key;
-
-    ToLittleEndian<KeyByteCount()>(curr_key, &keys[KeyByteCount() * k_begin]);
+    
+    curr_key.template Write<external_endian>(&keys[KeyByteCount() * k_begin], KeyByteCount());
     
     Int ptr = block_ptr[b];
     
     for( Int k = k_begin + Int{1}; k < k_end; ++k )
     {
-        const Int delta_byte_count = buffer[ptr];
+        const Byte_T delta_byte_count = buffer[ptr];
         ++ptr;
-        FromLittleEndian<VarSize,true>(&buffer[ptr], curr_key, delta_byte_count);
+        curr_key.template Read<internal_endian,true>(&buffer[ptr], delta_byte_count);
         ptr += delta_byte_count;
-        
-        ToLittleEndian<KeyByteCount()>(curr_key, &keys[KeyByteCount() * k]);
+        curr_key.template Write<external_endian>(&keys[KeyByteCount() * k], KeyByteCount());
     }
 }
 
-Tensor2<Byte_T,Int> KeySequences() const
+Tensor2<Byte_T,Int> KeyByteSequences() const
 {
     Tensor2<Byte_T,Int> keys ( KeyCount(), KeyByteCount() );
         

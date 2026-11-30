@@ -1,6 +1,6 @@
 public:
 
-std::tuple<Int,Key_T,int> FindBlock( cref<Key_T> key ) const
+std::tuple<Int,Key_T,int> FindBlock( const Key_T & key ) const
 {
     {
         auto cmp = (key <=> first_key);
@@ -62,15 +62,14 @@ std::tuple<Int,Key_T,int> FindBlock( cptr<B_T> key_byte_seq, ExtInt key_size_ ) 
     if( std::cmp_greater(key_size_,KeyByteCount()) ) { return {BlockCount(), invalid_key ,5}; }
     
     Key_T key;
-    FromLittleEndian(key_byte_seq, key, key_size_);
-    
+    key.template Read<external_endian>(key_byte_seq, key_size_);
     return FindBlock(key);
 }
 
 
 public:
 
-FindResult_T Find( cref<Key_T> key ) const
+FindResult_T Find( const Key_T & key ) const
 {
     if( failedQ ) { return Failed; }
     if( key_count <= Int{0} ) { return NotFound; }
@@ -104,17 +103,17 @@ FindResult_T Find( cref<Key_T> key ) const
     
     for( Int k = k_begin + Int{1}; k < k_end; ++k )
     {
-        const Int delta_byte_count = buffer[ptr];
+        const Byte_T delta_byte_count = buffer[ptr];
         ++ptr;
         
         // We only overwrite the `delta_byte_count` least significant bytes of curr_key.
-        FromLittleEndian<VarSize,true>(&buffer[ptr], curr_key, delta_byte_count);
+        curr_key.template Read<internal_endian,true>(&buffer[ptr], delta_byte_count);
         
         auto cmp = (curr_key <=> key);
         if( cmp == 0 ) { return {values[k], 0}; }
         if( cmp  > 0 ) { return NotFound; }
         
-        ptr += delta_byte_count;
+        ptr += static_cast<Int>(delta_byte_count);
     }
      
     return NotFound;
@@ -127,7 +126,7 @@ FindResult_T Find( cptr<B_T> key_byte_seq, ExtInt key_size_ ) const
     if( std::cmp_greater(key_size_,KeyByteCount()) ) { return InvalidQuery; }
     
     Key_T key;
-    FromLittleEndian(key_byte_seq, key, key_size_);
+    key.template Read<external_endian>(key_byte_seq, key_size_);
     
     return Find(key);
 }

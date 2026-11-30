@@ -24,12 +24,6 @@ int Reset( I_0 key_count_, I_1 max_block_size_ = default_block_size )
     block_size = CeilDivide(key_count, block_count);
     full_block_count = block_count - (block_count * block_size - key_count);
     
-//    TOOLS_DUMP(key_count);
-//    TOOLS_DUMP(block_count);
-//    TOOLS_DUMP(block_size);
-//    TOOLS_DUMP(block_count * block_size);
-//    TOOLS_DUMP(full_block_count);
-    
     assert( block_count * block_size >= key_count );
     assert( full_block_count <= block_count );
     assert( full_block_count * block_size + (block_count - full_block_count) * (block_size - 1) == key_count );

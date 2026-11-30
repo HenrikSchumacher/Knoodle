@@ -27,26 +27,51 @@ bool WriteToFile( cref<std::filesystem::path> file ) const
 }
 
 
+
 bool WriteToOutString( mref<OutString> s ) const
 {
-    s << ClassName() << "\n";
-    s << "key_count " << key_count << "\n";
-//    s << "key_size " << key_size << "\n";
-
-    s << "block_count " << block_count << "\n";
-    s << "block_size " << block_size << "\n";
+    s << ClassName();
+    s.PutChars("\nbegin");
+    s.PutChars("\nkey_count ").Put(key_count);
+    s.PutChars("\nblock_count ").Put(block_count);
+    s.PutChars("\nblock_size ").Put(block_size);
+    s.PutChars("\nbuffer_size ").Put(buffer.Size());
+    s.PutChars("\nfirst_key ").Put(first_key);
+    s.PutChars("\nlast_key ").Put(last_key);
     
-    s << "first_key " << first_key << "\n";
-    s << "last_key " << last_key << "\n";
-    s << "node_keys " << node_keys << "\n";
-    s << "values " << values << "\n";
+    s.PutChars("\nnode_keys\n");
+    s.PutArray(node_keys.ReadAccess(), true, node_keys.Dim(0), "", " ", "");
     
-    s << "block_ptr " << block_ptr << "\n";
+    s.PutChars("\nvalues\n");
+    s.PutArray(values.ReadAccess(), true, values.Dim(0), "", " ", "");
     
-    s << "buffer_size " << buffer.Size() << "\n";
-    s << "buffer ";
+    s.PutChars("\nblock_ptr\n");
+    s.PutArray(block_ptr.ReadAccess(), true, block_ptr.Dim(0), "", " ", "");
+    
+    s.PutChars("\nbuffer\n");
     s.PutChars(reinterpret_cast<const char *>(buffer.data()), buffer.Size());
-    s << "\n";
+    
+    s.PutChars("\nend\n");
     
     return true;
+}
+
+
+
+/*!@brief Export to `OutString`, using default options.*/
+friend OutString & operator<<( OutString & s, const LookupTree & lut )
+{
+    (void)lut.WriteToOutString(s);
+    return s;
+}
+
+/*!@brief Export to `std::basic_ostream`, using default options.*/
+template<typename C, typename T>
+friend std::basic_ostream<C,T> & operator<<(
+    std::basic_ostream<C,T> & stream, const LookupTree & lut
+)
+{
+    OutString s;
+    s << lut;
+    return stream << s;
 }

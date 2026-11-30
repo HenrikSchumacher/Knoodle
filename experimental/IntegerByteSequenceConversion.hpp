@@ -2,6 +2,22 @@
 
 namespace Tools
 {
+
+    std::string ToString( std::endian e )
+    {
+        if ( e == std::endian::little )
+        {
+            return "LittleEndian";
+        }
+        else if ( e == std::endian::big )
+        {
+            return "BigEndian";
+        }
+        else
+        {
+            return "Unknown";
+        }
+    }
     
     /*!@brief Convert a little-endian byte sequence to an unsigned integer.
      *
@@ -30,7 +46,6 @@ namespace Tools
             {
                 x = UInt{0};
             }
-            
             copy_buffer<N>( b, reinterpret_cast<UInt8 *>(&x), ToSize_T(n) );
         }
         else

@@ -1,11 +1,11 @@
 private:
 
-template<bool sortedQ, IntQ B_T, typename V_T, IntQ I_0>
+template<bool sortedQ, typename K_T, typename V_T, IntQ I_0>
 int LoadBlock(
     const Int  b,
     const Int  leaf_idx,
     mref<Int>  ptr,
-    cptr<B_T>  keys, cptr<V_T> vals, cptr<I_0> ordering
+    cptr<K_T>  keys, cptr<V_T> vals, cptr<I_0> ordering
 )
 {
     if constexpr ( !sortedQ ) { (void)ordering; }
@@ -29,7 +29,7 @@ int LoadBlock(
         node_keys[leaf_idx] = static_cast<Key_T>(keys[l]);
     }
                      
-    
+
     Key_T prev_key = static_cast<Key_T>(keys[l]);
     Key_T this_key;
     
@@ -42,10 +42,10 @@ int LoadBlock(
         values[k] = static_cast<Value_T>(vals[l]);
         this_key = static_cast<Key_T>(keys[l]);
         
-        const Int delta_byte_count = DeltaByteCount(this_key, prev_key);
+        const Size_T delta_byte_count = DeltaByteCount(this_key, prev_key);
         
         // key and last_key coincide. Abort.
-        if( delta_byte_count == Int{0} )
+        if( delta_byte_count == Size_T{0} )
         {
             Msgr::eprint("LoadBlock","this_key and prev_key coincide. Input keys contain duplicates.");
             TOOLS_LOGDUMP(this_key);
@@ -55,7 +55,7 @@ int LoadBlock(
 
         buffer[ptr] = static_cast<Byte_T>(delta_byte_count);
         ++ptr;
-        ToLittleEndian( this_key, &buffer[ptr], delta_byte_count );
+        this_key.template Write<internal_endian>( &buffer[ptr], delta_byte_count );
         
         prev_key = this_key;
         ptr += delta_byte_count;
@@ -64,8 +64,8 @@ int LoadBlock(
     return 0;
 }
 
-template<bool sortedQ, IntQ B_T, typename V_T, IntQ I_0>
-int Load_impl( cptr<B_T> keys, cptr<V_T> vals, cptr<I_0> ordering )
+template<bool sortedQ, typename K_T, typename V_T, IntQ I_0>
+int Load_impl( cptr<K_T> keys, cptr<V_T> vals, cptr<I_0> ordering )
 {
     Node_T node = T.Root();
     
@@ -190,7 +190,7 @@ int LoadSorted(
     return info;
 }
 
-template<IntQ K_T, typename V_T>
+template<typename K_T, typename V_T>
 int LoadUnsorted(
     cptr<K_T> keys,
     cptr<V_T> vals,
@@ -263,7 +263,7 @@ int LoadUnsortedByteSequences(
     
     for( Int k = 0; k < n; ++k )
     {
-        FromLittleEndian( &keys[m * k], key_buffer[k], m );
+        key_buffer[k].template Read<external_endian>(&keys[m * k], m);
     }
 //    toc(MethodName("LoadUnsortedByteSequences") + " convert");
     
