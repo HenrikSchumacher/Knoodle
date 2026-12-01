@@ -3,7 +3,7 @@ public:
 template<typename T = Real>
 Tensor1<T,Int> LevelsMinHeight( cref<PD_T> pd )
 {
-    std::string tag = ClassName()+"::LevelsMinHeight" + "<" + TypeName<T> + ">";
+    [[maybe_unused]] constexpr auto tag = ct_string("LevelsMinHeight") + "<" + TypeName<T> + ">";
     
     TOOLS_PTIMER(timer,tag);
     

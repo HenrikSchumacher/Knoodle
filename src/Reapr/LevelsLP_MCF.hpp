@@ -8,16 +8,16 @@ Tensor1<T,Int> LevelsLP_MCF( cref<PD_T> pd )
     using R = MCFSimplex_T::FNumber;
     using I = MCFSimplex_T::Index;
     
-    [[maybe_unused]] auto tag = [](){ return MethodName("LevelsLP_MCF"); };
+    constexpr auto tag = ct_string("LevelsLP_MCF");
     
-    TOOLS_PTIMER(timer,tag());
+    TOOLS_PTIMER(timer,MethodName(tag));
     
     {
         Size_T max_idx = Size_T(5) * static_cast<Size_T>(pd.CrossingCount());
         
         if( std::cmp_greater( max_idx, std::numeric_limits<I>::max() ) )
         {
-            eprint(tag() + ": Too many arcs to fit into type " + TypeName<I> + ".");
+            Msgr::eprint(tag, ": Too many arcs to fit into type ", TypeName<I>, ".");
             
             return Tensor1<T,Int>();
         }

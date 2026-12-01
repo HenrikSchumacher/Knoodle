@@ -27,7 +27,6 @@
 #include "../../experimental/IntegerKey.hpp"
 #include "../../experimental/ByteSequence.hpp"
 #include "../../experimental/LookupTree.hpp"
-#include "../../experimental/StringList.hpp"
 //#include "../../experimental/FrontCodedLookupTable.hpp"
 
 using namespace Knoodle;
@@ -105,6 +104,18 @@ int main()
     TOOLS_DUMP(s.CharCount());
     TOOLS_DUMP(s.StringCount());
     TOOLS_DUMP(s.AllocatedByteCount());
+    
+    s.WriteToFile("/Users/Henrik/b.txt");
+    
+    auto t = StringList<Int16>::FromFile("/Users/Henrik/b.txt");
+    TOOLS_DUMP(t.CharCount());
+    TOOLS_DUMP(t.StringCount());
+    TOOLS_DUMP(t.AllocatedByteCount());
+    
+    
+    {
+        print(WInt128::ClassName(), " ", ToString(Op::Id), " ",  ThreadTensor3<Real64,Int64>::ClassName());
+    }
     
     return EXIT_SUCCESS;
 }

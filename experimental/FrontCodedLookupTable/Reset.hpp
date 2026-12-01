@@ -37,7 +37,7 @@ int Reset(
         block_count = CeilDivide(key_count,block_size);
         last_block_size = (block_count > Int{0}) ? (key_count - (block_count - Int{1}) * block_size) : Int{0};
         block_keys  = Tensor2<Byte_T,Int>(block_count + Int{1}, key_size);
-        block_ptr   = Tensor1<Int   ,Int>( block_count + Int{1});
+        block_ptr   = Tensor1<Int   ,Int>(block_count + Int{1});
         buffer      = Tensor1<Byte_T,Int>((key_count - block_count) * key_size, static_cast<Byte_T>(-1));
     }
     else

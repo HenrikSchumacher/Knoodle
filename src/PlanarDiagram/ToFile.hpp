@@ -10,15 +10,17 @@ bool WriteToFile( cref<std::filesystem::path> file, bool preallocateQ = true ) c
     std::ofstream stream;
 
     stream.open(file, std::ofstream::out);
+    
+    constexpr auto msg = ct_string(" Aborting.");
 
     if( !stream )
     {
-        Msgr::eprint("WriteToFile", "Could not open file ", file, ". Aborting.");
+        Msgr::eprint("WriteToFile", "Could not open file ", file, ".", msg);
         return false;
     }
     
-    // This might be suboptimal from a pure memory point of view: We create and populate a potentially very large `OutString` and then stream it to the file stream. Instead, we could send the data to `steam` chunk-by-chunk. There are several drawbacks of the latter approach:
-    //  (i)  It would make us fuse `WriteToOutString` and `WriteToFile` leading to less separation of responsibility and -- worse -- code duplication. As `WriteToOutString` is useful on its own, think of sending this data to the `Profiler` log file.
+    // This might be suboptimal from a pure memory point of view: We create and populate a potentially very large `OutString` and then stream it to the file stream. Instead, we could send the data to `stream` chunk-by-chunk. There are several drawbacks of the latter approach:
+    //  (i)  It would make us fuse `WriteToOutString` and `WriteToFile` leading to less separation of responsibility and -- worse -- code duplication. `WriteToOutString` is useful on its own: think of sending this data to the `Profiler` log file.
     //  (ii)  Several writes to `stream` could be interleaved by other threads. There is some hope that `<<` is implemented as atomic operation.
     //  (iii) `std::ofstream` is typically not as fast as `OutString` performed in RAM.
     //  (iv)  This kind of output format is oversized anyways, as it contains a lot of redundant information to make processing faster.
@@ -31,12 +33,32 @@ bool WriteToFile( cref<std::filesystem::path> file, bool preallocateQ = true ) c
     
     if( !stream )
     {
-        Msgr::eprint("WriteToFile", "Could not write to file ", file, ".");
+        Msgr::eprint("WriteToFile", "Could not write to file ", file, ".", msg);
         return false;
     }
 
     return true;
 }
+
+
+/*!@brief Export to `OutString`, using default options.*/
+friend OutString & operator<<( OutString & s, const Class_T & c )
+{
+    (void)c.WriteToOutString(s);
+    return s;
+}
+
+/*!@brief Export to `std::basic_ostream`, using default options.*/
+template<typename C, typename T>
+friend std::basic_ostream<C,T> & operator<<(
+    std::basic_ostream<C,T> & stream, const Class_T & c
+)
+{
+    OutString s;
+    s << c;
+    return stream << s;
+}
+
 
 /*!@brief Write the internal state to an `OutString`.
  *
@@ -158,23 +180,4 @@ bool WriteToOutString_impl( mref<Tools::OutString> s ) const
     s.template PutChar<check_sizeQ>('\n');
     
     return true;
-}
-
-
-/*!@brief Export to `OutString`, using default options.*/
-friend OutString & operator<<( OutString & s, const PD_T & pd )
-{
-    (void)pd.WriteToOutString(s);
-    return s;
-}
-
-/*!@brief Export to `std::basic_ostream`, using default options.*/
-template<typename C, typename T>
-friend std::basic_ostream<C,T> & operator<<(
-    std::basic_ostream<C,T> & stream, const PD_T & pd
-)
-{
-    OutString s;
-    s << pd;
-    return stream << s;
 }

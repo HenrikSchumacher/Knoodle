@@ -38,6 +38,7 @@ namespace Knoodle
         
         static constexpr Parallel_T parQ = Sequential;
         
+        using Class_T             = Reapr;
         using PD_T                = PlanarDiagram<Int>;
         using Point_T             = Tiny::Vector<3,Real,Int>;
         using Matrix_T            = Tiny::Matrix<3,3,Real,Int>;
@@ -48,6 +49,7 @@ namespace Knoodle
         
         using PRNG_T              = Knoodle::PRNG_T;
         using Flag_T              = Scalar::Flag;
+        
         
         /*!@brief The objective function that is optimized to find the height values (i.e., the z-coordinates) of the graph embedding. */
         enum class Energy_T : Int8
@@ -347,17 +349,19 @@ namespace Knoodle
             }
         }
         
-        
     public:
         
-        static constexpr std::string MethodName( const std::string & tag )
+        using Msgr = Tools::Messenger<Class_T>;
+
+        template<typename A>
+        static consteval auto MethodName( const A & tag )
         {
-            return ClassName() + "::" + tag;
+            return Msgr::MethodName(tag);
         }
         
-        static constexpr std::string ClassName()
+        static consteval auto ClassName()
         {
-            return std::string("Reapr")
+            return ct_string("Reapr")
             + "<" + TypeName<Real>
             + "," + TypeName<Int>
             + ">";

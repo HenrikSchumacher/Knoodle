@@ -1,5 +1,6 @@
 public:
 
+/*!@brief Import from file.*/
 static LinkEmbedding_T FromFile( cref<std::filesystem::path> file )
 {
     Tools::InString s (file);
@@ -21,6 +22,8 @@ static LinkEmbedding_T FromFile( cref<std::filesystem::path> file )
  */
 static LinkEmbedding_T FromInString( mref<Tools::InString> s )
 {
+    constexpr auto msg = ct_string(" Returning invalid object.");
+    
     std::vector<std::array<Real,3>> v_coords;
     std::vector<Size_T> component_ptr_agg;
     component_ptr_agg.push_back(Size_T{0});
@@ -45,7 +48,7 @@ static LinkEmbedding_T FromInString( mref<Tools::InString> s )
             if( !blank_may_followQ )
             {
                 
-                Msgr::eprint("FromInString", "Malformed blank line for link component no. ", lc(), ". Returning invalid object.");
+                Msgr::eprint("FromInString", "Malformed blank line for link component no. ", lc(), ".", msg);
                 return LinkEmbedding_T();
             }
             
@@ -71,11 +74,11 @@ static LinkEmbedding_T FromInString( mref<Tools::InString> s )
                 {
                     if( comp_wo_colorQ )
                     {
-                        Msgr::eprint("FromInString", "at link component no. ", lc(), ": current component has a '#color' attribute but is preceded by components without one. That is illegal: either all components need to have a '#color' attribute or none. Returning invalid object.");
+                        Msgr::eprint("FromInString", "at link component no. ", lc(), ": current component has a '#color' attribute but is preceded by components without one. That is illegal: either all components need to have a '#color' attribute or none.", msg);
                     }
                     else
                     {
-                        Msgr::eprint("FromInString", "at link component no. " , ToString(lc()) , ": '#color' attribute appears at illegal position. Returning invalid object.");
+                        Msgr::eprint("FromInString", "at link component no. ", lc() , ": '#color' attribute appears at illegal position.", msg);
                     }
                     return LinkEmbedding_T();
                 }
@@ -95,13 +98,13 @@ static LinkEmbedding_T FromInString( mref<Tools::InString> s )
  
                 if( s.FailedQ() )
                 {
-                    Msgr::eprint("FromInString", "at link component no. ", lc(), ": Malformed '#color' line. Returning invalid object.");
+                    Msgr::eprint("FromInString", "at link component no. ", lc(), ": Malformed '#color' line.", msg);
                     return LinkEmbedding_T();
                 }
                 
                 if( color == InvalidColor )
                 {
-                    Msgr::eprint("FromInString", "at link component no. ", lc(), ": Color is invalid. Returning invalid object.");
+                    Msgr::eprint("FromInString", "at link component no. ", lc(), ": Color is invalid.", msg);
                     return LinkEmbedding_T();
                 }
 
@@ -123,7 +126,7 @@ static LinkEmbedding_T FromInString( mref<Tools::InString> s )
         
         if( !coords_may_followQ )
         {
-            Msgr::eprint("FromInString", "at link component no. " , lc() , ": Missing '#color' attribute. Returning invalid object.");
+            Msgr::eprint("FromInString", "at link component no. ", lc() , ": Missing '#color' attribute.", msg);
             return LinkEmbedding_T();
         }
         
@@ -131,7 +134,7 @@ static LinkEmbedding_T FromInString( mref<Tools::InString> s )
         {
             if( color_declaredQ )
             {
-                Msgr::eprint("FromInString", " at link component no. ", lc(), ": `comp_needs_colorQ` is `true` and `color_declaredQ` is `true`. (This should be impossible.)");
+                Msgr::eprint("FromInString", "at link component no. ", lc(), ": `comp_needs_colorQ` is `true` and `color_declaredQ` is `true`. (This should be impossible.)", msg);
                 return LinkEmbedding_T();
             }
             
@@ -161,7 +164,7 @@ static LinkEmbedding_T FromInString( mref<Tools::InString> s )
 
     if( s.FailedQ() )
     {
-        Msgr::eprint("FromInString", "Reading file failed. Returning invalid object.");
+        Msgr::eprint("FromInString", "Reading file failed.", msg);
         return LinkEmbedding_T();
     }
 
@@ -179,7 +182,7 @@ static LinkEmbedding_T FromInString( mref<Tools::InString> s )
         
         if( coords_may_followQ )
         {
-            Msgr::eprint("FromInString", " at link component no. ", lc(), "Trailing '#color' attribute. Returning invalid object.");
+            Msgr::eprint("FromInString", "at link component no. ", lc(), "Trailing '#color' attribute.", msg);
             return LinkEmbedding_T();
         }
     }
@@ -187,9 +190,7 @@ static LinkEmbedding_T FromInString( mref<Tools::InString> s )
     // This is really more like an assert than a real check.
     if( component_ptr_agg.size() != color_agg.size() + 1 )
     {
-        
-                     
-        Msgr::eprint("FromInString","component_ptr_agg.size() != color_agg.size() + 1. Something during parsing must have gone wrong. Returning invalid object.");
+        Msgr::eprint("FromInString", "component_ptr_agg.size() != color_agg.size() + 1. Something during parsing must have gone wrong.", msg);
         TOOLS_DUMP(component_ptr_agg.size());
         TOOLS_DUMP(color_agg.size());
         return LinkEmbedding_T();
@@ -197,7 +198,7 @@ static LinkEmbedding_T FromInString( mref<Tools::InString> s )
     
     LinkEmbedding_T link (
         Tensor1<Int,Int>( &component_ptr_agg[0], int_cast<Int>(component_ptr_agg.size()) ),
-        Tensor1<Int,Int>( &color_agg[0], int_cast<Int>(color_agg.size())         )
+        Tensor1<Int,Int>( &color_agg[0], int_cast<Int>(color_agg.size()) )
     );
     
     link.ReadVertexCoordinates(&v_coords[0][0]);

@@ -1,15 +1,17 @@
 public:
 
+/*!@brief Export to file.*/
 bool WriteToFile( cref<std::filesystem::path> file ) const
 {
+    constexpr auto msg = ct_string(" Aborting.");
+    
     std::ofstream stream;
 
     stream.open(file, std::ofstream::out );
 
     if( !stream )
     {
-        
-        Msgr::eprint("WriteToFile", "Could not open file ", file, ". Aborting.");
+        Msgr::eprint("WriteToFile", "Could not open file ", file, ".", msg);
         return false;
     }
 
@@ -19,15 +21,32 @@ bool WriteToFile( cref<std::filesystem::path> file ) const
     
     if( !stream )
     {
-        Msgr::eprint("WriteToFile", "Failed to write to file. Aborting.");
+        Msgr::eprint("WriteToFile", "Failed to write to file ", file, ".", msg);
         return false;
     }
     
     return true;
 }
 
+/*!@brief Export to `OutString`.*/
+friend OutString & operator<<( OutString & s, const Class_T & c )
+{
+    (void)c.WriteToOutString(s);
+    return s;
+}
 
+/*!@brief Export to `std::basic_ostream`.*/
+template<typename C, typename T>
+friend std::basic_ostream<C,T> & operator<<(
+    std::basic_ostream<C,T> & stream, const Class_T & c
+)
+{
+    OutString s;
+    s << c;
+    return stream << s;
+}
 
+/*!@brief Export to `OutString`.*/
 bool WriteToOutString( mref<OutString> s ) const
 {
     s << ClassName();
@@ -54,24 +73,4 @@ bool WriteToOutString( mref<OutString> s ) const
     s.PutChars("\nend\n");
     
     return true;
-}
-
-
-
-/*!@brief Export to `OutString`, using default options.*/
-friend OutString & operator<<( OutString & s, const LookupTree & lut )
-{
-    (void)lut.WriteToOutString(s);
-    return s;
-}
-
-/*!@brief Export to `std::basic_ostream`, using default options.*/
-template<typename C, typename T>
-friend std::basic_ostream<C,T> & operator<<(
-    std::basic_ostream<C,T> & stream, const LookupTree & lut
-)
-{
-    OutString s;
-    s << lut;
-    return stream << s;
 }

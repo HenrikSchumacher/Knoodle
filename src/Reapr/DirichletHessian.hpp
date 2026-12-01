@@ -8,12 +8,12 @@ void DirichletHessian_CollectTriples(
     const I col_offset
 ) const
 {
-    std::string tag = ClassName()+"::DirichletHessian_CollectTriples"
+    constexpr auto tag = ct_string("DirichletHessian_CollectTriples")
     + "<" + TypeName<I>
     + "," + TypeName<J>
     + ">";
     
-    TOOLS_PTIMER(timer,tag);
+    TOOLS_PTIMER(timer,MethodName(tag));
     
     const Int m = pd.ArcCount();
     
@@ -21,7 +21,7 @@ void DirichletHessian_CollectTriples(
 
     if( !std::in_range<I>(max_index) )
     {
-        eprint(tag + ": Type " + TypeName<I> + " is too small to store maximum index = " + ToString(max_index) + ". Aborting.");
+        Msgr::eprint(tag, "Type ", TypeName<I>, " is too small to store maximum index = ", max_index, ". Aborting.");
         return;
     }
     
@@ -29,7 +29,7 @@ void DirichletHessian_CollectTriples(
     
     if( !std::in_range<J>(nnz) )
     {
-        eprint(tag + ": Type " + TypeName<J> + " is too small to store number of nonzero elements = " + ToString(nnz) + ". Aborting.");
+        Msgr::eprint(tag, "Type ", TypeName<J>, " is too small to store number of nonzero elements = ", nnz, ". Aborting.");
         return;
     }
     

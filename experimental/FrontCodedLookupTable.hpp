@@ -9,7 +9,6 @@ namespace Knoodle
     template<IntQ Int_,typename Value_T_>
     class FrontCodedLookupTable final
     {
-        
     public:
         
         using Int     = Int_;
@@ -134,12 +133,12 @@ namespace Knoodle
             return values;
         }
         
-        Size_T ValueByteCount() const
+        static constexpr Size_T ValueByteCount() const
         {
             return sizeof(Value_T);
         }
         
-        Size_T IntByteCount() const
+        static constexpr Size_T IntByteCount() const
         {
             return sizeof(Int);
         }
@@ -148,12 +147,12 @@ namespace Knoodle
         {
             Size_T byte_count = 0;
             
-            byte_count += ToSize_T(block_ptr.Size() ) * sizeof(Int    );
-            byte_count += ToSize_T(last_key.Size()  ) * sizeof(Byte_T );
-            byte_count += ToSize_T(this_key.Size()  ) * sizeof(Byte_T );
-            byte_count += ToSize_T(block_keys.Size()) * sizeof(Byte_T );
-            byte_count += ToSize_T(buffer.Size()    ) * sizeof(Byte_T );
-            byte_count += ToSize_T(values.Size()    ) * sizeof(Value_T);
+            byte_count += block_ptr.AllocatedByteCount();
+            byte_count += last_key.AllocatedByteCount();
+            byte_count += this_key.AllocatedByteCount();
+            byte_count += block_keys.AllocatedByteCount();
+            byte_count += buffer.AllocatedByteCount();
+            byte_count += values.AllocatedByteCount();
             
             return byte_count;
         }
