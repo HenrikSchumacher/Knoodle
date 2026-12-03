@@ -34,6 +34,7 @@ private:
     LUT_T lut;
     std::vector<Name_T> knot_names;
     
+    Size_T max_name_size = 0;
     bool loadedQ = false;
     bool failedQ = false;
     
@@ -112,6 +113,7 @@ private:
         // TODO: Check that c_count is small enough so that we can use bytes!
         lut.clear();
         knot_names.clear();
+        max_name_size = 0;
         
         std::ifstream v_stream ( v_file, std::ios::in );
         if( !v_stream )
@@ -149,6 +151,7 @@ private:
                 Fail();
                 return;
             }
+            max_name_size = std::max(max_name_size,knot_name.size());
             
             // A count that does not parse must not silently end the table.
             if( !(v_stream >> knot_count) || (knot_count == Size_T(0)) )
@@ -230,6 +233,11 @@ public:
     {
         RequireTable();
         return knot_names.size();
+    }
+    
+    Size_T MaxNameSize() const
+    {
+        return max_name_size;
     }
     
     ID_T FindID( cref<Key_T> key )

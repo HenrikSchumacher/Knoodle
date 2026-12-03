@@ -23,7 +23,7 @@ void LoadPlantriPDCodes(
     
     if( plantri_loadedQ )
     {
-        wprint(tag() + ": Platri data has already been loaded. Aborting.");
+        wprint(tag() + ": Plantri data has already been loaded. Aborting.");
         return;
     }
     
@@ -31,12 +31,13 @@ void LoadPlantriPDCodes(
     Size_T input_count = 0;
     
     {
-        Path_T file = PlantriPDCodeFile();
+        Path_T pd_code_file = PlantriPDCodeFile();
+        print(tag() + ": Loading plantri's pd codes from file \"" + pd_code_file.c_str() + "\"." );
         
-        Tools::InString s (file);
+        Tools::InString s (pd_code_file);
         if( s.EmptyQ() )
         {
-            eprint(tag(), ": File  ", file, " is empty.");
+            eprint(tag(), ": File ", file, " is empty. Aborting.");
             return;
         }
         
@@ -56,8 +57,9 @@ void LoadPlantriPDCodes(
             
             if( s.FailedQ() )
             {
-                wprint(tag() + ": Reading pd code no. " + ToString(input_count) + " failed.");
-                break;
+                wprint(tag() + ": Reading pd code no. " + ToString(input_count) + " from file \"" + pd_code_file.c_str() + "\" failed. Current position = " + ToString(s.Position()) + "; current character code = " + ToString(static_cast<int>(s.CurrentChar())) + "."
+                );
+                return;
             }
             pd_code.Write(input.data(input_count));
             ++input_count;
@@ -80,7 +82,7 @@ void LoadPlantriPDCodes(
     
 //    valprint("elements to sieve", (Size_T(1) << crossing_count) * input_count );
     
-    tic("Coarse sieving");
+    tic("Coarse sieving (parallel)");
     ParallelDo(
         [&thread_survivors, &tag, &perm, &input, input_count, this]( Size_T thread )
         {
@@ -161,7 +163,7 @@ void LoadPlantriPDCodes(
     }
     thread_survivors = std::vector<KeySet_T>();
     
-    toc("Coarse sieving");
+    toc("Coarse sieving (parallel)");
     
     TOOLS_DUMP(survivors.size());
     
@@ -170,7 +172,7 @@ void LoadPlantriPDCodes(
     const Size_T embedding_trials = ToSize_T(embedding_trials_);
     const Size_T rotation_trials  = ToSize_T(rotation_trials_);
         
-    tic("Fine sieving");
+    tic("Fine sieving (sequential)");
     for( const Key_T key_0 : survivors )
     {
         PD_T pd_0 = FromKey(key_0);
@@ -191,7 +193,7 @@ void LoadPlantriPDCodes(
                 if( !lut.contains(key_1) )
                 {
                     const ID_T id = CreateBucket(key_1);
-                    Generate(R,id,crossing_count,embedding_trials,rotation_trials);
+                    (void)Generate(R,id,crossing_count,embedding_trials,rotation_trials);
                 }
                 else
                 {
@@ -200,7 +202,7 @@ void LoadPlantriPDCodes(
             }
         }
     }
-    toc("Fine sieving");
+    toc("Fine sieving (sequential)");
     
     if( !BucketsOkayQ() )
     {

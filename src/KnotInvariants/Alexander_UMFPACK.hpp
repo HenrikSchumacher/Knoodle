@@ -22,6 +22,7 @@ namespace Knoodle
         using LInt    = Int_;
         
         using Int_UMF = ToSigned<Int>;
+        
         using Complex = Scalar::Complex<Real>;
 
         using Class_T = Alexander_UMFPACK;

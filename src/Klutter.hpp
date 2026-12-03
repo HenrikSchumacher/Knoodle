@@ -46,10 +46,6 @@ namespace Knoodle
         Int crossing_count = 0;
         Size_T thread_count = 1;
         
-        // After sieving has finished, these two subsets contain all the Keys for diagrams that belong to a prime knot with crossing_count crossings.
-        KeySet_T unidentified_ralt_keys;
-        KeySet_T unidentified_nalt_keys;
-        
         LUT_T lut;
         std::vector<Name_T>   names;
         std::vector<KeySet_T> buckets;
@@ -69,6 +65,7 @@ namespace Knoodle
         }};
         
         Size_T max_bucket_count = 0;
+        Size_T max_name_size    = 0;
         
         bool failedQ = false;
         bool knot_info_loadedQ = false;
@@ -127,6 +124,11 @@ namespace Knoodle
             return lut.size();
         }
         
+        Size_T MaxNameSize() const
+        {
+            return max_name_size;
+        }
+
         bool KnotInfoLoadedQ() const
         {
             return knot_info_loadedQ;
@@ -380,7 +382,7 @@ namespace Knoodle
             
             if( id < KnotTypeCount() )
             {
-                wprint("Trying to delete bucket " + ToString(id) + ", which belongs to a knot class.");
+                eprint("Trying to delete bucket " + ToString(id) + ", which belongs to a knot class. Aborting.");
                 return;
             }
             
@@ -470,7 +472,7 @@ namespace Knoodle
                 logprint("AddedKey(" + std::string(ToString(key)) + "," + ToString(id) + ")");
             }
             
-            // TODO: Do we have to check the size of id?
+            // TODO: Do we have to check the size of key?
             if( CrossingCount(key) <= crossing_count )
             {
                 buckets[id].insert(key);
@@ -490,8 +492,9 @@ namespace Knoodle
     public:
         
 #include "Klutter/Key.hpp"
-#include "Klutter/Symmetry.hpp"
 #include "Klutter/KnotInfo.hpp"
+#include "Klutter/Generate.hpp"
+#include "Klutter/Generate2.hpp"
 #include "Klutter/Plantri.hpp"
 #include "Klutter/Export.hpp"
         

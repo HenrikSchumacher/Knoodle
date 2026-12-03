@@ -1,7 +1,5 @@
 private:
 
-
-
 template<bool sparseQ, typename ExtScal, IntQ ExtInt>
 void Alexander_Strands(
     cref<PD_T>    pd,
