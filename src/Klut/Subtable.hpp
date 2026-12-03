@@ -2,7 +2,7 @@ public:
 
 
 // Stores and looks up data for a fixed number of crossings.
-class   Subtable
+class Subtable
 {
 public:
     
@@ -104,6 +104,8 @@ private:
     {
         TOOLS_PTIMER(timer,MethodName("Read"));
         
+        constexpr auto msg = ct_string(" Aborting with incomplete table.");
+        
         if( failedQ ) { return; }
         if( loadedQ ) { return; }
         
@@ -114,7 +116,7 @@ private:
         std::ifstream v_stream ( v_file, std::ios::in );
         if( !v_stream )
         {
-            Msgr::eprint("Read", "Could not open ", v_file, ". Aborting with incomplete table." );
+            Msgr::eprint("Read", "Could not open ", v_file, ".", msg );
             failedQ = true;
             return;
         }
@@ -122,7 +124,7 @@ private:
         std::ifstream k_stream ( k_file, std::ios::binary );
         if( !k_stream )
         {
-            Msgr::eprint("Read", "Could not open ", k_file, ". Aborting with incomplete table." );
+            Msgr::eprint("Read", "Could not open ", k_file, ".", msg );
             failedQ = true;
             return;
         }
@@ -143,7 +145,7 @@ private:
                 // Only a clean end of file ends the table.
                 if( v_stream.eof() ) { break; }
             
-                Msgr::eprint("Read", "Could not read entry ", knot_names.size() + Size_T(1), " of ", v_file, ". Aborting with incomplete table." );
+                Msgr::eprint("Read", "Could not read entry ", knot_names.size() + Size_T(1), " of ", v_file, ".", msg);
                 Fail();
                 return;
             }
@@ -151,7 +153,7 @@ private:
             // A count that does not parse must not silently end the table.
             if( !(v_stream >> knot_count) || (knot_count == Size_T(0)) )
             {
-                Msgr::eprint("Read", "File ", v_file, " gives no valid key count for ", knot_name, ". Aborting with incomplete table." );
+                Msgr::eprint("Read", "File ", v_file, " gives no valid key count for ", knot_name, ".", msg);
                 Fail();
                 return;
             }
@@ -169,7 +171,7 @@ private:
                 // at the end of the file would insert a zero-padded key.
                 if( k_stream.gcount() != static_cast<std::streamsize>(c_count) )
                 {
-                    Msgr::eprint("Read", "File ", k_file, " ends after ", counter, " keys, but ", v_file, " lists more (", knot_names.back(), " has ", knot_count, "). Aborting with incomplete table." );
+                    Msgr::eprint("Read", "File ", k_file, " ends after ", counter, " keys, but ", v_file, " lists more (", knot_names.back(), " has ", knot_count, ").", msg);
                     Fail();
                     return;
                 }
@@ -179,7 +181,7 @@ private:
                 
                 if( !insertedQ )
                 {
-                    Msgr::eprint("Read", "Key ", counter, " of ", k_file, " (for ", knot_names.back(), ") repeats a key of ", knot_names[it->second], ". Aborting with incomplete table." );
+                    Msgr::eprint("Read", "Key ", counter, " of ", k_file, " (for ", knot_names.back(), ") repeats a key of ", knot_names[it->second], ".", msg);
                     Fail();
                     return;
                 }
@@ -194,7 +196,7 @@ private:
         // Every key must belong to an entry of the values file.
         if( k_stream.peek() != std::ifstream::traits_type::eof() )
         {
-            Msgr::eprint("Read", "File ", k_file, " holds more than the ", counter, " keys listed in ", v_file, ". Aborting with incomplete table." );
+            Msgr::eprint("Read", "File ", k_file, " holds more than the ", counter, " keys listed in ", v_file, ".", msg);
             Fail();
             return;
         }
