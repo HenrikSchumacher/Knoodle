@@ -2,15 +2,13 @@ public:
 
 Flag_T GenerateUnidentified(
     mref<Reapr_T> reapr,
-    const Int embedding_trials,
-    const Int rotation_trials
+    const Size_T embedding_trials,
+    const Size_T rotation_trials
 )
 {
-    [[maybe_unused]] auto tag = [](){ return MethodName("GenerateUnidentified"); };
-    
     Flag_T flag = Flag_T::NoChange;
     
-    for( Size_T idx = unidentified_buckets.size(); idx --> Size_T(0); )
+    for( Size_T idx = unidentified_buckets.size(); idx --> Size_T{0}; )
     {
         const Flag_T loc_flag = GenerateUnidentified(reapr, idx, embedding_trials, rotation_trials);
         
@@ -53,8 +51,7 @@ Flag_T GenerateUnidentified(
     const Size_T  rotation_trials
 )
 {
-    [[maybe_unused]] auto tag = [](){ return MethodName("GenerateUnidentified"); };
-    TOOLS_PTIMER(timer,tag());
+    TOOLS_PTIMER(timer, MethodName("GenerateUnidentified"));
     
     constexpr Size_T max_projection_iter = 10;
     
@@ -84,11 +81,9 @@ Flag_T GenerateUnidentified(
 
     while( !stack.empty() )
     {
-        Key_T key = std::move(stack.back());
+        PD_T pd = FromKey(std::move(stack.back()));
         stack.pop_back();
         
-        PD_T pd = FromKey(key);
-
         for( Size_T iter = 0; iter < embedding_trials; ++iter )
         {
             if constexpr ( debugQ ) { logvalprint("iter",iter); }
@@ -117,7 +112,7 @@ Flag_T GenerateUnidentified(
                 
                 if( projection_flag != 0 )
                 {
-                    eprint(tag() + ": " + emb.MethodName("FindIntersections")+ " returned invalid status flag for " + ToString(max_projection_iter) + " random rotation matrices. Something must be wrong. Returning an invalid diagram. Check your results carefully.");
+                    Msgr::eprint("GenerateUnidentified", emb.MethodName("FindIntersections"), " returned invalid status flag for ", max_projection_iter, " random rotation matrices. Something must be wrong. Returning an invalid diagram. Check your results carefully.");
                     return Flag_T::Failure;
                 }
                 
@@ -160,7 +155,7 @@ Flag_T GenerateUnidentified(
                         logvalprint("identified_lut[key] before merge",identified_lut[key]);
                     }
                     
-                    const ID_T id = identified_lut[key];
+                    const Id_T id = identified_lut[key];
                     
                     MergeIntoIdentifiedBucket(idx,id);
                     

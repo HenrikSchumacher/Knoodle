@@ -1,11 +1,11 @@
 public:
 
-std::tuple<Int,Key_T,int> FindBlock( const Key_T & key ) const
+std::tuple<Size_T,Key_T,int> FindBlock( const Key_T & key ) const
 {
     {
         auto cmp = (key <=> first_key);
-        if( cmp  < 0 ) { return {Int{0},invalid_key,3}; } // Mark as lower fail.
-        if( cmp == 0 ) { return {Int{0},first_key  ,1}; } // Mark as exact hit.
+        if( cmp  < 0 ) { return {Size_T{0},invalid_key,3}; } // Mark as lower fail.
+        if( cmp == 0 ) { return {Size_T{0},first_key  ,1}; } // Mark as exact hit.
     }
     
     {
@@ -16,16 +16,16 @@ std::tuple<Int,Key_T,int> FindBlock( const Key_T & key ) const
     
     Node_T node = T.Root();
     
-    Int   L_blk = 0;
-    Key_T L_key = first_key;
-//    Int   R_blk = BlockCount(); // Actually not needed.
-//    Key_T R_key = last_key;     // Actually not needed.
+    Size_T L_blk = 0;
+    Key_T  L_key = first_key;
+//    Size_T R_blk = BlockCount(); // Actually not needed.
+//    Key_T  R_key = last_key;     // Actually not needed.
     
     // Invariants from here on: L_key <= key < R_key
     while( true )
     {
-        Int   C_blk = Block(node);
-        Key_T C_key = node_keys[node.Index()];
+        Size_T C_blk = Block(node);
+        Key_T  C_key = node_keys[node.Index()];
         
         auto cmp = (key <=> C_key);
         if( cmp < 0 )
@@ -56,13 +56,13 @@ std::tuple<Int,Key_T,int> FindBlock( const Key_T & key ) const
 }
 
 template<IntQ B_T, IntQ ExtInt>
-std::tuple<Int,Key_T,int> FindBlock( cptr<B_T> key_byte_seq, ExtInt key_size_ ) const
+std::tuple<Size_T,Key_T,int> FindBlock( cptr<B_T> key_byte_seq, ExtInt key_size_ ) const
 {
     // We reject byte sequences that are longer than the keys.
     if( std::cmp_greater(key_size_,KeyByteCount()) ) { return {BlockCount(), invalid_key ,5}; }
     
     Key_T key;
-    key.template Read<external_endian>(key_byte_seq, key_size_);
+    key.template ReadBytes<external_endian>(key_byte_seq, key_size_);
     return FindBlock(key);
 }
 
@@ -71,62 +71,65 @@ public:
 
 FindResult_T Find( const Key_T & key ) const
 {
-    if( failedQ ) { return Failed; }
-    if( key_count <= Int{0} ) { return NotFound; }
+    if( failedQ ) { return {DefaultValue,ErrorFlag_T::Failed}; }
+    if( key_count <= Size_T{0} ) { return {DefaultValue,ErrorFlag_T::NotFound}; }
     
-    Int b;
+    Size_T b;
     Key_T curr_key;
     int info;
     
     std::tie(b,curr_key,info) = FindBlock(key);
 
-    Int k_begin = BlockBegin(b);
+    Size_T k_begin = BlockBegin(b);
     
     switch( info )
     {
         case 0  : break; // Move on to search within the block.
-        case 1  : return {values[k_begin], 0};
-        case 2  : return {values[key_count - Int(1)],0};
-        case 3  : return NotFound;
-        case 4  : return NotFound;
-        case 5  : return InvalidQuery;
-        default : return InvalidQuery;
+        case 1  : return {values[k_begin]              , ErrorFlag_T::Success     };
+        case 2  : return {values[key_count - Size_T(1)], ErrorFlag_T::Success     };
+        case 3  : return {DefaultValue                 , ErrorFlag_T::NotFound    };
+        case 4  : return {DefaultValue                 , ErrorFlag_T::NotFound    };
+        case 5  : return {DefaultValue                 , ErrorFlag_T::InvalidQuery};
+        default : return {DefaultValue                 , ErrorFlag_T::InvalidQuery};
     }
     
     if( curr_key == key )
     {
-        return {values[k_begin], 0};
+        return {values[k_begin], ErrorFlag_T::Success};
     }
     
-    Int k_end = k_begin + ThisBlockSize(b);
-    Int ptr = block_ptr[b];
+    Size_T k_end = k_begin + ThisBlockSize(b);
+    Size_T ptr = static_cast<Size_T>(block_ptr[b]);
     
-    for( Int k = k_begin + Int{1}; k < k_end; ++k )
+    for( Size_T k = k_begin + Size_T{1}; k < k_end; ++k )
     {
         const Byte_T delta_byte_count = buffer[ptr];
         ++ptr;
         
         // We only overwrite the `delta_byte_count` least significant bytes of curr_key.
-        curr_key.template Read<internal_endian,true>(&buffer[ptr], delta_byte_count);
+        curr_key.template ReadBytes<internal_endian,true>(&buffer[ptr], delta_byte_count);
         
         auto cmp = (curr_key <=> key);
-        if( cmp == 0 ) { return {values[k], 0}; }
-        if( cmp  > 0 ) { return NotFound; }
+        if( cmp == 0 ) { return {values[k]   ,ErrorFlag_T::Success }; }
+        if( cmp  > 0 ) { return {DefaultValue,ErrorFlag_T::NotFound}; }
         
-        ptr += static_cast<Int>(delta_byte_count);
+        ptr += static_cast<Size_T>(delta_byte_count);
     }
      
-    return NotFound;
+    return {DefaultValue,ErrorFlag_T::NotFound};
 }
 
 template<IntQ B_T, IntQ ExtInt>
 FindResult_T Find( cptr<B_T> key_byte_seq, ExtInt key_size_ ) const
 {
     // We reject byte sequences that are longer than the keys.
-    if( std::cmp_greater(key_size_,KeyByteCount()) ) { return InvalidQuery; }
+    if( std::cmp_greater(key_size_,KeyByteCount()) )
+    {
+        return {DefaultValue,ErrorFlag_T::InvalidQuery};
+    }
     
     Key_T key;
-    key.template Read<external_endian>(key_byte_seq, key_size_);
+    key.template ReadBytes<external_endian>(key_byte_seq, key_size_);
     
     return Find(key);
 }

@@ -8,25 +8,23 @@ Path_T PlantriPDCodeFile() const
 //template<IntQ ExtInt>
 void LoadPlantriPDCodes()
 {
-    [[maybe_unused]] auto tag = [](){ return MethodName("LoadPlantriPDCodes"); };
-    
-    TOOLS_PTIMER(timer,tag());
+    TOOLS_PTIMER(timer,MethodName("LoadPlantriPDCodes"));
     
     if( !knot_info_loadedQ )
     {
-        eprint(tag() + ": KnotInfo data not loaded, yet. Please load that first. Aborting.");
+        Msgr::eprint("LoadPlantriPDCodes", "KnotInfo data not loaded, yet. Please load that first. Aborting.");
         return;
     }
     
     if( plantri_loadedQ )
     {
-        wprint(tag() + ": Plantri data has already been loaded. Aborting.");
+        Msgr::eprint("LoadPlantriPDCodes", "Plantri data has already been loaded. Aborting.");
         return;
     }
     
     if( failedQ )
     {
-        eprint(tag() + ": Flag failedQ is set to true. Aborting.");
+        Msgr::eprint("LoadPlantriPDCodes", "Flag failedQ is set to true. Aborting.");
         return;
     }
     
@@ -35,36 +33,39 @@ void LoadPlantriPDCodes()
     
     {
         Path_T pd_code_file = PlantriPDCodeFile();
-        print(tag() + ": Loading plantri's pd codes from file \"" + pd_code_file.c_str() + "\"." );
+        Msgr::logprint("LoadPlantriPDCodes", "Loading plantri's pd codes from file \"", pd_code_file, "\"." );
         
         Tools::InString s (pd_code_file);
 
         if( s.FailedQ() )
         {
-            eprint(tag() + ": Failed opening file  " + pd_code_file.string() + " .");
+            Msgr::eprint("LoadPlantriPDCodes", "Failed to open file \"", pd_code_file, "\".");
             failedQ = true;
             return;
         }
 
         if( s.EmptyQ() )
         {
-            eprint(tag() + ": File  " + pd_code_file.string() + " is empty.");
+            Msgr::eprint("LoadPlantriPDCodes", "File \"", pd_code_file, "\" is empty.");
             failedQ = true;
             return;
         }
         
         // s.LineCount() upper bound on (number of inputs) * crossing_count;
-        input = Tensor3<Int,Int>( s.LineCount() / crossing_count, crossing_count, Int(4) );
+        input = Tensor3<Int,Int>( s.LineCount() / static_cast<Size_T>(crossing_count), crossing_count, Int{4} );
 
-        Tensor2<Int,Int> pd_code ( crossing_count, Int(4) );
+        Tensor2<Int,Int> pd_code ( crossing_count, Int{4} );
         
-        tic("Reading inputs");
+        logprint("Reading inputs...");
+        TimeInterval input_timer;
+        
+        input_timer.Tic();
         while( !s.EmptyQ() && !s.FailedQ() )
         {
-            s.TakeMatrixFunction(pd_code.WriteAccess(),crossing_count,Int(4), "","\n","\n", ""," ","");
+            s.TakeArray(pd_code.WriteAccess(),crossing_count, "","\n","\n", Int{4}, ""," ","");
             if( s.FailedQ() )
             {
-                wprint(tag() + ": Reading pd code no. " + ToString(input_count) + " from file \"" + pd_code_file.c_str() + "\" failed. Current position = " + ToString(s.Position()) + "; current character code = " + ToString(static_cast<int>(s.CurrentChar())) + "."
+                Msgr::eprint("LoadPlantriPDCodes", "Reading pd code no. ", input_count, " from file \"", pd_code_file, "\" failed. Current position = ", s.Position(), "; current character code = ", static_cast<int>(s.CurrentChar()),  "."
                 );
                 return;
             }
@@ -75,17 +76,21 @@ void LoadPlantriPDCodes()
             
             s.SkipChar('\n');
         }
-        toc("Reading inputs");
+        input_timer.Toc();
+        
+        logprint("Reading inputs done. Time elapsed = ", input_timer.Duration() ,".");
         
         if( s.FailedQ() )
         {
-            eprint(tag() + ": Reading inputs failed.");
+            Msgr::eprint("LoadPlantriPDCodes", "Reading inputs failed.");
             failedQ = true;
             return;
         }
     }
     
-    using SurvivorSet_T = SetContainer<std::pair<Key_T,Invariant_T>>;
+    using SurvivorKey_T  = std::pair<Key_T,Invariant_T>;
+    using SurvivorHash_T = Tools::Hash<SurvivorKey_T>;
+    using SurvivorSet_T  = SetContainer<SurvivorKey_T,SurvivorHash_T>;
     
     std::vector<SurvivorSet_T> thread_survivors (thread_count);
     
@@ -96,9 +101,12 @@ void LoadPlantriPDCodes()
         input_count, Size_T(1), reaprs.front().RandomEngine()
     );
     
-    tic("Coarse sieving");
+    
+    logprint("Coarse sieving...");
+    TimeInterval sieving_timer;
+    sieving_timer.Tic();
     ParallelDo(
-        [&thread_survivors, &tag, &perm, &input, input_count, this]( Size_T thread )
+        [&thread_survivors, &perm, &input, input_count, this]( Size_T thread )
         {
             TimeInterval thread_timer;
             thread_timer.Tic();
@@ -172,13 +180,18 @@ void LoadPlantriPDCodes()
             thread_survivors[thread] = std::move(survivors);
             
             thread_timer.Toc();
-            logprint(tag() + ": thread " + ToString(thread) + " time = " + ToString(thread_timer.Duration()) + "; job_count = " + ToString(job_end - job_begin)+ "." );
+            Msgr::logprint("LoadPlantriPDCodes", "thread ", thread, " time = ", thread_timer.Duration(), "; job_count = ", job_end - job_begin,  "." );
         },
         thread_count
     );
-    toc("Coarse sieving");
+    sieving_timer.Toc();
+        
+    logprint("Coarse sieving done. Time elapsed: ", sieving_timer.Duration(), " s .");
+
+    logprint("Filling subklutters...");
+    TimeInterval filling_timer;
+    filling_timer.Tic();
     
-    tic("Filling subklutters");
     for( Size_T thread = 0; thread < thread_count; ++thread )
     {
         for( auto & [key,invariant] : thread_survivors[thread] )
@@ -189,8 +202,11 @@ void LoadPlantriPDCodes()
             }
         }
     }
+    
     thread_survivors = std::vector<SurvivorSet_T>();
-    toc("Filling subklutters");
+    
+    filling_timer.Toc();
+    logprint("Filling subklutters done. Time elapsed: ", filling_timer.Duration(), " s .");
     
     plantri_loadedQ = true;
     

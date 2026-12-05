@@ -133,12 +133,12 @@ namespace Knoodle
             return values;
         }
         
-        static constexpr Size_T ValueByteCount() const
+        static constexpr Size_T ValueByteCount()
         {
             return sizeof(Value_T);
         }
         
-        static constexpr Size_T IntByteCount() const
+        static constexpr Size_T IntByteCount()
         {
             return sizeof(Int);
         }

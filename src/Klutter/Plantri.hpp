@@ -84,7 +84,7 @@ void LoadPlantriPDCodes(
     
     tic("Coarse sieving (parallel)");
     ParallelDo(
-        [&thread_survivors, &tag, &perm, &input, input_count, this]( Size_T thread )
+        [&thread_survivors, &perm, &input, input_count, this]( Size_T thread )
         {
             TimeInterval thread_timer;
             thread_timer.Tic();

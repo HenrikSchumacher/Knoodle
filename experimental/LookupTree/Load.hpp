@@ -2,29 +2,29 @@ private:
 
 template<bool sortedQ, typename K_T, typename V_T, IntQ I_0>
 int LoadBlock(
-    const Int  b,
-    const Int  leaf_idx,
-    mref<Int>  ptr,
-    cptr<K_T>  keys, cptr<V_T> vals, cptr<I_0> ordering
+    const Size_T b,
+    const Size_T leaf_idx,
+    mref<Size_T> ptr,
+    cptr<K_T>    keys, cptr<V_T> vals, cptr<I_0> ordering
 )
 {
     if constexpr ( !sortedQ ) { (void)ordering; }
     
     // Remember the starting position of this block in `buffer`.
-    block_ptr[b] = ptr;
+    if( StorePointer(ptr, b) ) { return 666; }
     
     // Get start and end of block.
-    const Int k_begin = BlockBegin(b);
-    const Int k_end   = static_cast<Int>(k_begin + ThisBlockSize(b));
+    const Size_T k_begin = BlockBegin(b);
+    const Size_T k_end   = k_begin + ThisBlockSize(b);
 //    TOOLS_LOGDUMP(b);
 //    TOOLS_LOGDUMP(k_begin);
 //    TOOLS_LOGDUMP(k_end);
     
-    Int l = COND( sortedQ, k_begin, static_cast<Int>(ordering[k_begin]) );
+    Size_T l = COND( sortedQ, k_begin, static_cast<Size_T>(ordering[k_begin]) );
     values[k_begin] = static_cast<Value_T>(vals[l]);
     
     // Only the key of the block to the right of a leaf node needs to be stored  explicitly.
-    if( b % Int{2} )
+    if( b % Size_T{2} )
     {
         node_keys[leaf_idx] = static_cast<Key_T>(keys[l]);
     }
@@ -36,9 +36,9 @@ int LoadBlock(
     // We write the first key of each block to block_keys.
     // No need to store it in buffer.
     
-    for( Int k = static_cast<Int>(k_begin + Int{1}); k < k_end; ++k )
+    for( Size_T k = k_begin + Size_T{1}; k < k_end; ++k )
     {
-        l = COND( sortedQ, k, static_cast<Int>(ordering[k]) );
+        l = COND( sortedQ, k, static_cast<Size_T>(ordering[k]) );
         values[k] = static_cast<Value_T>(vals[l]);
         this_key = static_cast<Key_T>(keys[l]);
         
@@ -55,10 +55,10 @@ int LoadBlock(
 
         buffer[ptr] = static_cast<Byte_T>(delta_byte_count);
         ++ptr;
-        this_key.template Write<internal_endian>( &buffer[ptr], delta_byte_count );
+        this_key.template WriteBytes<internal_endian>( &buffer[ptr], delta_byte_count );
         
         prev_key = this_key;
-        ptr += delta_byte_count;
+        ptr += static_cast<Size_T>(delta_byte_count);
     }
     
     return 0;
@@ -73,11 +73,11 @@ int Load_impl( cptr<K_T> keys, cptr<V_T> vals, cptr<I_0> ordering )
     
     // TODO: Insert correct error flag here.
     
-    buffer.template RequireSize<false>(KeyCount() * (KeyByteCount() + Int{1}) );
+    buffer.template RequireSize<false>(KeyCount() * (KeyByteCount() + Size_T{1}) );
     
     if( key_count == 0 ) {return -1; }
     
-    auto perm = [ordering]( const Int k ) -> Int
+    auto perm = [ordering]( const Size_T k ) -> Size_T
     {
         if constexpr ( sortedQ )
         {
@@ -86,31 +86,31 @@ int Load_impl( cptr<K_T> keys, cptr<V_T> vals, cptr<I_0> ordering )
         }
         else
         {
-            return static_cast<Int>(ordering[k]);
+            return static_cast<Size_T>(ordering[k]);
         }
     };
         
     {
-        Int k = 0;
-        Int l = perm(k);
+        Size_T k = 0;
+        Size_T l = perm(k);
         first_key = static_cast<Key_T>(keys[l]);
     }
     {
-        Int k = key_count - Int{1};
-        Int l = perm(k);
+        Size_T k = key_count - Size_T{1};
+        Size_T l = perm(k);
         last_key = static_cast<Key_T>(keys[l]);
     }
     
     int info;
-    Int ptr = 0;
+    Size_T ptr = 0;
     
     while( continueQ )
     {
         if( node.LeafQ() )
         {
             // Beware: each Leaf node holds two blocks.
-            const Int b_L = static_cast<Int>(Int{2} * node.Column()         );
-            const Int b_R = static_cast<Int>(Int{2} * node.Column() + Int{1});
+            const Size_T b_L = Size_T{2} * node.Column();
+            const Size_T b_R = Size_T{2} * node.Column() + Size_T{1};
             
             info = this->template LoadBlock<sortedQ>(b_L, node.Index(), ptr, keys, vals, ordering);
             if( info ) { return info; };
@@ -125,8 +125,8 @@ int Load_impl( cptr<K_T> keys, cptr<V_T> vals, cptr<I_0> ordering )
             {
                 case 'P':
                 {
-                    const Int k = BlockBegin(Block(node));
-                    const Int l = perm(k);
+                    const Size_T k = BlockBegin(Block(node));
+                    const Size_T l = perm(k);
                     node_keys[node.Index()] = static_cast<Key_T>(keys[l]);
                     
                     node = node.Left();
@@ -152,11 +152,28 @@ int Load_impl( cptr<K_T> keys, cptr<V_T> vals, cptr<I_0> ordering )
         }
     }
     
-    block_ptr[BlockCount()] = ptr;
+    if( StorePointer(ptr, BlockCount()) ) { return 666; }
+        
     buffer.template Resize<true>(ptr);
     loadedQ = true;
     
     return 0;
+}
+
+private:
+
+int StorePointer( const Size_T ptr, const Size_T b )
+{
+    if( !std::in_range<Ptr_T>(ptr) )
+    {
+        failedQ = true;
+        return 1;
+    }
+    else
+    {
+        block_ptr[b] = static_cast<Ptr_T>(ptr);
+        return 0;
+    }
 }
 
 public:
@@ -177,7 +194,7 @@ int LoadSorted(
         return info;
     }
     
-    Int * ordering = nullptr;
+    Size_T * ordering = nullptr;
     
     info = this->Load_impl<true>( keys, vals, ordering );
     
@@ -207,7 +224,7 @@ int LoadUnsorted(
         return info;
     }
     
-    Tensor1<Int,Int> ordering ( KeyCount() );
+    Tensor1<Size_T,Size_T> ordering ( KeyCount() );
     iota_buffer( ordering.data(), KeyCount() );
     
 //    tic(MethodName("LoadUnsorted") + " sort");
@@ -255,15 +272,15 @@ int LoadUnsortedByteSequences(
         return 1;
     }
     
-    const Int n = int_cast<Int>(key_count_);
-    const Int m = int_cast<Int>(key_size_);
+    const Size_T n = int_cast<Size_T>(key_count_);
+    const Size_T m = int_cast<Size_T>(key_size_);
     
 //    tic(MethodName("LoadUnsortedByteSequences") + " convert");
-    Tensor1<Key_T,Int> key_buffer( n );
+    Tensor1<Key_T,Size_T> key_buffer( n );
     
-    for( Int k = 0; k < n; ++k )
+    for( Size_T k = 0; k < n; ++k )
     {
-        key_buffer[k].template Read<external_endian>(&keys[m * k], m);
+        key_buffer[k].template ReadBytes<external_endian>(&keys[m * k], m);
     }
 //    toc(MethodName("LoadUnsortedByteSequences") + " convert");
     

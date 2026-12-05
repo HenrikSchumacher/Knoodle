@@ -229,12 +229,17 @@ namespace Tools
             }
         }
     }
-    
+
+    template<UnsignedIntQ UInt>
+    static constexpr Size_T SignificantByteCount( const UInt & a )
+    {
+        return static_cast<Size_T>(static_cast<int>(sizeof(UInt)) - FloorDivide(std::countl_zero(a), CHAR_BIT));
+    }
     
     template<UnsignedIntQ UInt>
     static Size_T DeltaByteCount( const UInt & a, const UInt & b )
     {
-        return sizeof(UInt) - FloorDivide(std::countl_zero(a ^ b), CHAR_BIT);
+        return SignificantByteCount(a ^ b);
     }
     
 } // namespace Tools

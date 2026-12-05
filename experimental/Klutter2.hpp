@@ -1,6 +1,6 @@
 #pragma once
 
-#include "KnotInvariants/Alexander_UMFPACK.hpp"
+#include "../src/KnotInvariants/Alexander_UMFPACK.hpp"
 
 namespace Knoodle
 {
@@ -13,7 +13,9 @@ namespace Knoodle
     public:
     
         using Int             = Int_;
-        using Klut_T          = Klut;
+        
+        using Class_T         = Klutter2;
+        using Klut_T          = Klut2;
         using PDC_T           = PlanarDiagramComplex<Int>;
         using PD_T            = PDC_T::PD_T;
         using Reapr_T         = PDC_T::Reapr_T;
@@ -25,22 +27,35 @@ namespace Knoodle
         using CodeInt = Klut_T::CodeInt;
         
         // During generation of the table we need to store way more things than just the knot classes in the lookup table.
-        using ID_T   = Size_T;
-        static constexpr ID_T not_found = std::numeric_limits<ID_T>::max();
+        using Id_T   = Size_T;
+        static constexpr Id_T not_found = std::numeric_limits<Id_T>::max();
         
         static constexpr bool debugQ = false;
 //        static constexpr bool debugQ = true;
         
-        static constexpr Size_T KeyLength = Klut_T::KeyLength;
-        using KeyEntry_T  = Klut_T::KeyEntry_T;
+        
+//        using KeyEntry_T  = Klut_T::KeyEntry_T;
+        
         using Key_T       = Klut_T::Key_T;
-        using KeySet_T    = Klut_T::KeySet_T;
-        using LUT_T       = Klut_T::LUT_T;
+//        using Id_T        = Klut_T::Id_T;
+//        using KeySet_T    = Klut_T::KeySet_T;
+//        using LUT_T       = Klut_T::LUT_T;
+        using Hash_T      = Tools::Hash<Key_T>;
+        using KeySet_T    = SetContainer<Key_T,Hash_T>;
+        using Lut_T       = AssociativeContainer<Key_T,Id_T,Hash_T>;
         using Path_T      = Klut_T::Path_T;
-        using Name_T      = Klut_T::Name_T;
         
-        static constexpr Key_T InvalidKey = Klut_T::InvalidKey;
+        using NameList_T  = Klut_T::NameList_T;
         
+        // Is there a better alternive, like finite-size char arrays?
+//        using Name_T      = std::string;
+//        using Name_T      = Klut_T::Name_T;
+        
+        static constexpr Size_T KeyLength  = Key_T::ByteCount();
+        static constexpr Key_T  InvalidKey = Klut_T::InvalidKey;
+        static constexpr std::endian external_endian = Klut_T::external_endian;
+        
+        // TODO: Maybe this is too big.
         using Invariant_T = Size_T;
         
         enum class Flag_T : int
@@ -50,11 +65,26 @@ namespace Knoodle
             Identified             = 2,
             SimplerDiagramDetected = 3,
             Failure                = -1
-            
         };
         
 #include "Klutter2/Classifier.hpp"
 #include "Klutter2/Subklutter.hpp"
+        
+        
+    public:
+
+        using Msgr = Tools::Messenger<Class_T>;
+
+        template<typename A>
+        static consteval auto MethodName( const A & tag )
+        {
+            return Msgr::MethodName(tag);
+        }
+        
+        static consteval auto ClassName()
+        {
+            return ct_string("Klutter2<") + TypeName<Int> + ">";
+        }
         
     private:
         
@@ -76,12 +106,8 @@ namespace Knoodle
         };
         
         std::vector<Reapr_T> reaprs;
-        
-//        LUT_T lut;
-        std::vector<Name_T>   names;
-//        std::vector<KeySet_T> buckets;
-        
         std::vector<Subklutter> subklutters;
+        NameList_T knot_names;
         AssociativeContainer<Invariant_T,Size_T> I_S;
         
         Size_T max_bucket_count = 0;
@@ -110,7 +136,7 @@ namespace Knoodle
         {
             if( std::cmp_greater(crossing_count,max_crossing_count) )
             {
-                eprint(MethodName("Reset")+": Only works for 64 crossings or less.");
+                Msgr::eprint("Reset", "Only works for ", max_crossing_count, " crossings or less.");
                 crossing_count = 0;
             }
         }
@@ -132,7 +158,7 @@ namespace Knoodle
 
         Size_T KnotTypeCount() const
         {
-            return names.size();
+            return knot_names.StringCount();
         }
         
         Size_T CodeSize() const
@@ -145,11 +171,20 @@ namespace Knoodle
             return subklutters.size();
         }
         
-        // TODO:
-//        Size_T KeyCount() const
-//        {
-//            return lut.size();
-//        }
+        Size_T KeyCount() const
+        {
+            Size_T key_count = 0;
+            
+            for( auto & subklutter : subklutters )
+            {
+                for( auto & [id,bucket] : subklutter.identified_buckets )
+                {
+                    key_count += bucket.size();
+                }
+            }
+            
+            return key_count;
+        }
         
         Size_T MaxNameSize() const
         {
@@ -251,7 +286,7 @@ namespace Knoodle
 
         // TODO: Implement this.
         
-//        template<typename ExtInt = ID_T>
+//        template<typename ExtInt = Id_T>
 //        Tensor1<ExtInt,Size_T> Ids() const
 //        {
 //            TOOLS_PTIMER(timer,MethodName("Ids"));
@@ -272,7 +307,7 @@ namespace Knoodle
 //
 //            Size_T code_size = CodeSize();
 //            
-//            for( ID_T id = 0; id < KnotTypeCount(); ++id )
+//            for( Id_T id = 0; id < KnotTypeCount(); ++id )
 //            {
 //                for( const Key_T & key : buckets[id] )
 //                {
@@ -307,7 +342,7 @@ namespace Knoodle
 //            
 //            Size_T code_size = CodeSize();
 //
-//            for( ID_T id = KnotTypeCount(); id < buckets.size(); ++id )
+//            for( Id_T id = KnotTypeCount(); id < buckets.size(); ++id )
 //            {
 //                for( const Key_T & key : buckets[id] )
 //                {
@@ -348,94 +383,41 @@ namespace Knoodle
 #include "Klutter2/KnotInfo.hpp"
 #include "Klutter2/Plantri.hpp"
 #include "Klutter2/Export.hpp"
-        
-        
-        // Not needed.
-        Flag_T GenerateIdentified(
-            const Size_T embedding_trials,
-            const Size_T rotation_trials
-        )
-        {
-            [[maybe_unused]] auto tag = [](){ return MethodName("GenerateIdentified"); };
-
-            if( !knot_info_loadedQ )
-            {
-                wprint(tag() + ": No data from KnotInfo loaded, yet. Call LoadKnotInfo first.");
-                return Flag_T::NoChange;
-            }
-            
-            Flag_T flag = Flag_T::NoChange;
-            
-            // DEBUGGING
-            logprint(tag());
-            
-            ThreadTensor2<double,Size_T> thread_time ( thread_count, 1, 0. );
-            ThreadTensor2<Size_T,Size_T> thread_info ( thread_count, 1, Size_T(0) );
-            
-//            tic(tag());
-            Do<Parallel,Dynamic>(
-                [this,embedding_trials,rotation_trials,&thread_time,&thread_info]( Size_T thread, Size_T idx )
-                {
-                    TimeInterval thread_timer;
-                    thread_timer.Tic();
-                
-                    mref<Reapr_T> reapr = reaprs[thread];
-                    // TODO: Message passing.
-                    (void)subklutters[idx].GenerateIdentified(reapr, embedding_trials, rotation_trials );
-                    
-                    thread_timer.Toc();
-                    thread_time(thread,0) += thread_timer.Duration();
-                    ++thread_info(thread,0);
-                },
-                subklutters.size(), thread_count
-            );
-//            toc(tag());
-            
-            for( Size_T thread = 0; thread < thread_count; ++thread )
-            {
-                logprint(tag() + ": thread " + ToString(thread) + " time = " + ToString(thread_time(thread,Size_T(0))) + "; job_count = " + ToString(thread_info(thread,Size_T(0)))+ "." );
-            }
-            
-            return flag;
-        }
 
         Flag_T GenerateUnidentified(
             const Size_T embedding_trials,
             const Size_T rotation_trials
         )
         {
-            [[maybe_unused]] auto tag = [](){ return MethodName("GenerateUnidentified"); };
-            
+
             if( !knot_info_loadedQ )
             {
-                wprint(tag() + ": No data from KnotInfo loaded, yet. Call LoadKnotInfo first.");
+                Msgr::wprint("GenerateUnidentified", "No data from KnotInfo loaded, yet. Call LoadKnotInfo first.");
                 return Flag_T::NoChange;
             }
             
             if( !plantri_loadedQ )
             {
-                wprint(tag() + ": No pd codes from plantri loaded, yet. Call LoadPlantriPDCodes first.");
+                Msgr::wprint("GenerateUnidentified", "No pd codes from plantri loaded, yet. Call LoadPlantriPDCodes first.");
                 return Flag_T::NoChange;
             }
             
             Flag_T flag = Flag_T::NoChange;
             
-            // DEBUGGING
-            logprint(tag());
             
             ThreadTensor2<double,Size_T> thread_time ( thread_count, 1, 0. );
-            ThreadTensor2<Size_T,Size_T> thread_info ( thread_count, 1, Size_T(0) );
+            ThreadTensor2<Size_T,Size_T> thread_info ( thread_count, 1, Size_T{0} );
             
 //            tic(tag());
             Do<Parallel,Dynamic>(
-                [this,embedding_trials,rotation_trials,&thread_time,&thread_info]( Size_T thread, Size_T idx )
+                [this,embedding_trials,rotation_trials,&thread_time,&thread_info](Size_T thread, Size_T idx)
                 {
                     TimeInterval thread_timer;
                     thread_timer.Tic();
                     
                     mref<Reapr_T> reapr = reaprs[thread];
                     // TODO: Message passing.
-                    (void)subklutters[idx].GenerateUnidentified(reapr, embedding_trials, rotation_trials );
+                    (void)subklutters[idx].GenerateUnidentified(reapr, embedding_trials, rotation_trials);
                     
                     thread_timer.Toc();
                     thread_time(thread,0) += thread_timer.Duration();
@@ -447,7 +429,7 @@ namespace Knoodle
             
             for( Size_T thread = 0; thread < thread_count; ++thread )
             {
-                logprint(tag() + ": thread " + ToString(thread) + " time = " + ToString(thread_time(thread,Size_T(0))) + "; job_count = " + ToString(thread_info(thread,Size_T(0)))+ "." );
+                Msgr::logprint("GenerateUnidentified", "thread ", thread, " time = ", thread_time(thread,Size_T{0}), "; job_count = ", thread_info(thread,Size_T{0}), "." );
             }
             
             return flag;
@@ -518,22 +500,128 @@ namespace Knoodle
 //            
 //            return succeededQ;
 //        }
+    
         
-    public:
-        
-        static std::string MethodName( const std::string & tag )
+        static int CreateTables(
+            cref<std::filesystem::path> klutter_path,
+            cref<std::filesystem::path> klut_path,
+            const Size_T c_min,
+            const Size_T c_max,
+            const Size_T thread_count,
+            const Size_T max_iter         = 100,
+            const Size_T embedding_trials =  20,
+            const Size_T rotation_trials  =  20
+        )
         {
-            return ClassName() + "::" + tag;
+            print("\n\nRunning ", ClassName(), " for crossing_count from ", c_min, " to ", c_max, ".");
+            logprint("\n\nRunning ", ClassName(), " for crossing_count from ", c_min, " to ", c_max, ".");
+            
+            TOOLS_LOGDUMP(thread_count);
+            TOOLS_LOGDUMP(max_iter);
+            TOOLS_LOGDUMP(embedding_trials);
+            TOOLS_LOGDUMP(rotation_trials);
+            
+            TimeInterval creation_timer;
+            
+            creation_timer.Tic();
+            
+            for( Size_T c = c_min; c <= c_max; ++c )
+            {
+                logprint("\n\nRunning ", ClassName(), " for crossing_count = ", c, ".");
+                valprint("crossing_count", c);
+                
+                Class_T klutter ( klutter_path, klut_path, c, thread_count );
+                
+                klutter.LoadKnotInfo();
+                klutter.LoadPlantriPDCodes();
+                
+                TOOLS_LOGDUMP(klutter.SubklutterCount());
+                TOOLS_LOGDUMP(klutter.InvariantsToSubklutters().Size());
+                TOOLS_LOGDUMP(klutter.KnotTypeCount());
+                TOOLS_LOGDUMP(klutter.IdentifiedKeyCount());
+                
+                Size_T iter = 0;
+                Size_T unidentified_key_count = klutter.UnidentifiedKeyCount();
+                TOOLS_LOGDUMP(unidentified_key_count);
+                
+                while( iter < max_iter )
+                {
+                    if( unidentified_key_count == Size_T{0} )
+                    {
+                        break;
+                    }
+                    
+                    ++iter;
+                    TOOLS_LOGDUMP(iter);
+                    klutter.GenerateUnidentified(embedding_trials,rotation_trials);
+                    unidentified_key_count = klutter.UnidentifiedKeyCount();
+                    TOOLS_LOGDUMP(unidentified_key_count);
+                }
+                
+                if( klutter.SucceededQ() )
+                {
+                    logprint("Klutter succeeded after ", iter, " iterations.");
+                    TOOLS_LOGDUMP(klutter.KeyCount());
+                    
+                    if( klutter.ExportTable() )
+                    {
+                        logprint("Succeeded in exporting table to file \"", klutter.TableFile(), "\".");
+                    }
+                    else
+                    {
+                        logprint("Failed to export table to file \"", klutter.TableFile(), "\".");
+                    }
+                    
+                    if( klutter.ExportValues() )
+                    {
+                        logprint("Succeeded in exporting knot names to file \"", klutter.ValueFile(), "\".");
+                    }
+                    else
+                    {
+                        Msgr::eprint("CreateTables", "Failed to export knot names to file \"", klutter.ValueFile(), "\".");
+                    }
+                    
+                }
+                else
+                {
+                    Msgr::eprint("CreateTables", "Klutter failed after ", iter, " iterations.");
+                }
+                
+            } // for( Size_T c = c_min; c <= c_max; ++c )
+            
+            creation_timer.Toc();
+            
+            print("Done with creating tables. Time elapsed = ", creation_timer.Duration(), ".");
+            logprint("Done with creating tables. Time elapsed = ", creation_timer.Duration(), ".");
+            
+            print("\nAttempting to initialize ", Klut_T::ClassName(), ".");
+            logprint("\nAttempting to initialize ", Klut_T::ClassName(), ".");
+            
+            TimeInterval loading_timer;
+            loading_timer.Tic();
+            
+            Klut_T klut ( klut_path, c_max );
+            
+            for( Size_T c = 3; c <= klut.CrossingCount(); ++c)
+            {
+                TOOLS_LOGDUMP(c);
+                TOOLS_LOGDUMP(klut.TableFile(c));
+                TOOLS_LOGDUMP(klut.ValueFile(c));
+                TOOLS_LOGDUMP(klut[c].FailedQ());
+                TOOLS_LOGDUMP(klut[c].LoadedQ());
+                TOOLS_LOGDUMP(klut[c].CrossingCount());
+                TOOLS_LOGDUMP(klut[c].KeyCount());
+                TOOLS_LOGDUMP(klut[c].AllocatedByteCount());
+            }
+            loading_timer.Toc();
+            
+            print("Done with loading tables. Time elapsed = ", loading_timer.Duration(), ".");
+            logprint("Done with loading tables. Time elapsed = ", loading_timer.Duration(), ".");
+            
+            return 0;
         }
-        
-        static std::string ClassName()
-        {
-            return std::string("Klutter2")
-            + "<" + TypeName<Int>
-            + ">";
-        }
-        
     }; // class Klutter2
+    
     
 } // namespace Knoodle
 

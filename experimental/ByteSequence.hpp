@@ -60,6 +60,8 @@ namespace Knoodle
             return data()[i];
         }
         
+
+        
         constexpr friend std::strong_ordering operator<=>( cref<ByteSequence> a, cref<ByteSequence> b )
         {
             if constexpr ( endian == std::endian::big )
@@ -95,6 +97,27 @@ namespace Knoodle
         {
             return (std::memcmp( a.data(), b.data(), n ) == 0 );
         }
+
+        
+        constexpr Size_T SignificantByteCount() const
+        {
+            if constexpr ( endian == std::endian::big )
+            {
+                for( Size_T ptr = 0; ptr < n; ++ptr )
+                {
+                    if( byte_seq[ptr] != Byte_T{0} ) { return n - ptr; }
+                }
+                return 0;
+            }
+            else // if constexpr ( endian == std::endian::little )
+            {
+                for( Size_T ptr = n; ptr --> Size_T{0}; )
+                {
+                    if( byte_seq[ptr] != Byte_T{0} ){ return ptr + Size_T{1}; }
+                }
+                return 0;
+            }
+        }
         
         constexpr friend Size_T DeltaByteCount( cref<ByteSequence> a, cref<ByteSequence> b )
         {
@@ -120,7 +143,7 @@ namespace Knoodle
         std::endian a_endian,
         bool keep_high_bytesQ = false,
         IntQ a_T, IntQ ExtInt>
-        void Read( cptr<a_T> a, const ExtInt m )
+        void ReadBytes( cptr<a_T> a, const ExtInt m )
         {
             static_assert((a_endian == std::endian::big) || (a_endian == std::endian::little), "");
             
@@ -171,7 +194,7 @@ namespace Knoodle
         template<
         std::endian a_endian,
         IntQ a_T, IntQ ExtInt>
-        void Write( mptr<a_T> a, const ExtInt m ) const
+        void WriteBytes( mptr<a_T> a, const ExtInt m ) const
         {
             static_assert((a_endian == std::endian::big) || (a_endian == std::endian::little), "");
             
@@ -225,7 +248,7 @@ namespace Knoodle
         
         static auto ClassName()
         {
-            return std::string("ByteSequence<") + Tools::ToString(n) + "," + Tools::ToString(endian) + ">";
+            return std::string("ByteSequence<") + to_ct_string(n) + "," + Tools::ToString(endian) + ">";
         }
         
     }; // class ByteSequence
@@ -249,7 +272,7 @@ namespace Tools
             }
             
             // Using network order
-            key.template Write<std::endian::big>(begin,n);
+            key.template WriteBytes<std::endian::big>(begin,n);
             
             return {.ptr = begin + n, .failedQ = false};
         }
@@ -268,7 +291,7 @@ namespace Tools
             }
             
             // Using network order
-            key.template Read<std::endian::big>(begin,n);
+            key.template ReadBytes<std::endian::big>(begin,n);
             
             return {.ptr = begin + n, .failedQ = false};
         }

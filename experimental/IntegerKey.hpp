@@ -2,6 +2,9 @@
 
 namespace Knoodle
 {
+    // TODO: Shall we make this work with WideInt?
+    // TODO: Or shall WideInt get the same interface?
+    
     /*!@brief Wrapper type around an unsigned integer type to be used as `Key_T` in `LookupTree`.
      */
     template<UnsignedIntQ UInt_>
@@ -70,6 +73,11 @@ namespace Knoodle
             return a.x ==  b.x;
         }
         
+        friend constexpr Size_T SignificantByteCount( const IntegerKey & a )
+        {
+            return Tools::SignificantByteCount(a.x);
+        }
+        
         friend Size_T DeltaByteCount( const IntegerKey & a, const IntegerKey & b )
         {
             return DeltaByteCount(a.x,b.x);
@@ -81,7 +89,7 @@ namespace Knoodle
             bool keep_high_bytesQ = false,
             IntQ a_T, IntQ ExtInt
         >
-        void Read( cptr<a_T> a, const ExtInt m )
+        void ReadBytes( cptr<a_T> a, const ExtInt m )
         {
             static_assert((a_endian == std::endian::big) || (a_endian == std::endian::little), "");
             
@@ -101,7 +109,7 @@ namespace Knoodle
             std::endian a_endian,
             IntQ a_T, IntQ ExtInt
         >
-        void Write( mptr<a_T> a, const ExtInt m ) const
+        void WriteBytes( mptr<a_T> a, const ExtInt m ) const
         {
             static_assert((a_endian == std::endian::big) || (a_endian == std::endian::little), "");
             
@@ -161,7 +169,7 @@ namespace Tools
             }
             
             // Using network order
-            key.template Write<std::endian::big>(begin,char_count);
+            key.template WriteBytes<std::endian::big>(begin,char_count);
             
             return {.ptr = begin + char_count, .failedQ = false};
         }
@@ -187,9 +195,20 @@ namespace Tools
             }
             
             // Using network order
-            key.template Read<std::endian::big>(begin,char_count);
+            key.template ReadBytes<std::endian::big>(begin,char_count);
             
             return {.ptr = begin + char_count, .failedQ = false};
+        }
+    };
+
+    template<UnsignedIntQ UInt>
+    struct Hash<Knoodle::IntegerKey<UInt>>
+    {
+        using is_avalanching = std::true_type; // instruct Boost.Unordered to not use post-mixing
+        
+        inline std::size_t operator()( cref<Knoodle::IntegerKey<UInt>> key ) const
+        {
+            return Tools::Hash<UInt>()( key.Underlying() );
         }
     };
     

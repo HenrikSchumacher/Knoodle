@@ -3,7 +3,7 @@ public:
 /*!@brief Export to file.*/
 bool WriteToFile( cref<std::filesystem::path> file ) const
 {
-    constexpr auto msg = ct_string(" Aborting.");
+    constexpr auto msg = ct_string(". Aborting.");
     
     std::ofstream stream;
 
@@ -11,7 +11,7 @@ bool WriteToFile( cref<std::filesystem::path> file ) const
 
     if( !stream )
     {
-        Msgr::eprint("WriteToFile", "Could not open file ", file, ".", msg);
+        Msgr::eprint("WriteToFile", "Could not open file ", file, msg);
         return false;
     }
 
@@ -21,7 +21,7 @@ bool WriteToFile( cref<std::filesystem::path> file ) const
     
     if( !stream )
     {
-        Msgr::eprint("WriteToFile", "Failed to write to file ", file, ".", msg);
+        Msgr::eprint("WriteToFile", "Failed to write to file ", file, msg);
         return false;
     }
     

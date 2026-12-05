@@ -4,11 +4,11 @@ public:
 template<IntQ ExtInt>
 Key_T Key( ExtInt key_index ) const
 {
-    const Int k = int_cast<Int>(key_index);
+    const Size_T k = ToSize_T(key_index);
     
-    Int b       = FloorDivide(k,block_size);
-    Int k_begin = BlockBegin(b);
-    Int k_end   = k_begin + ThisBlockSize(b);
+    Size_T b       = FloorDivide(k,block_size);
+    Size_T k_begin = BlockBegin(b);
+    Size_T k_end   = k_begin + ThisBlockSize(b);
     
     while( k_end <= k )
     {
@@ -24,7 +24,7 @@ Key_T Key( ExtInt key_index ) const
     
     Key_T curr_key;
     
-    if( b <= Int{0} )
+    if( b <= Size_T{0} )
     {
         curr_key = first_key;
     }
@@ -38,9 +38,9 @@ Key_T Key( ExtInt key_index ) const
         
         while( true )
         {
-            const Int node_block = node.LeafQ()
-                                 ? Int{2} * node.Column() + Int{1}
-                                 : Int{2} * node.Right().Begin();
+            const Size_T node_block = node.LeafQ()
+                                    ? Size_T{2} * node.Column() + Size_T{1}
+                                    : Size_T{2} * node.Right().Begin();
             
             if( b < node_block )
             {
@@ -70,15 +70,15 @@ Key_T Key( ExtInt key_index ) const
         curr_key = node_keys[node.Index()];
     }
         
-    Int ptr = block_ptr[b];
+    Size_T ptr = static_cast<Size_T>(block_ptr[b]);
     
-    Int i;
+    Size_T i;
     for( i = k_begin; i < k; ++i )
     {
         const Byte_T delta_byte_count = buffer[ptr];
         ++ptr;
-        curr_key.template Read<internal_endian,true>(&buffer[ptr], delta_byte_count);
-        ptr += delta_byte_count;
+        curr_key.template ReadBytes<internal_endian,true>(&buffer[ptr], delta_byte_count);
+        ptr += static_cast<Size_T>(delta_byte_count);
     }
     
     return curr_key;
@@ -92,32 +92,32 @@ ByteSequence_T KeyByteSequence( ExtInt key_index ) const
 
 
 template<typename B_T>
-void WriteBlock( Int b, cref<Key_T> block_key, mptr<B_T> keys ) const
+void WriteBlock( Size_T b, cref<Key_T> block_key, mptr<B_T> keys ) const
 {
-    const Int k_begin = BlockBegin(b);
-    const Int k_end   = k_begin + ThisBlockSize(b);
+    const Size_T k_begin = BlockBegin(b);
+    const Size_T k_end   = k_begin + ThisBlockSize(b);
     
     Key_T curr_key = block_key;
     
-    curr_key.template Write<external_endian>(&keys[KeyByteCount() * k_begin], KeyByteCount());
+    curr_key.template WriteBytes<external_endian>(&keys[KeyByteCount() * k_begin], KeyByteCount());
     
-    Int ptr = block_ptr[b];
+    Size_T ptr = static_cast<Size_T>(block_ptr[b]);
     
-    for( Int k = k_begin + Int{1}; k < k_end; ++k )
+    for( Size_T k = k_begin + Size_T{1}; k < k_end; ++k )
     {
         const Byte_T delta_byte_count = buffer[ptr];
         ++ptr;
-        curr_key.template Read<internal_endian,true>(&buffer[ptr], delta_byte_count);
+        curr_key.template ReadBytes<internal_endian,true>(&buffer[ptr], delta_byte_count);
         ptr += delta_byte_count;
-        curr_key.template Write<external_endian>(&keys[KeyByteCount() * k], KeyByteCount());
+        curr_key.template WriteBytes<external_endian>(&keys[KeyByteCount() * k], KeyByteCount());
     }
 }
 
-Tensor2<Byte_T,Int> KeyByteSequences() const
+
+template<IntQ Ext_T>
+void WriteKeyByteSequences( mptr<Ext_T> key_seqs ) const
 {
-    Tensor2<Byte_T,Int> keys ( KeyCount(), KeyByteCount() );
-        
-    WriteBlock(Int{0},first_key,keys.data());
+    WriteBlock(Size_T{0},first_key,key_seqs);
     
     Node_T node = T.Root();
     bool continueQ = true;
@@ -126,8 +126,8 @@ Tensor2<Byte_T,Int> KeyByteSequences() const
     {
         if( node.LeafQ() )
         {
-            const Int b = Int{2} * node.Column() + Int{1};
-            WriteBlock(b, node_keys[node.Index()], keys.data());
+            const Size_T b = Size_T{2} * node.Column() + Size_T{1};
+            WriteBlock(b, node_keys[node.Index()], key_seqs);
             node = node.Parent();
         }
         else
@@ -137,8 +137,8 @@ Tensor2<Byte_T,Int> KeyByteSequences() const
                 case 'P' :
                 {
                     // Node is visited for the first time from its parent.
-                    const Int b = Int{2} * node.Right().Begin();
-                    WriteBlock(b,node_keys[node.Index()] ,keys.data());
+                    const Size_T b = Size_T{2} * node.Right().Begin();
+                    WriteBlock(b,node_keys[node.Index()] ,key_seqs);
                     node = node.Left();
                     break;
                 }
@@ -156,6 +156,14 @@ Tensor2<Byte_T,Int> KeyByteSequences() const
         }
         
     } // while( continueQ )
+}
+
+template<IntQ T = Byte_T, IntQ ExtInt = Size_T>
+Tensor2<T,ExtInt> KeyByteSequences() const
+{
+    Tensor2<T,ExtInt> key_seqs ( KeyCount(), KeyByteCount() );
+        
+    WriteKeyByteSequences( key_seqs.data() );
     
-    return keys;
+    return key_seqs;
 }

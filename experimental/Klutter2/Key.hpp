@@ -8,15 +8,20 @@ static Key_T ToKey( cref<PD_T> pd )
     }
     
     Key_T key = {};
-    mptr<CodeInt> ptr = reinterpret_cast<CodeInt *>(&key[0]);
-    pd.WriteMacLeodCode( ptr );
+    CodeInt code [Klut::max_crossing_count];
+    pd.WriteMacLeodCode( &code[0] );
+    key.template ReadBytes<external_endian>(&code[0], pd.CrossingCount());
     return key;
 }
 
 static PD_T FromKey( cref<Key_T> key )
 {
-    cptr<CodeInt> ptr = reinterpret_cast<const CodeInt *>(&key[0]);
-    return PD_T::FromMacLeodCode( ptr, MacLeodCodeLength(key), Int(0) );
+    const Size_T n = MacLeodCodeLength(key);
+    
+    CodeInt code [Klut::max_crossing_count];
+    key.template WriteBytes<external_endian>(&code[0],n);
+    
+    return PD_T::FromMacLeodCode( &code[0], n, Int(0) );
 }
 
 static Size_T MacLeodCodeLength( cref<Key_T> key )

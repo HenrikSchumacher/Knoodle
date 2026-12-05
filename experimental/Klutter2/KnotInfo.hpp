@@ -12,56 +12,64 @@ Path_T KnotInfoPDCodeFile() const
 
 void LoadKnotInfo()
 {
-    [[maybe_unused]] auto tag = [](){ return MethodName("LoadKnotInfo"); };
+    constexpr auto msg = ct_string(". Aborting.");
     
     if( knot_info_loadedQ )
     {
-        wprint(tag() + ": KnotInfo data has already been loaded. Aborting.");
+        Msgr::wprint("LoadKnotInfo", "KnotInfo data has already been loaded", msg);
         return;
     }
     
-    names.clear();
+    knot_names = NameList_T();
     subklutters.clear();
     I_S.clear();
     max_name_size = 0;
     Classifier classifier;
     
     Path_T name_file = KnotInfoNameFile();
-    print(tag() + ": Loading KnotInfo's knot names from file \"" + name_file.c_str() + "\"." );
+    Msgr::logprint("LoadKnotInfo", "Loading KnotInfo's knot names from file \"", name_file, "\"." );
     
     std::ifstream name_stream ( name_file, std::ios::binary );
     if( !name_stream )
     {
-        eprint(tag() + ": Could not open " + name_file.string() +". Aborting with incomplete table." );
+        Msgr::eprint("LoadKnotInfo", "Could not open \"", name_file, "\"", msg );
         return;
     }
     
     Path_T pd_code_file = KnotInfoPDCodeFile();
-    print(tag() + ": Loading KnotInfo's pd codes from file \"" + ToString(pd_code_file.c_str()) + "\"." );
+    Msgr::logprint("LoadKnotInfo", "Loading KnotInfo's pd codes from file \"", pd_code_file, "\"." );
     
     Tools::InString s (pd_code_file);
+    
+    if( s.FailedQ() )
+    {
+        Msgr::eprint("LoadKnotInfo", "Could not open \"", pd_code_file, "\"", msg);
+        failedQ = true;
+        return;
+    }
+    
     if( s.EmptyQ() )
     {
-        eprint(tag() + ": File  " + pd_code_file.string() + " is empty.");
+        Msgr::eprint("LoadKnotInfo", "File \"", pd_code_file, "\" is empty", msg);
         failedQ = true;
         return;
     }
     
     Tensor2<Int,Int> pd_code ( crossing_count, Int(4) );
-    Name_T name;
-    ID_T   id = 0;
+    std::string name;
+    Id_T   id = 0;
     
 //    tic("Reading inputs (sequential)");
     while( name_stream && !s.EmptyQ() && !s.FailedQ() )
     {
         name_stream >> name;
         max_name_size = std::max(max_name_size,name.size());
-        names.push_back(name);
-        s.TakeMatrixFunction(pd_code.WriteAccess(),crossing_count,Int(4), "","\n","\n", ""," ","");
+        knot_names.Push(name);
+        s.TakeArray(pd_code.WriteAccess(), crossing_count, "", "\n", "\n", Int{4}, "", " ", "");
         
         if( s.FailedQ() )
         {
-            eprint(tag() + ": Reading pd code no. " + ToString(id) + " from file \"" + pd_code_file.c_str() + "\" failed. Current position = " + ToString(s.Position()) + "; current character code = " + ToString(static_cast<int>(s.CurrentChar())) + "."
+            Msgr::eprint("LoadKnotInfo", "Reading pd code no. ", id, " from file \"", pd_code_file, "\" failed. Current position = ", s.Position(), "; current character code = ", static_cast<int>(s.CurrentChar()), msg
             );
             failedQ = true;
             return;
@@ -73,8 +81,7 @@ void LoadKnotInfo()
         
         if( pd.InvalidQ() )
         {
-            eprint(tag() + ": Diagram no. " + ToString(id) + " is invalid. Aborting."
-            );
+            Msgr::eprint("LoadKnotInfo", "Diagram no. ", id, " is invalid", msg);
             failedQ = true;
             return;
         }

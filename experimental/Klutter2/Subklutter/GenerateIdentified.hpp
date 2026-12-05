@@ -43,7 +43,7 @@ Flag_T GenerateIdentified(
 template<bool debugQ = false>
 Flag_T GenerateIdentified(
     mref<Reapr_T>  reapr,
-    const ID_T     id,
+    const Id_T     id,
     mref<KeySet_T> bucket,
     const Size_T   embedding_trials,
     const Size_T   rotation_trials
@@ -81,11 +81,9 @@ Flag_T GenerateIdentified(
     
     while( !stack.empty() )
     {
-        Key_T key = std::move(stack.back());
+        PD_T pd = FromKey(std::move(stack.back()));
         stack.pop_back();
         
-        PD_T pd = FromKey(key);
-
         for( Size_T iter = 0; iter < embedding_trials; ++iter )
         {
             if constexpr ( debugQ ) { logvalprint("iter",iter); }

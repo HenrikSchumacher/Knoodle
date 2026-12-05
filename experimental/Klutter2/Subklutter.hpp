@@ -1,13 +1,33 @@
 struct Subklutter
 {
-    LUT_T identified_lut;
-    LUT_T unidentified_lut;
-    AssociativeContainer<ID_T,KeySet_T> identified_buckets;
+    using Class_T = Subklutter;
+    
+    Lut_T identified_lut;
+    Lut_T unidentified_lut;
+    AssociativeContainer<Id_T,KeySet_T> identified_buckets;
     std::vector<KeySet_T> unidentified_buckets;
     std::vector<Key_T> stack;
     
     Int crossing_count   = 0;
-    ID_T unidentified_id = 0;
+    Id_T unidentified_id = 0;
+    
+    
+    
+public:
+    
+    using Msgr = Tools::Messenger<Class_T>;
+
+    template<typename A>
+    static consteval auto MethodName( const A & tag )
+    {
+        return Msgr::MethodName(tag);
+    }
+    
+    static consteval auto ClassName()
+    {
+        return ct_string("Subklutter<") + TypeName<Int> + ">";
+    }
+    
     
 public:
     
@@ -31,11 +51,11 @@ public:
     }
     
     
-    bool InsertIdentifiedKey( cref<Key_T> key, ID_T id )
+    bool InsertIdentifiedKey( cref<Key_T> key, Id_T id )
     {
         if constexpr ( debugQ )
         {
-            logprint("InsertIdentifiedKey(" + std::string(ToString(key)) + "," + ToString(id) + ")");
+            Msgr::logprint("InsertIdentifiedKey", ToString(key), ",", id, ")");
         }
 
         if( CrossingCount(key) <= crossing_count )
@@ -48,7 +68,7 @@ public:
         {
             if constexpr ( debugQ )
             {
-                logprint("CrossingCount(key) exceeds crossing_count. Key ignored.");
+                Msgr::logprint("InsertIdentifiedKey","CrossingCount(key) exceeds crossing_count. Key ignored.");
             }
             return true;
         }
@@ -60,12 +80,12 @@ public:
         
         if constexpr ( debugQ )
         {
-            logprint("InsertUnidentifiedKey(" + std::string(ToString(key)) + ")");
+            Msgr::logprint("InsertUnidentifiedKey", "(", ToString(key), ")");
         }
 
         if( CrossingCount(key) > crossing_count )
         {
-            eprint(tag() + ": Diagram with too many crossings detected. Something must be wrong. Aborting.");
+            Msgr::eprint("InsertUnidentifiedKey", "Diagram with too many crossings detected. Something must be wrong. Aborting.");
             TOOLS_DUMP(crossing_count);
             TOOLS_DUMP(CrossingCount(key));
             return true;
@@ -95,7 +115,7 @@ public:
     {
         if constexpr ( debugQ )
         {
-            logprint(std::string("DeleteUnidentifiedBucket<")+ToString(cleanse_lutQ)+">(" + ToString(idx) + ")");
+            Msgr::logprint("DeleteUnidentifiedBucket", "<", to_ct_string(cleanse_lutQ), ">(", idx, ")");
         }
         
         if constexpr ( cleanse_lutQ )
@@ -106,7 +126,7 @@ public:
             }
         }
         
-        const Size_T p = idx + ID_T(1);
+        const Size_T p = idx + Id_T(1);
         
         if( p == unidentified_buckets.size() )
         {
@@ -122,11 +142,11 @@ public:
         }
     }
     
-    void MergeIntoIdentifiedBucket( Size_T idx, ID_T id )
+    void MergeIntoIdentifiedBucket( Size_T idx, Id_T id )
     {
         if constexpr ( debugQ )
         {
-            logprint("MergeIntoIdentifiedBucket(" + ToString(idx) + "," + ToString(id) + ")");
+            Msgr::logprint("MergeIntoIdentifiedBucket","(", idx, ",", id, ")");
         }
 
         if constexpr ( debugQ )
@@ -150,7 +170,7 @@ public:
         
         if constexpr ( debugQ )
         {
-            logprint("DeleteBucket<true>(idx);");
+            Msgr::logprint("DeleteBucket","<true>(", idx, ");");
         }
         
         DeleteUnidentifiedBucket<true>(idx);
@@ -160,7 +180,7 @@ public:
     {
         if constexpr ( debugQ )
         {
-            logprint("MergeIntoUnidentifiedBucket(" + ToString(idx_0) + "," + ToString(idx_1) + ")");
+            Msgr::logprint("MergeIntoUnidentifiedBucket", "(", idx_0, ",", idx_1, ")");
         }
         
         // We always merge into the smaller id.
@@ -202,7 +222,7 @@ public:
         {
             logvalprint("i_0",i_0);
             logvalprint("i_1",i_1);
-            logprint("DeleteBucket<false>(i_1);");
+            logprint("DeleteUnidentifiedBucket<false>(i_1);");
         }
         
         // We do not want to erase the lut-entries that belong to this bucket because we have already set them to th correct values.
@@ -236,20 +256,6 @@ public:
         }
         
         return (UnidentifiedKeyCount() == Size_T(0));
-    }
-    
-public:
-    
-    static std::string MethodName( const std::string & tag )
-    {
-        return ClassName() + "::" + tag;
-    }
-    
-    static std::string ClassName()
-    {
-        return std::string("Subklutter")
-        + "<" + TypeName<Int>
-        + ">";
     }
     
 };

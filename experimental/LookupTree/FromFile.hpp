@@ -44,17 +44,16 @@ static Class_T FromInString( mref<Tools::InString> s )
     }
 
     
-    Int key_count_ = 0;
-    Int block_count_ = 0;
-    Int block_size_ = 0;
-    Int buffer_size_ = 0;
+    Size_T key_count_ = 0;
+    Size_T block_count_ = 0;
+    Size_T block_size_ = 0;
+    Size_T buffer_size_ = 0;
     
     s.SkipChars("\nbegin");
     s.SkipChars("\nkey_count ").Take(key_count_);
     s.SkipChars("\nblock_count ").Take(block_count_);
     s.SkipChars("\nblock_size ").Take(block_size_);
     s.SkipChars("\nbuffer_size ").Take(buffer_size_);
-    
     
     if( s.FailedQ() )
     {
@@ -71,13 +70,13 @@ static Class_T FromInString( mref<Tools::InString> s )
         return InvalidLookupTree();
     }
     
-    if( block_size_ != lut.block_size )
+    if( block_size_ != lut.BlockSize() )
     {
-        Msgr::eprint("FromInString", "Failed to compute matching block size. The data in the file is not compatible with the current version of ", ClassName(), ".", msg);
+        Msgr::eprint("FromInString", "Failed to compute matching block size. Block size in file = ", block_size_, "; computed block size = ", lut.BlockSize(), ". The data in the file is not compatible with the current version of ", ClassName(), ".", msg);
         return InvalidLookupTree();
     }
     
-    if( block_count_ != lut.block_count )
+    if( block_count_ != lut.BlockCount() )
     {
         Msgr::eprint("FromInString", "Failed to compute matching block count. The data in the file is not compatible with the current version of ", ClassName(), ".", msg);
         return InvalidLookupTree();

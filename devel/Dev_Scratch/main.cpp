@@ -1,9 +1,6 @@
-
-#define TOOLS_ENABLE_PROFILER
-
-#define TOOLS_AGGRESSIVE_INLINING
-
 //#define TOOLS_ENABLE_PROFILER
+#define TOOLS_AGGRESSIVE_INLINING
+#define TOOLS_USE_BOOST_UNORDERED
 
 //#define PD_DEBUG
 //#define PD_VERBOSE
@@ -28,93 +25,124 @@
 #include "../../experimental/ByteSequence.hpp"
 #include "../../experimental/LookupTree.hpp"
 //#include "../../experimental/FrontCodedLookupTable.hpp"
+#include "../../experimental/Klut2.hpp"
+#include "../../experimental/Klutter2.hpp"
 
 using namespace Knoodle;
 using namespace Tensors;
 using namespace Tools;
 
+using Int = Int32;
 
-
-//using Int     = Int64;
-using Int     = UInt32;
-
-using Key_T   = IntegerKey<UInt128>;
-//using Key_T   = ByteSequence<16,std::endian::big>;
-//using Key_T   = UInt128;
-using Value_T = UInt16;
-
-
-using Tree_T  = PerfectBinaryTree<Int>;
-using Node_T  = Tree_T::Node_T;
-using LUT_T   = LookupTree<Key_T,Value_T,Int,std::endian::little>;
-//using LUT_T   = FrontCodedLookupTable<Int,Value_T>;
-using FindResult_T = LUT_T::FindResult_T;
-
+using Klutter_T = Knoodle::Klutter2<Int>;
+using Klut_T    = Klutter_T::Klut_T;
+using Path_T    = std::filesystem::path;
 
 int main()
 {
-//    Tree_T T ( 10 );
-//
-//    T.CheckDFS();
+//    const auto loc = std::source_location::current();
     
-//    LUT_T lut( 1500, 64 );
-//    
-//    lut.Tree().CheckDFS();
+//    Path_T path = std::filesystem::path(loc.file_name()).parent_path();
     
-    const auto loc = std::source_location::current();
-    
-    std::filesystem::path path = std::filesystem::path(loc.file_name()).parent_path();
-    
-    std::filesystem::path klut_path = path.parent_path().parent_path() / "data" / "Klut";
-    Tools::print("Knot lookup data will be read from ", klut_path, ".");
-    
-    tic("Knoodle::Klut");
-    Knoodle::Klut klut ( klut_path );
-    klut.RequireSubtables();
-    toc("Knoodle::Klut");
-    
-    TOOLS_DUMP(Knoodle::Klut::Subtable::ClassName());
-
-    tic("Knoodle::LookupTree");
-    LUT_T lut = LUT_T::FromFile("/Users/Henrik/a.txt");
-    toc("Knoodle::LookupTree");
-    
-
-    std::vector<std::string> s_vec;
-    s_vec.push_back("abc");
-    s_vec.push_back("xyz");
-    s_vec.push_back(std::string("xyzasdsasd ada!"));
-    
-    StringList<Int16> s;
+//    Path_T klut_path = path.parent_path().parent_path() / "data" / "Klut";
+//    Tools::print("Knot lookup data will be read from ", klut_path, ".");
 
     
-    s.Push("abc");
-    s.Push("xyz");
-    s.Push(std::string("xyzasdsasd ada!"));
+    Path_T path = "/Volumes/RamDisk";
     
-    TOOLS_DUMP(s[0]);
-    TOOLS_DUMP(s[1]);
-    TOOLS_DUMP(s[2]);
+    Profiler::Clear(path);
     
-    TOOLS_DUMP(sizeof(StringList<Int16>));
-    TOOLS_DUMP(sizeof(RaggedList<char,Int16>));
-    TOOLS_DUMP(sizeof(Aggregator<Int16,Int16>));
-    TOOLS_DUMP(sizeof(Aggregator<char,Int16>));
+    Path_T klutter_path = path / "Klutter";
+    Path_T klut_path    = path / "Klut";
     
-    TOOLS_DUMP(s.CharCount());
-    TOOLS_DUMP(s.StringCount());
-    TOOLS_DUMP(s.AllocatedByteCount());
+    const Size_T c_min        =  3;
+    const Size_T c_max        = 10;
+    const Size_T thread_count =  8;
     
-    s.WriteToFile("/Users/Henrik/b.txt");
+    print("\n\nRunning ", Klutter_T::ClassName(), " for crossing_count from ", c_min, " to ", c_max, ".");
     
-    auto t = StringList<Int16>::FromFile("/Users/Henrik/b.txt");
-    TOOLS_DUMP(t.CharCount());
-    TOOLS_DUMP(t.StringCount());
-    TOOLS_DUMP(t.AllocatedByteCount());
-    
-    
+    for( Size_T c = c_min; c <= c_max; ++c)
     {
-        print(WInt128::ClassName(), " ", ToString(Op::Id), " ",  ThreadTensor3<Real64,Int64>::ClassName());
+        logprint("\n\nRunning ", Klutter_T::ClassName(), " for crossing_count = ", c, ".");
+        valprint("crossing_count", c);
+        
+        Klutter_T klutter ( klutter_path, klut_path, c, thread_count );
+        
+        klutter.LoadKnotInfo();
+        klutter.LoadPlantriPDCodes();
+        
+        TOOLS_LOGDUMP(klutter.SubklutterCount());
+        TOOLS_LOGDUMP(klutter.InvariantsToSubklutters().Size());
+        TOOLS_LOGDUMP(klutter.KnotTypeCount());
+        TOOLS_LOGDUMP(klutter.IdentifiedKeyCount());
+        
+        
+        Size_T max_iter = 100;
+        Size_T iter = 0;
+        Size_T unidentified_key_count = klutter.UnidentifiedKeyCount();
+        TOOLS_LOGDUMP(unidentified_key_count);
+        
+        while( iter < max_iter )
+        {
+            if( unidentified_key_count == Size_T{0} )
+            {
+                break;
+            }
+            
+            ++iter;
+            TOOLS_LOGDUMP(iter);
+            klutter.GenerateUnidentified(20,20);
+            unidentified_key_count = klutter.UnidentifiedKeyCount();
+            TOOLS_LOGDUMP(unidentified_key_count);
+        }
+        
+        if( klutter.SucceededQ() )
+        {
+            logprint("Klutter succeeded after ", iter, " iterations.");
+            
+            if( klutter.ExportTable() )
+            {
+                logprint("Succeeded in exporting table to file \"", klutter.TableFile(), "\".");
+                TOOLS_LOGDUMP(klutter.KeyCount());
+            }
+            else
+            {
+                logprint("Failed to export table to file \"", klutter.TableFile(), "\".");
+            }
+            
+            if( klutter.ExportValues() )
+            {
+                logprint("Succeeded in exporting knot names to file \"", klutter.ValueFile(), "\".");
+            }
+            else
+            {
+                eprint("Failed to export knot names to file \"", klutter.ValueFile(), "\".");
+            }
+            
+        }
+        else
+        {
+            eprint("Klutter failed after ", iter, " iterations.");
+        }
+    }
+    
+    print("Done.");
+    
+    
+    Klut_T klut ( klut_path, c_max );
+    
+    TOOLS_DUMP(Klut_T::ClassName());
+    
+    for( Size_T c = 3; c <= klut.CrossingCount(); ++c)
+    {
+        TOOLS_DUMP(c);
+        TOOLS_DUMP(klut.TableFile(c));
+        TOOLS_DUMP(klut.ValueFile(c));
+        TOOLS_DUMP(klut[c].FailedQ());
+        TOOLS_DUMP(klut[c].LoadedQ());
+        TOOLS_DUMP(klut[c].CrossingCount());
+        TOOLS_DUMP(klut[c].KeyCount());
+        TOOLS_DUMP(klut[c].AllocatedByteCount());
     }
     
     return EXIT_SUCCESS;

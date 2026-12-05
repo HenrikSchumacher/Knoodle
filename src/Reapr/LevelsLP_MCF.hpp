@@ -84,7 +84,7 @@ Tensor1<T,Int> LevelsLP_MCF( cref<PD_T> pd )
     // Next, we loop over all (active) crossing to generate the matching edges.
     
     const Int max_crossing_count = pd.MaxCrossingCount();
-          Int c_pos   = n;
+          Int c_pos   = static_cast<Int>(n);
     
     cptr<Int>             C_arcs   = pd.Crossings().data();
     cptr<CrossingState_T> C_states = pd.CrossingStates().data();

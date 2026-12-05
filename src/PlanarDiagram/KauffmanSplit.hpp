@@ -331,9 +331,6 @@ KauffmanSplit( const Int unlink_count, const Int c, const bool compressQ ) const
         
         p_1.pd.template SwitchCrossing_Private<warningQ>(c_1);
         
-//        // DEBUGGING
-//        logprint("switched crossing " + ToString(c_1));
-        
         p_1.pd.A_cross(a,Tail) = c_1;
         p_1.pd.A_cross(a,Head) = c_0;
         

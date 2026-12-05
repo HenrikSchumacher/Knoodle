@@ -9,17 +9,22 @@ namespace Knoodle
     /*!@brief A static lookup tree, using blocked front coding or blacked coding coombined with a static perfect binary tre for lookup. Compatible `Key_T` are `ByteSequence` and `IntegerKey`.
      */
     
-    template<typename Key_T_, typename Value_T_, IntQ Int_, std::endian external_endian_>
+    template<typename Key_T_, typename Value_T_, IntQ Ptr_T_, std::endian external_endian_>
     class LookupTree final
     {
     public:
         
         using Key_T     = Key_T_;
         using Value_T   = Value_T_;
-        using Int       = Int_;
+        
+        // Int must be big enough to hold KeyCount() * (KeyByteCount() + Int{1})
+        using Ptr_T     = Ptr_T_;
+        
+        
+        // TODO: Currently, we do many calculations in Int, while there is no real reason to do so. Int might be a small, but slow type. And we have little control over what Int really is. Do we have to guard against overflow or not? We could reduce the number of possible issues by using Size_T for that and reserving the use of Int solely for the values in buffer_ptr, which we cast to Size_T when extracted.
 
         using Class_T   = LookupTree;
-        using Tree_T    = PerfectBinaryTree<Int>;
+        using Tree_T    = PerfectBinaryTree<Size_T>;
         using Node_T    = Tree_T::Node_T;
         
         // Endianess of byte sequences used by the external world.
@@ -31,47 +36,65 @@ namespace Knoodle
         using ByteSequence_T = ByteSequence<Key_T::ByteCount(),external_endian>;
         using Byte_T         = ByteSequence_T::Byte_T;
         
+        
+        enum class ErrorFlag_T : int
+        {
+            Success      = 0,
+            NotLoaded    = 1,
+            Failed       = 2,
+            NotFound     = 3,
+            InvalidQuery = 4
+        };
+        
+        friend std::string ToString( const ErrorFlag_T & f )
+        {
+            switch( f )
+            {
+                case ErrorFlag_T::Success:      return "Success";
+                case ErrorFlag_T::NotLoaded:    return "NotLoaded";
+                case ErrorFlag_T::Failed:       return "Failed";
+                case ErrorFlag_T::NotFound:     return "NotFound";
+                case ErrorFlag_T::InvalidQuery: return "InvalidQuery";
+                default: return "Failed.";
+            }
+        }
+        
         struct FindResult_T
         {
             const Value_T & val;
-            int             err = false;
+            ErrorFlag_T     err = ErrorFlag_T::Failed;
             
             friend std::string ToString( const FindResult_T & r )
             {
-                switch( r.err )
+                if( r.err == ErrorFlag_T::Success )
                 {
-                    case 0:  return Tools::ToString(r.val);
-                    case 1:  return "NotLoaded";
-                    case 2:  return "Failed";
-                    case 3:  return "NotFound";
-                    default: return "Failed due to unknown error.";
+                    return Tools::ToString(r.val);
+                }
+                else
+                {
+                    return ToString(r.err);
                 }
             }
         };
 
-        static constexpr Value_T DefaultValue = Value_T();
+        static constexpr Value_T DefaultValue = Value_T{};
         
-        static constexpr FindResult_T NotLoaded    = {DefaultValue,1};
-        static constexpr FindResult_T Failed       = {DefaultValue,2};
-        static constexpr FindResult_T NotFound     = {DefaultValue,3};
-        static constexpr FindResult_T InvalidQuery = {DefaultValue,4};
-        
-        static constexpr Int default_block_size = 64;
+        static constexpr Size_T default_block_size = 64;
         
     private:
         
-        Int key_count   = 0;
-//        Int key_size    = sizeof(Key_T);
-        Int block_count = 0;
-        Int block_size  = 0;
-        Int full_block_count = 0;
+        Size_T key_count   = 0;
+//        Size_T key_size    = sizeof(Key_T);
+        Size_T block_count = 0;
+        Size_T block_size  = 0;
+        Size_T full_block_count = 0;
         
         Tree_T T;
 
-        Tensor1<Key_T,Int>   node_keys;
-        Tensor1<Value_T,Int> values;
-        Tensor1<Int    ,Int> block_ptr;
-        Tensor1<Byte_T ,Int> buffer;
+        Tensor1<Key_T  ,Size_T> node_keys;
+        Tensor1<Value_T,Size_T> values;
+        Tensor1<Ptr_T  ,Size_T> block_ptr;
+        Tensor1<Byte_T ,Size_T> buffer;
         
         Key_T invalid_key = Key_T{};
         Key_T first_key;
@@ -93,8 +116,12 @@ namespace Knoodle
             (void)Reset( key_count_, max_block_size_ );
         }
         
+        void Clear()
+        {
+            Reset(Size_T{0},Size_T{0});
+        }
 
-        constexpr Int BlockBegin( Int b ) const
+        constexpr Size_T BlockBegin( Size_T b ) const
         {
             if( b < full_block_count )
             {
@@ -102,11 +129,11 @@ namespace Knoodle
             }
             else
             {
-                return block_size * full_block_count + (block_size - Int{1}) * (b - full_block_count);
+                return block_size * full_block_count + (block_size - Size_T{1}) * (b - full_block_count);
             }
         }
         
-        constexpr Int ThisBlockSize( Int b ) const
+        constexpr Size_T ThisBlockSize( Size_T b ) const
         {
             if( b < full_block_count )
             {
@@ -114,7 +141,7 @@ namespace Knoodle
             }
             else
             {
-                return static_cast<Int>(block_size - Int{1});
+                return block_size - Size_T{1};
             }
         }
         
@@ -128,22 +155,22 @@ namespace Knoodle
             return failedQ;
         }
         
-        Int KeyCount() const
+        Size_T KeyCount() const
         {
             return key_count;
         }
         
-        Int BlockCount() const
+        Size_T BlockCount() const
         {
             return block_count;
         }
         
-        Int BlockSize() const
+        Size_T BlockSize() const
         {
             return block_size;
         }
         
-        Int BufferSize() const
+        Size_T BufferSize() const
         {
             return buffer.Size();
         }
@@ -158,22 +185,22 @@ namespace Knoodle
             return last_key;
         }
 
-        const Tensor1<Key_T,Int> & NodeKeys() const
+        const Tensor1<Key_T,Size_T> & NodeKeys() const
         {
             return node_keys;
         }
         
-        const Tensor1<Byte_T,Int> & Buffer() const
+        const Tensor1<Byte_T,Size_T> & Buffer() const
         {
             return buffer;
         }
         
-        const Tensor1<Value_T,Int> & Values() const
+        const Tensor1<Value_T,Size_T> & Values() const
         {
             return values;
         }
 
-        const Tensor1<Int,Int> & BlockPointers() const
+        const Tensor1<Ptr_T,Size_T> & BlockPointers() const
         {
             return block_ptr;
         }
@@ -185,7 +212,7 @@ namespace Knoodle
         
         
         
-        static constexpr Int KeyByteCount()
+        static constexpr Size_T KeyByteCount()
         {
             return Key_T::ByteCount();
         }
@@ -200,9 +227,9 @@ namespace Knoodle
             return sizeof(Value_T);
         }
         
-        static constexpr Size_T IntByteCount()
+        static constexpr Size_T PointerByteCount()
         {
-            return sizeof(Int);
+            return sizeof(Ptr_T);
         }
         
         Size_T AllocatedByteCount() const
@@ -253,7 +280,7 @@ namespace Knoodle
         
         static auto ClassName()
         {
-            return std::string("LookupTree<") + Key_T::ClassName() + "," + TypeName<Value_T> + "," + TypeName<Int> + "," + Tools::ToString(external_endian) + ">";
+            return std::string("LookupTree<") + Key_T::ClassName() + "," + TypeName<Value_T> + "," + TypeName<Ptr_T> + "," + Tools::ToString(external_endian) + ">";
         }
     
     }; // class LookupTree
