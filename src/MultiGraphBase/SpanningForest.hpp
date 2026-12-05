@@ -8,11 +8,17 @@ void ComputeSpanningForest()
     Aggregator<VInt,VInt> V_post          ( VertexCount() );
     Aggregator<VInt,VInt> roots           ( VInt(1)       );
     Aggregator<EInt,EInt> discovered_arcs ( EdgeCount()   );
-    Tensor1<VInt,VInt>    V_parent_A      ( VertexCount() );
+    EV_Vector_T          V_parent_A      ( VertexCount() );
+
+    auto record_edge = [&discovered_arcs]( cref<DedgeNode> E )
+    {
+        // A forest root has a virtual incoming edge, not an edge of the graph.
+        if( E.de != UninitializedEdge ) { discovered_arcs.Push(E.de >> 1); }
+    };
 
     DepthFirstSearch(
-        [&discovered_arcs]( cref<DedgeNode> E ) { discovered_arcs.Push(E.de >> 1); },
-        [&discovered_arcs]( cref<DedgeNode> E ) { discovered_arcs.Push(E.de >> 1); },
+        record_edge,
+        record_edge,
         [&V_pre,&V_parent_A,&roots]( cref<DedgeNode> E )
         {
             V_pre.Push(E.head);
@@ -60,12 +66,12 @@ VV_Vector_T VertexPostOrdering()
 /*!@brief Return a spanning forest in the following format: For every vertex `v` the entry `e = SpanningForestDedges()[v]` is the _oriented_ edge of the spanning tree that points to `v`. If `v` is a root crossing, then `UninitializedEdge` is returned instead.
  */
 
-EE_Vector_T SpanningForestDedges()
+EV_Vector_T SpanningForestDedges()
 {
     std::string tag ("SpanningForestDedges");
     TOOLS_PTIMER(timer,MethodName(tag));
     if( !this->InCacheQ(tag) ) { ComputeSpanningForest(); }
-    return this->template GetCache<EE_Vector_T>(tag);
+    return this->template GetCache<EV_Vector_T>(tag);
 }
 
 

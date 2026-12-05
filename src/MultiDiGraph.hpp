@@ -36,6 +36,7 @@ namespace Knoodle
         using EdgeContainer_T   = Base_T::EdgeContainer_T;
         using InOut             = Base_T::InOut;
         using IncidenceMatrix_T = Base_T::IncidenceMatrix_T;
+        using IncidenceInt      = Base_T::IncidenceInt;
         
         using Base_T::parQ;
         

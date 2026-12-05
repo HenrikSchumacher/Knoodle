@@ -48,21 +48,21 @@ void ComputeIncidenceMatrices() const
     );
 
     const EInt edge_count = edges.Dim(0);
-    TripleAggregator<EInt,EInt,Sign_T,EInt> agg_undir;
-    PairAggregator<EInt,EInt,EInt> agg_out;
-    PairAggregator<EInt,EInt,EInt> agg_in;
+    TripleAggregator<IncidenceInt,IncidenceInt,Sign_T,IncidenceInt> agg_undir;
+    PairAggregator<IncidenceInt,IncidenceInt,IncidenceInt> agg_out;
+    PairAggregator<IncidenceInt,IncidenceInt,IncidenceInt> agg_in;
     
     if constexpr( undirQ )
     {
-        agg_undir = TripleAggregator<EInt,EInt,Sign_T,EInt> ( EInt(2) * edge_count );
+        agg_undir = decltype(agg_undir) ( IncidenceInt(2) * edge_count );
     }
     if constexpr( outQ )
     {
-        agg_out = PairAggregator<EInt,EInt,EInt> ( edge_count );
+        agg_out = decltype(agg_out) ( edge_count );
     }
     if constexpr( inQ )
     {
-        agg_in  = PairAggregator<EInt,EInt,EInt> ( edge_count );
+        agg_in  = decltype(agg_in) ( edge_count );
     }
 
     for( EInt e = 0; e < edge_count; ++e )
@@ -84,13 +84,13 @@ void ComputeIncidenceMatrices() const
         }
     }
     
-    const EInt v_count = static_cast<EInt>(vertex_count);
+    const IncidenceInt v_count = vertex_count;
 
     if constexpr( undirQ )
     {
         this->SetCache(
             "OrientedIncidenceMatrix",
-            SignedMatrix_T<EInt,1>(agg_undir,v_count,edge_count,EInt(1),true,false)
+            IncidenceMatrix_T(agg_undir,v_count,edge_count,IncidenceInt(1),true,false)
 //                                                                        ^
 //                        Compression needed in case of loop edges. ------+
         );
@@ -99,7 +99,7 @@ void ComputeIncidenceMatrices() const
     {
         this->SetCache(
             "OutIncidenceMatrix",
-            SignedMatrix_T<EInt,0>(agg_out,v_count,edge_count,EInt(1),false,false)
+            BinaryIncidenceMatrix_T(agg_out,v_count,edge_count,IncidenceInt(1),false,false)
 //                                                                      ^
 //                            No compression needed because here. ------+
         );
@@ -108,7 +108,7 @@ void ComputeIncidenceMatrices() const
     {
         this->SetCache(
             "InIncidenceMatrix",
-            SignedMatrix_T<EInt,0>(agg_in,v_count,edge_count,EInt(1),false,false)
+            BinaryIncidenceMatrix_T(agg_in,v_count,edge_count,IncidenceInt(1),false,false)
 //                                                                     ^
 //                           No compression needed because here. ------+
         );
@@ -117,7 +117,7 @@ void ComputeIncidenceMatrices() const
 
 public:
 
-cref<SignedMatrix_T<EInt,1>> OrientedIncidenceMatrix() const
+cref<IncidenceMatrix_T> OrientedIncidenceMatrix() const
 {
     std::string tag ("OrientedIncidenceMatrix");
     TOOLS_PTIMER(timer,MethodName(tag));
@@ -126,11 +126,11 @@ cref<SignedMatrix_T<EInt,1>> OrientedIncidenceMatrix() const
         // TODO: It should actually be faster to merge OrientedIncidenceMatrix from InIncidenceMatrix and OutIncidenceMatrix.
         this->template ComputeIncidenceMatrices<1,0,0>();
     }
-    return this->template GetCache<SignedMatrix_T<EInt,1>>(tag);
+    return this->template GetCache<IncidenceMatrix_T>(tag);
 }
 
 
-cref<SignedMatrix_T<EInt,0>> InIncidenceMatrix() const
+cref<BinaryIncidenceMatrix_T> InIncidenceMatrix() const
 {
     std::string tag ("InIncidenceMatrix");
     TOOLS_PTIMER(timer,MethodName(tag));
@@ -138,10 +138,10 @@ cref<SignedMatrix_T<EInt,0>> InIncidenceMatrix() const
     {
         this->template ComputeIncidenceMatrices<0,1,0>();
     }
-    return this->template GetCache<SignedMatrix_T<EInt,0>>(tag);
+    return this->template GetCache<BinaryIncidenceMatrix_T>(tag);
 }
 
-cref<SignedMatrix_T<EInt,0>> OutIncidenceMatrix() const
+cref<BinaryIncidenceMatrix_T> OutIncidenceMatrix() const
 {
     std::string tag ("OutIncidenceMatrix");
     TOOLS_PTIMER(timer,MethodName(tag));
@@ -149,5 +149,5 @@ cref<SignedMatrix_T<EInt,0>> OutIncidenceMatrix() const
     {
         this->template ComputeIncidenceMatrices<0,0,1>();
     }
-    return this->template GetCache<SignedMatrix_T<EInt,0>>(tag);
+    return this->template GetCache<BinaryIncidenceMatrix_T>(tag);
 }
