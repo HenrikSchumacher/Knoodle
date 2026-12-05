@@ -38,6 +38,7 @@ namespace Knoodle
         using EdgeContainer_T   = Base_T::EdgeContainer_T;
         using InOut             = Base_T::InOut;
         using IncidenceMatrix_T = Base_T::IncidenceMatrix_T;
+        using IncidenceInt      = Base_T::IncidenceInt;
         using DedgeNode         = Base_T::DedgeNode;
         
         using Base_T::parQ;
@@ -51,6 +52,7 @@ namespace Knoodle
         using CycleMatrix_T     = Sparse::MatrixCSR<Sign_T,EInt,EInt,parQ>;
         
         using ComponentMatrix_T = Sparse::BinaryMatrixCSR<VInt,VInt,parQ>;
+        using ComponentEdgeMatrix_T = Sparse::BinaryMatrixCSR<IncidenceInt,IncidenceInt,parQ>;
 
         using Base_T::Tail;
         using Base_T::Head;
@@ -216,7 +218,7 @@ namespace Knoodle
                     }
                 );
                 
-                comp_v.FinishSublist();
+                if( !first_componentQ ) { comp_v.FinishSublist(); }
                 
                 ComponentMatrix_T C (
                     comp_v.Pointers().data(),
@@ -224,7 +226,7 @@ namespace Knoodle
                     comp_v.SublistCount(), vertex_count, VInt(1)
                 );
 
-                C.SortInner();
+                if( C.NonzeroCount() > 0 ) { C.SortInner(); }
 
                 this->SetCache( std::string(tag), std::move(C) );
             }

@@ -70,7 +70,11 @@ namespace Knoodle
                 Sparse::BinaryMatrixCSR<Int,Int,parQ>
         >;
 
-        using IncidenceMatrix_T = SignedMatrix_T<EInt,1>;
+        // Incidence matrices have vertex rows and edge columns. Their index
+        // type must represent both, including graphs with many isolated vertices.
+        using IncidenceInt = std::common_type_t<VInt,EInt>;
+        using IncidenceMatrix_T = SignedMatrix_T<IncidenceInt,1>;
+        using BinaryIncidenceMatrix_T = SignedMatrix_T<IncidenceInt,0>;
 
         /*!@brief Container for vertex indices indexed by vertex indices.*/
         using VV_Vector_T       = Tensor1<VInt,VInt>;

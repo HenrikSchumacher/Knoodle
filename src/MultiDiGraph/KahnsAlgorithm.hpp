@@ -39,28 +39,37 @@ void KahnsAlgorithm() const
     VInt p_front = 0;
     VInt p_back  = 0;
     
-    // We have to initialize to account for disconnected vertices.
-//    V_scratch.SetZero();
-    mptr<VInt> indegree = V_scratch.data();
+    // Degrees count edges, even when vertex indices use a narrower type.
+    // Keep reusing the scratch buffer for the usual equal-type case.
+    EV_Vector_T degree_buffer;
+    EInt * indegree = nullptr;
+    if constexpr( std::is_same_v<VInt,EInt> )
+    {
+        indegree = V_scratch.data();
+    }
+    else
+    {
+        degree_buffer = EV_Vector_T(vertex_count);
+        indegree = degree_buffer.data();
+    }
     
-    cptr<EInt> V_In_ptr = InIncidenceMatrix().Outer().data();
-//    cptr<VInt> V_In_idx = InIncidenceMatrix().Inner().data();
+    cptr<IncidenceInt> V_In_ptr = InIncidenceMatrix().Outer().data();
     
     for( VInt v = 0; v < vertex_count; ++v )
     {
-        const VInt d = V_In_ptr[v+VInt(1)] - V_In_ptr[v];
+        const EInt d = V_In_ptr[v+VInt(1)] - V_In_ptr[v];
         
         indegree[v] = d;
         
-        if( d == VInt(0) )
+        if( d == EInt(0) )
         {
             // Push back.
             p[p_back++] = v;
         }
     }
     
-    cptr<EInt> V_Out_ptr = OutIncidenceMatrix().Outer().data();
-    cptr<VInt> V_Out_idx = OutIncidenceMatrix().Inner().data();
+    cptr<IncidenceInt> V_Out_ptr = OutIncidenceMatrix().Outer().data();
+    cptr<IncidenceInt> V_Out_idx = OutIncidenceMatrix().Inner().data();
     
     VInt level = 0;
 
@@ -87,7 +96,7 @@ void KahnsAlgorithm() const
                 
                 --indegree[w];
                 
-                if( indegree[w] == VInt(0) )
+                if( indegree[w] == EInt(0) )
                 {
                     // Push back.
                     p[p_back++] = w;
