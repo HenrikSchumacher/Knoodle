@@ -22,13 +22,25 @@ Tiers:
   1d: Children's-game knots (3D embeddings)
   2:  Exhaustive plantri-generated diagrams (requires plantri)
 
+Every data file Tiers 1a-1d read is parsed strictly before it is tested. One
+that does not parse -- above all a Git LFS pointer left by a checkout whose LFS
+files were not all fetched -- is a failure that names the file, never a skip.
+Each of those tiers also checks that it produced one result per file it found.
+
 Usage:
   python run_tests.py --smoke-only
   python run_tests.py --hard-unknots-only
   python run_tests.py --linktable-only
   python run_tests.py                        # all Tier 1
   python run_tests.py --up-to-crossing-number=8 --crossing-assignments=all
+  python run_tests.py --plantri-only --up-to-crossing-number=8   # 320 diagrams
   python run_tests.py --cross-check          # also validate against Regina
+
+Tier 2 runs the vendored plantri, test/vendor/plantri/plantri, which `make -C
+test` builds for plantri_check (`make -C test vendor/plantri/plantri` builds
+just that). test/plantri58/plantri, from older setup.sh runs, is the fallback,
+and --plantri PATH picks one. Asking for Tier 2 with no plantri is an error,
+and so is any diagram plantri should have produced but did not: see run_tier2.
 """
 
 # Keeps the `X | None` annotations below from being evaluated, so this runs on
@@ -68,11 +80,37 @@ except ImportError:
 SCRIPT_DIR = Path(__file__).resolve().parent
 PROJECT_DIR = SCRIPT_DIR.parent
 DEFAULT_BINARY = PROJECT_DIR / "tools" / "knoodlesimplify"
-DEFAULT_HOMFLY_CHECK = SCRIPT_DIR / "homfly_check"
+MANIFEST = SCRIPT_DIR / "manifest.tsv"
 LINKTABLE_DIR = PROJECT_DIR / "data" / "diagrams" / "linktable"
 FAILURES_DIR = SCRIPT_DIR / "failures"
 SIMPLIFICATION_LEVELS = [3, 4, 5, 6]
 _failure_counter = 0
+
+
+def default_homfly_check() -> list[str]:
+    """The command that runs homfly_check the way `make -C test` builds it.
+
+    homfly_check is a GROUPED test in manifest.tsv (column 9), so `make all`
+    and `make light` -- what check, check-full and check-release build -- put
+    it only into build/group_<group>, which runs it as
+
+        build/group_<group> homfly_check [args...]
+
+    (see gen_group.py). A standalone test/homfly_check is built by
+    `make homfly_check` and by nothing else. So it is never looked for: in a
+    fresh checkout it does not exist, and in an old one it is a leftover no
+    tier rebuilds, whose --invariance mode would test a stale Simplify. Pass
+    --homfly-check to use one on purpose.
+    """
+    with open(MANIFEST) as f:
+        for line in f:
+            cols = line.rstrip("\n").split("\t")
+            if line.startswith("#") or len(cols) < 9 or cols[0] != "homfly_check":
+                continue
+            if cols[8] != "-":
+                return [str(SCRIPT_DIR / "build" / f"group_{cols[8]}"), "homfly_check"]
+            break
+    return [str(SCRIPT_DIR / "homfly_check")]
 
 
 # ---------------------------------------------------------------------------
@@ -89,6 +127,7 @@ class TestResult:
     homfly_after: str = ""
     error: str = ""
     elapsed: float = 0.0  # seconds
+    lfs_pointer: bool = False  # the input file was a Git LFS pointer stub
 
 
 class TestSuite:
@@ -107,10 +146,23 @@ class TestSuite:
         print(f"  {name}")
         print(f"{'='*60}")
 
-    def end_section(self):
-        """Print per-section timing summary."""
+    def end_section(self, expected: int | None = None):
+        """Print per-section timing summary.
+
+        `expected` is how many results the section must have recorded: one
+        per data file it found. Fewer means some file was dropped without a
+        verdict, the way Tier 1c once dropped LFS pointer files and still
+        passed, so a mismatch is recorded as a failure. The manifest's `work`
+        regex cannot catch this: a smaller N/M still matches it.
+        """
         elapsed = time.time() - self._section_start
         n = len(self.results) - self._section_result_start
+        if expected is not None and n != expected:
+            self.record(TestResult(
+                name=f"{self._section}: one result per data file",
+                passed=False,
+                error=f"{n} results for {expected} data files"))
+            n += 1
         passed = sum(1 for r in self.results[self._section_result_start:] if r.passed)
         print(f"\n  {self._section}: {passed}/{n} passed [{elapsed:.1f}s]")
 
@@ -149,6 +201,11 @@ class TestSuite:
             for r in self.results:
                 if not r.passed:
                     print(f"  - {r.name}: {r.error or 'HOMFLY mismatch'}")
+        n_pointers = sum(1 for r in self.results if r.lfs_pointer)
+        if n_pointers:
+            print(f"\n{n_pointers} data file(s) are Git LFS pointer files, not "
+                  f"data: this checkout's LFS files were not all fetched and "
+                  f"checked out. To fix, {LFS_FIX}.")
         if FAILURES_DIR.exists() and any(FAILURES_DIR.iterdir()):
             print(f"\nFailure artifacts saved to: {FAILURES_DIR}")
         return failed == 0
@@ -193,6 +250,135 @@ def read_tsv_file(path: str | Path) -> list[list[int]]:
             if len(parts) >= 5:
                 crossings.append([int(x) for x in parts[:5]])
     return crossings
+
+
+# ---------------------------------------------------------------------------
+# Data files: one the tests cannot read is a failure, never a skip
+# ---------------------------------------------------------------------------
+
+# data/diagrams is stored with Git LFS. Where a checkout's LFS files were not
+# all fetched and checked out, the working tree holds ~130-byte pointer stubs
+# instead, each starting with this line. That happens after a clone without
+# git-lfs, and it happened on 2026-11-21 to 88 of the 1268 link-table files in
+# a fresh worktree even though `git lfs ls-files` listed them as present.
+# read_tsv_file parses a pointer to nothing, and Tier 1c kept a file only if it
+# had crossings, so that worktree tested 1180 entries and reported a pass.
+# homfly_check is no backstop: it reports a pointer as a "skip" ("not a valid
+# PD code / embedding"), and verify_invariance counts a skip as a pass, since
+# a skip normally means a split link. Hence the strict readers below, used by
+# every tier that reads data/diagrams (same check as klut_lfs_pointer_check.py).
+LFS_POINTER_HEADER = b"version https://git-lfs.github.com/spec/"
+LFS_FIX = ("run `git lfs pull` (or `git lfs checkout`, if the objects are "
+           "already fetched) and rerun")
+
+
+class DataFileError(Exception):
+    """A data file the tests cannot use. str() names the file and the problem."""
+
+    def __init__(self, path: str | Path, problem: str, lfs_pointer: bool = False):
+        self.path = Path(path)
+        self.lfs_pointer = lfs_pointer
+        super().__init__(f"{display_path(path)}: {problem}")
+
+
+def display_path(path: str | Path) -> str:
+    """`path` relative to the project root if it is inside it, else as given."""
+    try:
+        return str(Path(path).resolve().relative_to(PROJECT_DIR))
+    except ValueError:
+        return str(path)
+
+
+def is_lfs_pointer(path: str | Path) -> bool:
+    with open(path, "rb") as f:
+        return f.read(len(LFS_POINTER_HEADER)) == LFS_POINTER_HEADER
+
+
+def refuse_lfs_pointer(path: str | Path):
+    if is_lfs_pointer(path):
+        raise DataFileError(path, "a Git LFS pointer, not the data "
+                                  "(run `git lfs pull`)", lfs_pointer=True)
+
+
+def data_lines(path: str | Path) -> Iterator[tuple[int, str]]:
+    """(line number, stripped line) for each non-blank, non-# line of a text
+    data file. Raises DataFileError for an LFS pointer or a non-text file."""
+    refuse_lfs_pointer(path)
+    try:
+        with open(path) as f:
+            lines = f.readlines()
+    except UnicodeDecodeError:
+        raise DataFileError(path, "not a text file") from None
+    for lineno, line in enumerate(lines, 1):
+        line = line.strip()
+        if line and not line.startswith('#'):
+            yield lineno, line
+
+
+def read_pd_file(path: str | Path) -> list[list[int]]:
+    """Read a PD-code data file strictly, unlike read_tsv_file: every data line
+    must start with 5 tab-separated integers, and there must be at least one.
+    Raises DataFileError otherwise."""
+    crossings = []
+    for lineno, line in data_lines(path):
+        parts = line.split('\t')
+        try:
+            if len(parts) < 5:
+                raise ValueError
+            crossings.append([int(x) for x in parts[:5]])
+        except ValueError:
+            raise DataFileError(
+                path, f"line {lineno} is not a PD code row (5 tab-separated "
+                      f"integers): {line[:60]!r}") from None
+    if not crossings:
+        raise DataFileError(path, "no PD code rows")
+    return crossings
+
+
+def check_embedding_file(path: str | Path) -> int:
+    """Check a 3D-embedding data file strictly: every data line must be 3
+    tab-separated numbers, and there must be at least one. Returns the vertex
+    count. Raises DataFileError otherwise."""
+    n = 0
+    for lineno, line in data_lines(path):
+        parts = line.split('\t')
+        try:
+            if len(parts) != 3:
+                raise ValueError
+            for x in parts:
+                float(x)
+        except ValueError:
+            raise DataFileError(
+                path, f"line {lineno} is not a 3D vertex (3 tab-separated "
+                      f"numbers): {line[:60]!r}") from None
+        n += 1
+    if n == 0:
+        raise DataFileError(path, "no vertices")
+    return n
+
+
+def read_diagram_file(path: str | Path) -> tuple[str, list[list[int]] | str]:
+    """Read a data file of either kind, strictly: ("pd", crossings) for a PD
+    code, ("embedding", file text) for a 3D embedding. Raises DataFileError for
+    an LFS pointer, a file of neither kind, or a bad line."""
+    refuse_lfs_pointer(path)
+    try:
+        fmt = detect_file_format(path)
+    except UnicodeDecodeError:
+        raise DataFileError(path, "not a text file") from None
+    if fmt == "pd":
+        return "pd", read_pd_file(path)
+    if fmt == "embedding":
+        check_embedding_file(path)
+        return "embedding", Path(path).read_text()
+    raise DataFileError(path, "neither a PD code (rows of 5 integers) nor a "
+                              "3D embedding (rows of 3 numbers)")
+
+
+def bad_file_result(name: str, err: DataFileError) -> TestResult:
+    """The failed TestResult for a data file that could not be read."""
+    return TestResult(name=name, passed=False, error=str(err),
+                      lfs_pointer=err.lfs_pointer)
 
 
 def crossings_to_knoodle_tsv(crossings: list[list[int]]) -> str:
@@ -736,11 +922,12 @@ def test_batch_homfly_preserved(names: list[str],
 # HOMFLY oracle: homfly_check (libhomfly) by default; Regina under --cross-check
 # ---------------------------------------------------------------------------
 
-def run_homfly_invariance(homfly_check_bin, paths):
+def run_homfly_invariance(homfly_check_cmd, paths):
     """Run `homfly_check --invariance` on file paths. Returns (results, proc),
     where results maps each path string to (status, crossings) from the
-    machine-readable RESULT lines."""
-    cmd = [str(homfly_check_bin), "--invariance", *[str(p) for p in paths]]
+    machine-readable RESULT lines. `homfly_check_cmd` is a command prefix
+    (see default_homfly_check)."""
+    cmd = [*homfly_check_cmd, "--invariance", *[str(p) for p in paths]]
     proc = subprocess.run(cmd, capture_output=True, text=True)
     results = {}
     for line in proc.stdout.splitlines():
@@ -776,6 +963,31 @@ def write_pd_tmp(crossings, tmpdir, stem) -> Path:
     return p
 
 
+def invalid_reasons(stderr: str, results) -> dict:
+    """homfly_check's reason for each input it called `invalid`, from its
+    `  INVALID <label>: <why>` stderr lines (labels are the paths we passed)."""
+    reasons = {}
+    lines = stderr.splitlines()
+    for label, (status, _cr) in results.items():
+        if status != "invalid":
+            continue
+        prefix = f"  INVALID {label}: "
+        reasons[label] = next((ln[len(prefix):] for ln in lines
+                               if ln.startswith(prefix)), "")
+    return reasons
+
+
+def homfly_check_error(status: str, reason: str = "") -> str:
+    """The failure message for a homfly_check status that is not a verdict
+    (pass/fail) or a skip: `invalid` input, a crash, or a missing result."""
+    if status == "invalid":
+        # Not a PD code or 3D embedding at all (an LFS pointer, an empty or
+        # truncated file, junk after the rows), or it cannot be opened. Until
+        # 2026-11-22 homfly_check called these `skip`, which passes here.
+        return f"homfly_check: invalid input: {reason or 'see its stderr'}"
+    return f"homfly_check {status}"
+
+
 def verify_invariance(suite, args, items, chunk: int = 400):
     """Check HOMFLY invariance for `items`, recording one TestResult each.
 
@@ -784,6 +996,7 @@ def verify_invariance(suite, args, items, chunk: int = 400):
     ('embedding', raw_content), or None — used only under --cross-check.
     """
     status_by_path = {}
+    reason_by_path = {}   # why homfly_check called an input invalid
 
     def run_chunk(chunk_items):
         results, proc = run_homfly_invariance(
@@ -798,6 +1011,7 @@ def verify_invariance(suite, args, items, chunk: int = 400):
                     run_chunk([it])
         else:
             status_by_path.update(results)
+            reason_by_path.update(invalid_reasons(proc.stderr, results))
 
     for i in range(0, len(items), chunk):
         run_chunk(items[i:i + chunk])
@@ -813,13 +1027,14 @@ def verify_invariance(suite, args, items, chunk: int = 400):
                 suite.record(TestResult(name=name, passed=False, input_crossings=cr,
                                         error="homfly_check: HOMFLY changed"))
             elif status == "skip":
-                # Split link: homfly_check can't verify it (needs the delta
-                # rule). Not a failure — flag it; --cross-check verifies via Regina.
+                # A well-formed input homfly_check can't verify: a split link
+                # (needs the delta rule), or a 3D embedding with no crossings.
+                # Not a failure — flag it; --cross-check verifies via Regina.
                 n_skip += 1
                 suite.record(TestResult(name=name, passed=True, input_crossings=cr))
-            else:  # crash / missing
+            else:  # invalid / crash / missing
                 suite.record(TestResult(name=name, passed=False, input_crossings=cr,
-                                        error=f"homfly_check {status}"))
+                    error=homfly_check_error(status, reason_by_path.get(str(path), ""))))
             continue
 
         # --cross-check: bring in the Regina verdict.
@@ -844,21 +1059,22 @@ def verify_invariance(suite, args, items, chunk: int = 400):
                 suite.record(TestResult(name=name, passed=hc_pass, input_crossings=cr,
                     error="" if hc_pass else "both oracles: HOMFLY changed"))
         elif status == "skip":
-            # homfly_check skipped a split link — rely on Regina (which handles
-            # the split-union delta rule).
+            # homfly_check skipped a split link (or a crossingless embedding) —
+            # rely on Regina (which handles the split-union delta rule).
             if reg_pass is None:
                 n_skip += 1
                 suite.record(TestResult(name=name, passed=True, input_crossings=cr))
             else:
                 suite.record(TestResult(name=name, passed=reg_pass, input_crossings=cr,
                     error="" if reg_pass else "regina: HOMFLY changed (split link)"))
-        else:  # crash / missing
+        else:  # invalid / crash / missing
             suite.record(TestResult(name=name, passed=False, input_crossings=cr,
-                                    error=f"homfly_check {status}"))
+                error=homfly_check_error(status, reason_by_path.get(str(path), ""))))
 
     if n_skip:
         extra = "" if args.cross_check else " — run --cross-check to verify via Regina"
-        print(f"  ({n_skip} split-link diagram(s) skipped by homfly_check{extra})")
+        print(f"  ({n_skip} diagram(s) skipped by homfly_check: split links, or "
+              f"embeddings with no crossings{extra})")
 
 
 # ---------------------------------------------------------------------------
@@ -895,7 +1111,7 @@ def run_tier1a(suite: TestSuite, args):
     # Framework self-test: homfly_check's own built-in checks — encoding
     # (vs libhomfly reference values), invariance, and discrimination (distinct
     # knots get distinct HOMFLY, so the equality test isn't vacuous).
-    selftest = subprocess.run([str(args.homfly_check)],
+    selftest = subprocess.run(args.homfly_check,
                               capture_output=True, text=True)
     suite.record(TestResult(
         name="homfly_check self-test (encoding/invariance/discrimination)",
@@ -914,8 +1130,11 @@ def run_tier1a(suite: TestSuite, args):
         ]
         hopf_path = LINKTABLE_DIR / "L2a1_0.tsv"
         if hopf_path.exists():
-            items.append(("Hopf link (L2a1_0)", hopf_path,
-                          ("pd", read_tsv_file(hopf_path))))
+            try:
+                items.append(("Hopf link (L2a1_0)", hopf_path,
+                              ("pd", read_pd_file(hopf_path))))
+            except DataFileError as e:
+                suite.record(bad_file_result("Hopf link (L2a1_0)", e))
         verify_invariance(suite, args, items)
 
     suite.end_section()
@@ -943,29 +1162,25 @@ def test_file_simplifies_to_unknot(name: str,
     """Test that a known-unknot diagram simplifies to 0 crossings.
 
     Handles both PD code and 3D embedding file formats. Does NOT compute
-    HOMFLY on the input (too expensive for large diagrams).
+    HOMFLY on the input (too expensive for large diagrams). A file that is
+    neither, or does not parse, fails without reaching knoodlesimplify.
     """
     t0 = time.time()
-    fmt = detect_file_format(file_path)
-    with open(file_path) as f:
-        raw_content = f.read()
-    input_lines = sum(1 for line in raw_content.strip().split('\n') if line.strip())
+    try:
+        fmt, data = read_diagram_file(file_path)
+    except DataFileError as e:
+        return bad_file_result(name, e)
+    # PD rows, or embedding vertices.
+    n_input = len(data) if fmt == "pd" else sum(
+        1 for line in data.splitlines() if line.strip())
 
     try:
         if fmt == "pd":
-            crossings = read_tsv_file(file_path)
-            if not crossings:
-                return TestResult(name=name, passed=False, error="Empty PD file",
-                                  elapsed=time.time() - t0)
-            results = run_knoodlesimplify([crossings], binary, simplify_level)
-            summands = results[0]
-            n_input = len(crossings)
+            summands = run_knoodlesimplify([data], binary, simplify_level)[0]
         else:
-            # 3D embedding or unknown: pass raw content to knoodlesimplify
-            summands = run_knoodlesimplify_raw(raw_content, binary, simplify_level)
-            n_input = input_lines
+            summands = run_knoodlesimplify_raw(data, binary, simplify_level)
     except Exception as e:
-        return TestResult(name=name, passed=False, input_crossings=input_lines,
+        return TestResult(name=name, passed=False, input_crossings=n_input,
                           error=f"knoodlesimplify failed: {e}",
                           elapsed=time.time() - t0)
 
@@ -992,6 +1207,7 @@ def run_tier1b(suite: TestSuite, binary: Path, simplify_level: int):
     """Tier 1b: Known unknots — verify simplification to 0 crossings."""
     suite.section("Tier 1b: Known Unknots")
 
+    n_files = 0
     for dir_label, dir_path in UNKNOT_DIRS:
         if not dir_path.exists():
             print(f"  Skipping {dir_label}: directory not found")
@@ -1003,6 +1219,7 @@ def run_tier1b(suite: TestSuite, binary: Path, simplify_level: int):
             continue
 
         print(f"  Testing {len(files)} unknots from {dir_label}/...")
+        n_files += len(files)
 
         for f in files:
             result = test_file_simplifies_to_unknot(
@@ -1010,7 +1227,7 @@ def run_tier1b(suite: TestSuite, binary: Path, simplify_level: int):
                 f, binary, simplify_level)
             suite.record(result)
 
-    suite.end_section()
+    suite.end_section(expected=n_files)
 
 
 # ---------------------------------------------------------------------------
@@ -1036,12 +1253,15 @@ def run_tier1c(suite: TestSuite, args):
 
     items = []
     for f in files:
-        crossings = read_tsv_file(f)
-        if crossings:
-            items.append((f"{f.stem} ({len(crossings)} cr)", f, ("pd", crossings)))
+        try:
+            crossings = read_pd_file(f)
+        except DataFileError as e:
+            suite.record(bad_file_result(f.stem, e))
+            continue
+        items.append((f"{f.stem} ({len(crossings)} cr)", f, ("pd", crossings)))
 
     verify_invariance(suite, args, items)
-    suite.end_section()
+    suite.end_section(expected=len(files))
 
 
 # ---------------------------------------------------------------------------
@@ -1139,21 +1359,61 @@ def run_tier1d(suite: TestSuite, args):
 
     print(f"  Testing {len(files)} children's game knots via homfly_check...")
 
-    items = [(f.stem, f, ("embedding", f.read_text())) for f in files]
+    items = []
+    for f in files:
+        try:
+            check_embedding_file(f)
+        except DataFileError as e:
+            suite.record(bad_file_result(f.stem, e))
+            continue
+        items.append((f.stem, f, ("embedding", f.read_text())))
+
     verify_invariance(suite, args, items)
-    suite.end_section()
+    suite.end_section(expected=len(files))
 
 
 # ---------------------------------------------------------------------------
 # Tier 2: Plantri-generated tests
 # ---------------------------------------------------------------------------
 
-def find_plantri(script_dir: Path) -> Path | None:
-    """Locate the plantri binary."""
-    candidate = script_dir / "plantri58" / "plantri"
-    if candidate.exists() and os.access(candidate, os.X_OK):
-        return candidate
+# Where plantri is looked for, relative to test/, in order. The first is the
+# vendored copy that `make -C test` builds for plantri_check, so `make check`
+# and the other tiers all build it. The second is where setup.sh
+# --with-plantri used to download it. Both are plantri 5.8.
+PLANTRI_PLACES = [Path("vendor") / "plantri" / "plantri",
+                  Path("plantri58") / "plantri"]
+PLANTRI_BUILD = "make -C test vendor/plantri/plantri"
+
+
+def plantri_candidates(script_dir: Path, explicit: str | None = None) -> list[Path]:
+    """The paths find_plantri tries, in order. An explicit --plantri path is
+    the only candidate: asking for one binary must not quietly run another."""
+    if explicit is not None:
+        return [Path(explicit)]
+    return [script_dir / p for p in PLANTRI_PLACES]
+
+
+def find_plantri(script_dir: Path, explicit: str | None = None) -> Path | None:
+    """The first executable plantri among plantri_candidates, or None."""
+    for candidate in plantri_candidates(script_dir, explicit):
+        if candidate.is_file() and os.access(candidate, os.X_OK):
+            return candidate
     return None
+
+
+# How many graphs plantri 5.8 makes for each vertex count V, by Tier 2 mode
+# (the vendored binary's own `plantri <flags> -u V` counts). Tier 2 fails if
+# plantri gives a different number, so a broken or different plantri cannot
+# quietly test fewer diagrams. V beyond a table is not checked.
+PLANTRI_FLAGS = {"simple": ["-q"], "no-r1": ["-Q", "-c2"], "everything": ["-Q"]}
+PLANTRI_GRAPH_COUNTS = {
+    "simple": {8: 1, 10: 1, 12: 3, 14: 11, 16: 58, 18: 451, 20: 4461,
+               22: 49957},
+    "no-r1": {4: 1, 5: 1, 6: 3, 7: 4, 8: 17, 9: 38, 10: 162, 11: 594,
+              12: 2802, 13: 13290},
+    "everything": {4: 3, 5: 7, 6: 30, 7: 124, 8: 733, 9: 4586, 10: 33373,
+                   11: 259434, 12: 2152298},
+}
 
 
 def parse_plantri_edge_codes(raw: bytes) -> list[list[list[int]]]:
@@ -1176,12 +1436,14 @@ def parse_plantri_edge_codes(raw: bytes) -> list[list[list[int]]]:
         if body_size == 0:
             # Extended header for large graphs: next 4 bytes are little-endian size
             if pos + 4 > len(raw):
-                break
+                raise ValueError(f"plantri edge code truncated after "
+                                 f"{len(graphs)} graphs")
             body_size = struct.unpack_from('<I', raw, pos)[0]
             pos += 4
 
         if pos + body_size > len(raw):
-            break
+            raise ValueError(f"plantri edge code truncated after "
+                             f"{len(graphs)} graphs")
 
         body = raw[pos:pos + body_size]
         pos += body_size
@@ -1419,56 +1681,87 @@ def plantri_vertex_count(n_crossings: int) -> int:
     return n_crossings + 2
 
 
+def plantri_v_values(max_crossings: int, plantri_mode: str) -> list[int]:
+    """The vertex counts V (= crossings + 2) Tier 2 asks plantri for."""
+    if plantri_mode == "simple":
+        # Simple mode: V must be even, min 8
+        return [v for v in range(8, max_crossings + 3) if v % 2 == 0]
+    return list(range(4, max_crossings + 3))
+
+
+def expected_tier2_total(max_crossings: int, crossing_assignments: str,
+                         plantri_mode: str, knots_only: bool) -> int | None:
+    """How many diagrams Tier 2 must test, from PLANTRI_GRAPH_COUNTS, or None
+    where that cannot be known in advance: under --knots-only (which depends
+    on how each diagram traces), or past the end of the table."""
+    if knots_only:
+        return None
+    counts = PLANTRI_GRAPH_COUNTS[plantri_mode]
+    total = 0
+    for v in plantri_v_values(max_crossings, plantri_mode):
+        if v not in counts:
+            return None
+        masks = 1 << (v - 2)
+        if crossing_assignments != "all":
+            masks = min(masks, int(crossing_assignments))
+        total += counts[v] * masks
+    return total
+
+
 def generate_plantri_diagrams(plantri_path: Path,
                                max_crossings: int,
                                crossing_assignments: str,
                                plantri_mode: str = "simple",
                                knots_only: bool = False,
-                               seed: int = 42) -> Iterator[tuple[str, list[list[int]]]]:
+                               seed: int = 42
+                               ) -> Iterator[tuple[str, list[list[int]] | None, str]]:
     """Generate all test diagrams from plantri.
 
-    Yields (name, pd_rows) pairs one at a time (generator, not list).
+    Yields (name, pd_rows, "") for each diagram, one at a time (generator,
+    not list), and (name, None, error) for anything that kept diagrams from
+    being made: plantri failing or giving the wrong number of graphs for a V,
+    or a graph or crossing assignment that cannot be traced. The caller
+    records those as failures. They were once printed as warnings, and the
+    tier passed having tested less.
     """
     rng = random.Random(seed)
+    flags = PLANTRI_FLAGS[plantri_mode]
 
-    # Determine vertex counts to test
-    if plantri_mode == "simple":
-        # Simple mode: V must be even, min 8
-        v_values = [v for v in range(8, max_crossings + 3)
-                    if v % 2 == 0 and v - 2 <= max_crossings]
-    else:
-        v_values = [v for v in range(4, max_crossings + 3)
-                    if v - 2 <= max_crossings]
-
-    for v in v_values:
+    for v in plantri_v_values(max_crossings, plantri_mode):
         n_crossings = v - 2
-
-        # Build plantri command
-        if plantri_mode == "simple":
-            cmd = [str(plantri_path), "-q", "-E", str(v)]
-        elif plantri_mode == "no-r1":
-            cmd = [str(plantri_path), "-Q", "-c2", "-E", str(v)]
-        else:  # everything
-            cmd = [str(plantri_path), "-Q", "-E", str(v)]
+        cmd = [str(plantri_path), *flags, "-E", str(v)]
+        what = f"plantri V={v}"
+        shown = f"`{' '.join(['plantri', *flags, '-E', str(v)])}`"
 
         try:
             proc = subprocess.run(cmd, capture_output=True, timeout=60)
         except subprocess.TimeoutExpired:
-            print(f"  Warning: plantri timed out for V={v}")
+            yield (what, None, f"{shown} timed out after 60s")
             continue
 
         if proc.returncode != 0:
-            print(f"  Warning: plantri failed for V={v}: {proc.stderr[:200]}")
+            err = proc.stderr.decode(errors="replace").strip()[:200]
+            yield (what, None, f"{shown} exited {proc.returncode}: {err}")
             continue
 
-        graphs = parse_plantri_edge_codes(proc.stdout)
+        try:
+            graphs = parse_plantri_edge_codes(proc.stdout)
+        except ValueError as e:
+            yield (what, None, f"{shown}: {e}")
+            continue
         print(f"  V={v} ({n_crossings} crossings): {len(graphs)} graphs")
+
+        expected = PLANTRI_GRAPH_COUNTS[plantri_mode].get(v)
+        if expected is not None and len(graphs) != expected:
+            yield (what, None, f"{shown} gave {len(graphs)} graphs; plantri "
+                               f"5.8 gives {expected}")
 
         for g_idx, graph in enumerate(graphs):
             try:
                 shadow_crossings, partner_map = quad_to_shadow(graph)
             except ValueError as e:
-                print(f"  Warning: skipping graph {g_idx}: {e}")
+                yield (f"plantri_V{v}_g{g_idx}", None,
+                       f"not a knot shadow: {e}")
                 continue
 
             # Determine which masks to test
@@ -1487,7 +1780,8 @@ def generate_plantri_diagrams(plantri_path: Path,
                     pd_rows, n_components = assign_crossings_and_trace(
                         shadow_crossings, partner_map, mask)
                 except ValueError as e:
-                    print(f"  Warning: trace failed g={g_idx} m={mask}: {e}")
+                    yield (f"plantri_V{v}_g{g_idx}_m{mask}", None,
+                           f"trace failed: {e}")
                     continue
 
                 if knots_only and n_components > 1:
@@ -1495,23 +1789,24 @@ def generate_plantri_diagrams(plantri_path: Path,
 
                 name = (f"plantri_V{v}_g{g_idx}_m{mask}"
                         f"_{n_components}comp")
-                yield (name, pd_rows)
+                yield (name, pd_rows, "")
 
 
-def run_tier2(suite: TestSuite, args,
+def run_tier2(suite: TestSuite, args, plantri_path: Path,
               max_crossings: int, crossing_assignments: str,
               plantri_mode: str, knots_only: bool, seed: int,
               batch_size: int = 400):
-    """Tier 2: Plantri-generated exhaustive tests (streaming via homfly_check)."""
+    """Tier 2: Plantri-generated exhaustive tests (streaming via homfly_check).
+
+    Every diagram generated gets a result. Anything that kept diagrams from
+    being generated is a failure, and so is testing a different number of
+    diagrams than PLANTRI_GRAPH_COUNTS says there are (320 up to 8 crossings
+    in the default simple mode) or testing none at all.
+    """
     suite.section("Tier 2: Plantri-Generated Tests")
 
-    plantri_path = find_plantri(SCRIPT_DIR)
-    if plantri_path is None:
-        print("  Skipping: plantri not found. Run setup.sh --with-plantri")
-        suite.end_section()
-        return
-
     print(f"  Generating and testing diagrams up to {max_crossings} crossings (batched)...")
+    print(f"  plantri: {display_plantri(plantri_path)}")
     print(f"  Crossing assignments: {crossing_assignments}")
     print(f"  Plantri mode: {plantri_mode}")
 
@@ -1524,9 +1819,12 @@ def run_tier2(suite: TestSuite, args,
                 verify_invariance(suite, args, batch)
                 batch.clear()
 
-        for name, pd_rows in generate_plantri_diagrams(
+        for name, pd_rows, error in generate_plantri_diagrams(
                 plantri_path, max_crossings, crossing_assignments,
                 plantri_mode, knots_only, seed):
+            if error:
+                suite.record(TestResult(name=name, passed=False, error=error))
+                continue
             # Reuse a small set of temp filenames per batch (each batch is fully
             # processed before the next overwrites them).
             p = Path(td) / f"d{len(batch)}.tsv"
@@ -1537,12 +1835,31 @@ def run_tier2(suite: TestSuite, args,
                 flush()
         flush()
 
+    expected = expected_tier2_total(max_crossings, crossing_assignments,
+                                    plantri_mode, knots_only)
     if total == 0:
-        print("  No diagrams generated")
+        why = (" (simple mode starts at 6 crossings: plantri V=8)"
+               if plantri_mode == "simple" and max_crossings < 6 else "")
+        suite.record(TestResult(name="Tier 2: diagrams tested", passed=False,
+                                error=f"no diagrams generated{why}"))
+    elif expected is not None and total != expected:
+        suite.record(TestResult(name="Tier 2: diagrams tested", passed=False,
+                                error=f"tested {total} diagrams; there are "
+                                      f"{expected}"))
     else:
-        print(f"\n  Tested {total} diagrams total")
+        of = "" if expected is None else f" (of {expected} expected)"
+        print(f"\n  Tested {total} diagrams total{of}")
 
     suite.end_section()
+
+
+def display_plantri(path: Path) -> str:
+    """`path` relative to the project root if it is inside it, else as given.
+    A symlink is shown as itself, not as what it points to."""
+    try:
+        return str(Path(os.path.abspath(path)).relative_to(PROJECT_DIR))
+    except ValueError:
+        return str(path)
 
 
 # ---------------------------------------------------------------------------
@@ -1582,10 +1899,16 @@ def parse_args() -> argparse.Namespace:
                         help="Skip multi-component diagrams in plantri tier")
     parser.add_argument("--seed", type=int, default=42,
                         help="RNG seed for random sampling")
+    parser.add_argument("--plantri", type=str, default=None,
+                        help="Path to the plantri binary (default: the vendored "
+                             "test/vendor/plantri/plantri, which `make -C test` "
+                             "builds, then test/plantri58/plantri)")
 
     # Oracles / binaries
-    parser.add_argument("--homfly-check", type=str, default=str(DEFAULT_HOMFLY_CHECK),
-                        help="Path to the homfly_check binary (default: test/homfly_check)")
+    parser.add_argument("--homfly-check", type=str, default=None,
+                        help="Path to a standalone homfly_check binary (default: "
+                             "the group binary `make -C test` builds, called as "
+                             "`build/group_homfly homfly_check`)")
     parser.add_argument("--knoodlesimplify", type=str, default=str(DEFAULT_BINARY),
                         help="Path to knoodlesimplify (tier 1b and --cross-check)")
     parser.add_argument("--cross-check", action="store_true",
@@ -1607,7 +1930,11 @@ def parse_args() -> argparse.Namespace:
 def main():
     args = parse_args()
 
-    homfly_check = Path(args.homfly_check)
+    # From here on args.homfly_check is a command prefix, not a path.
+    explicit_homfly_check = args.homfly_check is not None
+    args.homfly_check = ([args.homfly_check] if explicit_homfly_check
+                         else default_homfly_check())
+    homfly_check = Path(args.homfly_check[0])
     knoodlesimplify = Path(args.knoodlesimplify)
 
     is_default = not (args.smoke_only or args.hard_unknots_only or
@@ -1616,11 +1943,40 @@ def main():
     runs_1b = args.hard_unknots_only or is_default
     runs_homfly_tier = not args.hard_unknots_only  # 1a/1c/1d/2 all use homfly_check
 
+    # Tier 2 runs when --up-to-crossing-number asks for it, and only in a
+    # default run or --plantri-only. Asking for it anywhere else would test
+    # nothing and say nothing, so it is an error, as is --plantri-only without it.
+    if args.plantri_only and args.up_to_crossing_number <= 0:
+        print("Error: --up-to-crossing-number required for plantri tests",
+              file=sys.stderr)
+        sys.exit(2)
+    if args.up_to_crossing_number > 0 and not (is_default or args.plantri_only):
+        print("Error: --up-to-crossing-number runs Tier 2, which only a default "
+              "run or --plantri-only includes", file=sys.stderr)
+        sys.exit(2)
+    runs_tier2 = args.up_to_crossing_number > 0
+
+    # plantri generates Tier 2's diagrams. Missing, it is an error like any
+    # other missing binary; it used to print "Skipping" and report 0/0, exit 0.
+    plantri = None
+    if runs_tier2:
+        plantri = find_plantri(SCRIPT_DIR, args.plantri)
+        if plantri is None:
+            looked = ", ".join(display_plantri(c) for c in
+                               plantri_candidates(SCRIPT_DIR, args.plantri))
+            print(f"Error: plantri not found (looked for {looked})",
+                  file=sys.stderr)
+            if args.plantri is None:
+                print(f"Build it with: {PLANTRI_BUILD}", file=sys.stderr)
+            sys.exit(2)
+
     # homfly_check is the oracle for the HOMFLY-invariance tiers.
     if runs_homfly_tier and (not homfly_check.exists()
                              or not os.access(homfly_check, os.X_OK)):
         print(f"Error: homfly_check not found at {homfly_check}", file=sys.stderr)
-        print("Build it with: make -C test homfly_check", file=sys.stderr)
+        if not explicit_homfly_check:
+            print(f"Build it with: make -C test "
+                  f"{os.path.relpath(homfly_check, SCRIPT_DIR)}", file=sys.stderr)
         sys.exit(2)
 
     # knoodlesimplify is needed only for tier 1b and for --cross-check.
@@ -1648,11 +2004,7 @@ def main():
     elif args.childrensgame_only:
         run_tier1d(suite, args)
     elif args.plantri_only:
-        if args.up_to_crossing_number <= 0:
-            print("Error: --up-to-crossing-number required for plantri tests",
-                  file=sys.stderr)
-            sys.exit(2)
-        run_tier2(suite, args, args.up_to_crossing_number,
+        run_tier2(suite, args, plantri, args.up_to_crossing_number,
                   args.crossing_assignments, args.plantri_mode,
                   args.knots_only, args.seed)
     else:
@@ -1663,8 +2015,8 @@ def main():
         run_tier1d(suite, args)
 
         # Tier 2 if plantri args given
-        if args.up_to_crossing_number > 0:
-            run_tier2(suite, args, args.up_to_crossing_number,
+        if runs_tier2:
+            run_tier2(suite, args, plantri, args.up_to_crossing_number,
                       args.crossing_assignments, args.plantri_mode,
                       args.knots_only, args.seed)
 
