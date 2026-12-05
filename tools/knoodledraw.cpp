@@ -115,9 +115,6 @@ struct Config
 
     // Boolean options (nullopt = use default/preset)
     std::optional<bool> redistribute_bends;
-    std::optional<bool> turn_regularize;
-    std::optional<bool> saturate_regions;
-    std::optional<bool> saturate_exterior;
     std::optional<bool> filter_saturating_edges;
     std::optional<bool> randomize_virtual_edges;
     std::optional<bool> dual_simplex;
@@ -324,11 +321,8 @@ void PrintUsage()
     std::cerr << "  --exterior-face=N           Face to lay out as the unbounded exterior region\n";
     std::cerr << "                              (0-based; default: auto, the largest face)\n";
     std::cerr << "\n";
-    std::cerr << "Boolean tuning (each also has a --no- form, e.g. --no-turn-regularize):\n";
+    std::cerr << "Boolean tuning (each also has a --no- form, e.g. --no-redistribute-bends):\n";
     std::cerr << "  --redistribute-bends (on)   Redistribute bends after optimization\n";
-    std::cerr << "  --turn-regularize (on)      Regularize turns\n";
-    std::cerr << "  --saturate-regions (on)     Saturate regions\n";
-    std::cerr << "  --saturate-exterior (on)    Saturate exterior region\n";
     std::cerr << "  --filter-saturating-edges (on) Filter saturating edges\n";
     std::cerr << "  --randomize-virtual-edges (off) Randomize virtual edges\n";
     std::cerr << "  --dual-simplex (off)        Use dual simplex method\n";
@@ -472,9 +466,6 @@ constexpr std::string_view kKnownFlags[] = {
     "--seed",
     "--quiet",
     "--redistribute-bends",       "--no-redistribute-bends",
-    "--turn-regularize",          "--no-turn-regularize",
-    "--saturate-regions",         "--no-saturate-regions",
-    "--saturate-exterior",        "--no-saturate-exterior",
     "--filter-saturating-edges",  "--no-filter-saturating-edges",
     "--randomize-virtual-edges",  "--no-randomize-virtual-edges",
     "--dual-simplex",             "--no-dual-simplex",
@@ -811,12 +802,6 @@ std::optional<Config> ParseArguments(int argc, char* argv[])
 
             if ((m = MatchBoolFlag(arg, "redistribute-bends")) != 0)
             { config.redistribute_bends = (m > 0); matched = true; }
-            else if ((m = MatchBoolFlag(arg, "turn-regularize")) != 0)
-            { config.turn_regularize = (m > 0); matched = true; }
-            else if ((m = MatchBoolFlag(arg, "saturate-regions")) != 0)
-            { config.saturate_regions = (m > 0); matched = true; }
-            else if ((m = MatchBoolFlag(arg, "saturate-exterior")) != 0)
-            { config.saturate_exterior = (m > 0); matched = true; }
             else if ((m = MatchBoolFlag(arg, "filter-saturating-edges")) != 0)
             { config.filter_saturating_edges = (m > 0); matched = true; }
             else if ((m = MatchBoolFlag(arg, "randomize-virtual-edges")) != 0)
@@ -2599,7 +2584,13 @@ OrthoDraw_T::Settings_T BuildSettings(const Config& config)
 {
     OrthoDraw_T::Settings_T s{};
 
-    // Layer 1: Library defaults (soften_virtual_edgesQ left at library default)
+    // Layer 1: Library defaults.
+    //
+    // turn_regularizeQ, soften_virtual_edgesQ, saturate_regionsQ and
+    // saturate_exterior_regionQ are deliberately NOT exposed, by any preset or
+    // flag: OrthoDraw only guarantees an embedded layout at their defaults
+    // (src/OrthoDraw.hpp: "Must be set to ..."), and Henrik keeps them for
+    // debugging the library. Do not add flags for them.
 
     // Layer 2: Quality preset
     if (config.quality_preset)
@@ -2610,7 +2601,6 @@ OrthoDraw_T::Settings_T BuildSettings(const Config& config)
         {
             s.compaction_method    = OrthoDraw_T::CompactionMethod_T::TopologicalOrdering;
             s.redistribute_bendsQ  = false;
-            s.turn_regularizeQ     = false;
         }
         // "best", "debug", "default": no changes from library defaults
     }
@@ -2622,9 +2612,6 @@ OrthoDraw_T::Settings_T BuildSettings(const Config& config)
     if (config.x_rounding_radius)        s.x_rounding_radius        = *config.x_rounding_radius;
     if (config.y_rounding_radius)        s.y_rounding_radius        = *config.y_rounding_radius;
     if (config.redistribute_bends)       s.redistribute_bendsQ      = *config.redistribute_bends;
-    if (config.turn_regularize)          s.turn_regularizeQ         = *config.turn_regularize;
-    if (config.saturate_regions)         s.saturate_regionsQ        = *config.saturate_regions;
-    if (config.saturate_exterior)        s.saturate_exterior_regionQ = *config.saturate_exterior;
     if (config.filter_saturating_edges)  s.filter_saturating_edgesQ = *config.filter_saturating_edges;
     if (config.randomize_virtual_edges)  s.randomize_virtual_edgesQ = *config.randomize_virtual_edges;
     if (config.dual_simplex)             s.use_dual_simplexQ        = *config.dual_simplex;
@@ -2657,26 +2644,6 @@ bool ValidateCLPSettings(const OrthoDraw_T::Settings_T& settings)
     }
 #endif
     (void)settings;
-    return true;
-}
-
-/**
- * @brief Validate that settings don't combine options known to produce
- *        incorrect drawings. Returns true if valid.
- */
-bool ValidateSettingsCombinations(const OrthoDraw_T::Settings_T& settings)
-{
-    if (!settings.redistribute_bendsQ && !settings.saturate_regionsQ)
-    {
-        std::cerr
-            << "Error: --no-redistribute-bends and --no-saturate-regions cannot be used together.\n"
-            << "Without bend redistribution, the MCF solver's raw bend placement can route\n"
-            << "non-adjacent edges close together. Without region saturation, the constraint\n"
-            << "graph lacks the spacing constraints to keep those edges apart during compaction,\n"
-            << "which produces false visual crossings in the output.\n"
-            << "Re-enable at least one of these options.\n";
-        return false;
-    }
     return true;
 }
 
@@ -3602,7 +3569,6 @@ bool DrawKnot(const std::vector<PD_T>& summands, const Config& config,
     OrthoDraw_T::Settings_T settings = BuildSettings(config);
 
     if (!ValidateCLPSettings(settings)) return false;
-    if (!ValidateSettingsCombinations(settings)) return false;
 
     bool has_labels = config.label_crossings || config.label_arcs
                    || config.label_faces || config.label_components;
