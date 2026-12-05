@@ -8,7 +8,7 @@ namespace Knoodle
      *
      * @tparam VInt_ Integral type for vertex indices.
      *
-     * @tparam EInt_ Integral type for edge indices.
+     * @tparam EInt_ Integral type for edge indices. Must be identical to VInt_.
      *
      * @tparam Sign_T_ Singed integral type to store signedness information.
      *

@@ -14,7 +14,7 @@ namespace Knoodle
      *
      * @tparam VInt_ Integral type for vertex indices.
      *
-     * @tparam EInt_ Integral type for edge indices.
+     * @tparam EInt_ Integral type for edge indices. Must be identical to VInt_.
      *
      * @tparam Sign_T_ Singed integral type to store signedness information.
      *
@@ -37,6 +37,12 @@ namespace Knoodle
         using VInt            = VInt_;
         /*!@brief Integral type for edge indices.*/
         using EInt            = EInt_;
+
+        static_assert(
+            std::is_same_v<VInt,EInt>,
+            "MultiGraphBase requires identical vertex and edge index types."
+        );
+
         /*!@brief Singed integral type to store signedness information.*/
         using Sign_T          = Sign_T_;
         /*!@brief Container used for a single edge.*/
