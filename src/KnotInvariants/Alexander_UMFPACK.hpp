@@ -63,7 +63,6 @@ namespace Knoodle
         // Default constructor
         Alexander_UMFPACK()
         :   sparsity_threshold ( 256 )
-//        :   sparsity_threshold ( 1 )
         ,   LU_buffer ( sparsity_threshold * sparsity_threshold )
         ,   LU_ipiv   ( sparsity_threshold )
         {}
@@ -101,9 +100,9 @@ namespace Knoodle
             bool          multiply_toQ
         ) const
         {
-            if( pd.LinkComponentCount() > Int(1) )
+            if( pd.LinkComponentCount() > Int{1} )
             {
-                Msgr::eprint("Alexander","Argument pd represents a multiple-component link for with the Alexander polynomial is not defined. Aborting.");
+                Msgr::eprint("Alexander", "Argument pd represents a multiple-component link for with the Alexander polynomial is not defined. Aborting.");
                 return 1;
             }
             
@@ -131,13 +130,13 @@ namespace Knoodle
             bool          multiply_toQ
         ) const
         {
-            if( pd.LinkComponentCount() > Int(1) )
+            if( pd.LinkComponentCount() > Int{1} )
             {
-                Msgr::eprint("Alexander","Argument pd represents a multiple-component link for with the Alexander polynomial is not defined. Aborting.");
+                Msgr::eprint("Alexander", "Argument pd represents a multiple-component link for with the Alexander polynomial is not defined. Aborting.");
                 return 1;
             }
             
-            if( pd.CrossingCount() > sparsity_threshold + 1 )
+            if( pd.CrossingCount() > sparsity_threshold + Int{1} )
             {
                 // Use sparse code path.
                 Alexander_Strands<true >( pd, args, arg_count, mantissas, exponents, multiply_toQ );
@@ -150,7 +149,6 @@ namespace Knoodle
             
             return 0;
         }
-        
         
         
     public:

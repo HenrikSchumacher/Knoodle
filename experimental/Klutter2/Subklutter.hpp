@@ -11,8 +11,6 @@ struct Subklutter
     Int crossing_count   = 0;
     Id_T unidentified_id = 0;
     
-    
-    
 public:
     
     using Msgr = Tools::Messenger<Class_T>;
@@ -68,7 +66,7 @@ public:
         {
             if constexpr ( debugQ )
             {
-                Msgr::logprint("InsertIdentifiedKey","CrossingCount(key) exceeds crossing_count. Key ignored.");
+                Msgr::logprint("InsertIdentifiedKey", "CrossingCount(key) exceeds crossing_count. Key ignored.");
             }
             return true;
         }
@@ -231,7 +229,6 @@ public:
         return i_0;
     }
     
-#include "Subklutter/GenerateIdentified.hpp"
 #include "Subklutter/GenerateUnidentified.hpp"
     
     

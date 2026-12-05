@@ -101,6 +101,8 @@ void LoadPlantriPDCodes()
         input_count, Size_T(1), reaprs.front().RandomEngine()
     );
     
+    // We run through all plantri pd codes and assign all possible combinations of handednesses to the crossings. Then we run a mild simplifier (without Reapr) to sieve out some diagrams that are certainly not pass reduced.
+    // We have to do a compromise here because this is the most expensive part of Klutter: We want few survivors, but we canno
     
     logprint("Coarse sieving...");
     TimeInterval sieving_timer;
@@ -112,13 +114,13 @@ void LoadPlantriPDCodes()
             thread_timer.Tic();
             
             Reapr_T reapr = reaprs[thread];
-            Classifier classifier;
+            Classifier_T classifier;
             SurvivorSet_T survivors;
             
             Size_T job_begin = JobPointer(input_count, thread_count, thread    );
             Size_T job_end   = JobPointer(input_count, thread_count, thread + 1);
             
-            const UInt64 i_max = (UInt64(1) << crossing_count );
+            const UInt64 i_max = (UInt64{1} << crossing_count );
             typename PD_T::CrossingStateContainer_T C_state (crossing_count);
             
             for( Size_T job = job_begin; job < job_end; ++job )
@@ -129,7 +131,7 @@ void LoadPlantriPDCodes()
                     input.data(p), crossing_count, false, false
                 );
                 
-                if( pd_0.LinkComponentCount() > Int(1) ) { continue; }
+                if( pd_0.LinkComponentCount() > Int{1}) { continue; }
                 
                 for( UInt64 i = 0; i < i_max; ++i )
                 {
@@ -154,7 +156,7 @@ void LoadPlantriPDCodes()
                     // TODO: Make sure that pdc does not contain any spurious invalid diagrams.
 
                     // We only collect diagrams that can be prime knots with crossing_count crossings.
-                    if( (pdc.DiagramCount() > Int(1)) || (pdc[0].CrossingCount() != crossing_count) )
+                    if( (pdc.DiagramCount() > Int{1}) || (pdc[0].CrossingCount() != crossing_count) )
                     {
                         continue;
                     }
@@ -192,6 +194,7 @@ void LoadPlantriPDCodes()
     TimeInterval filling_timer;
     filling_timer.Tic();
     
+    // Now the survivors are distributed to the `Subklutter`.
     for( Size_T thread = 0; thread < thread_count; ++thread )
     {
         for( auto & [key,invariant] : thread_survivors[thread] )

@@ -33,13 +33,7 @@ namespace Knoodle
         static constexpr bool debugQ = false;
 //        static constexpr bool debugQ = true;
         
-        
-//        using KeyEntry_T  = Klut_T::KeyEntry_T;
-        
         using Key_T       = Klut_T::Key_T;
-//        using Id_T        = Klut_T::Id_T;
-//        using KeySet_T    = Klut_T::KeySet_T;
-//        using LUT_T       = Klut_T::LUT_T;
         using Hash_T      = Tools::Hash<Key_T>;
         using KeySet_T    = SetContainer<Key_T,Hash_T>;
         using Lut_T       = AssociativeContainer<Key_T,Id_T,Hash_T>;
@@ -47,29 +41,32 @@ namespace Knoodle
         
         using NameList_T  = Klut_T::NameList_T;
         
-        // Is there a better alternive, like finite-size char arrays?
-//        using Name_T      = std::string;
-//        using Name_T      = Klut_T::Name_T;
-        
         static constexpr Size_T KeyLength  = Key_T::ByteCount();
         static constexpr Key_T  InvalidKey = Klut_T::InvalidKey;
         static constexpr std::endian external_endian = Klut_T::external_endian;
         
-        // TODO: Maybe this is too big.
-        using Invariant_T = Size_T;
-        
         enum class Flag_T : int
         {
-            NoChange               = 0,
-            Changed                = 1,
-            Identified             = 2,
-            SimplerDiagramDetected = 3,
+            NoChange               =  0,
+            Changed                =  1,
+            Identified             =  2,
+            SimplerDiagramDetected =  3,
             Failure                = -1
         };
         
-#include "Klutter2/Classifier.hpp"
-#include "Klutter2/Subklutter.hpp"
+// We use the classifier for parallelization.
+// Diagrams with the same value under Classifier land in the same Subklutter, and distinct Subklutters can be run in parallel.
         
+        // TODO: Maybe this is too big.
+        using Invariant_T = Size_T;
+        
+#include "Klutter2/KnotDeterminant.hpp"
+#include "Klutter2/DummyClassifier.hpp"
+        
+        using Classifier_T = KnotDeterminant;
+//        using Classifier_T = DummyClassifier;
+        
+#include "Klutter2/Subklutter.hpp"
         
     public:
 
@@ -90,7 +87,7 @@ namespace Knoodle
         
         Path_T working_directory;
         Path_T target_directory;
-        Int crossing_count = 0;
+        Int    crossing_count = 0;
         Size_T thread_count = 1;
         
         Reapr_T::Settings_T reapr_settings {
@@ -108,9 +105,10 @@ namespace Knoodle
         std::vector<Reapr_T> reaprs;
         std::vector<Subklutter> subklutters;
         NameList_T knot_names;
+        
+        // This maps values computed by `Classifier_T` to the the `Subklutter` that is responsible for all diagrams with that value.
         AssociativeContainer<Invariant_T,Size_T> I_S;
         
-        Size_T max_bucket_count = 0;
         Size_T max_name_size    = 0;
         
         bool failedQ = false;
@@ -171,21 +169,6 @@ namespace Knoodle
             return subklutters.size();
         }
         
-        Size_T KeyCount() const
-        {
-            Size_T key_count = 0;
-            
-            for( auto & subklutter : subklutters )
-            {
-                for( auto & [id,bucket] : subklutter.identified_buckets )
-                {
-                    key_count += bucket.size();
-                }
-            }
-            
-            return key_count;
-        }
-        
         Size_T MaxNameSize() const
         {
             return max_name_size;
@@ -201,16 +184,16 @@ namespace Knoodle
             return plantri_loadedQ;
         }
         
-        Tensor2<Size_T,Size_T> InvariantsToSubklutters()
+        Tensor2<Size_T,Size_T> InvariantsToSubklutters() const
         {
             Tensor2<Size_T,Size_T> a( I_S.size(), Size_T(2) );
             
             Size_T i = 0;
             
-            for( auto & x : I_S )
+            for( auto [invariant,subklutter_idx] : I_S )
             {
-                a(i,0) = x.first;
-                a(i,1) = x.second;
+                a(i,0) = invariant;
+                a(i,1) = subklutter_idx;
                 ++i;
             }
             
@@ -218,153 +201,70 @@ namespace Knoodle
         }
         
         
+        
+        Size_T KeyCount() const
+        {
+            Size_T result = 0;
+            
+            for( auto & subklutter : subklutters )
+            {
+//                for( auto & [id,bucket] : subklutter.identified_buckets )
+//                {
+//                    result += bucket.size();
+//                }
+                result += subklutter.IdentifiedKeyCount();
+            }
+            
+            return result;
+        }
+        
         Size_T IdentifiedKeyCount() const
         {
-            Size_T sum = 0;
+            Size_T result = 0;
             
             for( const auto & subklutter : subklutters )
             {
-                sum += subklutter.IdentifiedKeyCount();
+                result += subklutter.IdentifiedKeyCount();
             }
-            return sum;
+            return result;
         }
         
         Size_T UnidentifiedKeyCount() const
         {
-            Size_T sum = 0;
+            Size_T result = 0;
             
             for( const auto & subklutter : subklutters )
             {
-                sum += subklutter.UnidentifiedKeyCount();
+                result += subklutter.UnidentifiedKeyCount();
             }
-            return sum;
+            return result;
         }
         
         
+        Size_T MaxSubklutterKeyCount() const
+        {
+            Size_T result = 0;
+            
+            for( auto & subklutter : subklutters )
+            {
+                result = Max(result, subklutter.IdentifiedKeyCount());
+            }
+            
+            return result;
+        }
         
-        // TODO: Implement this.
+        Tensor1<Size_T,Size_T> SubklutterKeyCounts() const
+        {
+            Tensor1<Size_T,Size_T> result ( subklutters.size() );
+            
+            for( Size_T i = 0; i < subklutters.size(); ++i )
+            {
+                result[i] = subklutters[i].IdentifiedKeyCount();
+            }
+            
+            return result;
+        }
         
-//        template<IntQ ExtInt>
-//        void WriteCodes( mptr<ExtInt> output ) const
-//        {
-//            Size_T i = 0;
-//
-//            for( const auto & x : lut )
-//            {
-//                KeyToMacLeodCode( x.first, &output[crossing_count * i] );
-//                ++i;
-//            }
-//        }
-  
-        // TODO: Implement this.
-        
-//        template<typename ExtInt = Int>
-//        Tensor2<ExtInt,Size_T> Codes() const
-//        {
-//            TOOLS_PTIMER(timer,MethodName("Codes"));
-//
-//            Tensor2<ExtInt,Size_T> output ( KeyCount(), CodeSize() );
-//
-//            WriteCodes(output.data());
-//
-//            return output;
-//        }
-        
-        // TODO: Implement this.
-        
-//        template<IntQ ExtInt>
-//        void WriteIds( mptr<ExtInt> output ) const
-//        {
-//            Size_T i = 0;
-//
-//            for( const auto & x : lut )
-//            {
-//                output[i] = x.second;
-//                ++i;
-//            }
-//        }
-
-        // TODO: Implement this.
-        
-//        template<typename ExtInt = Id_T>
-//        Tensor1<ExtInt,Size_T> Ids() const
-//        {
-//            TOOLS_PTIMER(timer,MethodName("Ids"));
-//
-//            Tensor1<ExtInt,Size_T> output ( KeyCount() );
-//
-//            WriteIds(output.data());
-//
-//            return output;
-//        }
-        
-        // TODO: Implement this.
-        
-//        template<IntQ ExtInt>
-//        void WriteIdentifiedCodes( mptr<ExtInt> output ) const
-//        {
-//            Size_T i = 0;
-//
-//            Size_T code_size = CodeSize();
-//            
-//            for( Id_T id = 0; id < KnotTypeCount(); ++id )
-//            {
-//                for( const Key_T & key : buckets[id] )
-//                {
-//                    KeyToMacLeodCode( key, &output[code_size * i] );
-//                    ++i;
-//                }
-//            }
-//        }
-
-        // TODO: Implement this.
-        
-//        template<typename ExtInt = Int>
-//        Tensor2<ExtInt,Size_T> IdentifiedCodes() const
-//        {
-//            TOOLS_PTIMER(timer,MethodName("IdentifiedCodes"));
-//
-//            Tensor2<ExtInt,Size_T> output ( IdentifiedKeyCount(), CodeSize() );
-//
-//            WriteIdentifiedCodes(output.data());
-//
-//            return output;
-//        }
-        
-    
-        
-        // TODO: Implement this.
-        
-//        template<IntQ ExtInt>
-//        void WriteUnidentifiedCodes( mptr<ExtInt> output ) const
-//        {
-//            Size_T i = 0;
-//            
-//            Size_T code_size = CodeSize();
-//
-//            for( Id_T id = KnotTypeCount(); id < buckets.size(); ++id )
-//            {
-//                for( const Key_T & key : buckets[id] )
-//                {
-//                    KeyToMacLeodCode( key, &output[code_size * i] );
-//                    ++i;
-//                }
-//            }
-//        }
-        
-        // TODO: Implement this.
-
-//        template<typename ExtInt = Int>
-//        Tensor2<ExtInt,Size_T> UnidentifiedCodes() const
-//        {
-//            TOOLS_PTIMER(timer,MethodName("UnidentifiedCodes"));
-//
-//            Tensor2<ExtInt,Size_T> output ( UnidentifiedKeyCount(), CodeSize() );
-//
-//            WriteUnidentifiedCodes(output.data());
-//
-//            return output;
-//        }
 
         bool FailedQ() const
         {
@@ -373,7 +273,7 @@ namespace Knoodle
         
         bool SucceededQ() const
         {
-            return !failedQ && knot_info_loadedQ && plantri_loadedQ && (UnidentifiedKeyCount() == Size_T(0));
+            return !failedQ && knot_info_loadedQ && plantri_loadedQ && (UnidentifiedKeyCount() == Size_T{0});
         }
 
         
@@ -383,6 +283,7 @@ namespace Knoodle
 #include "Klutter2/KnotInfo.hpp"
 #include "Klutter2/Plantri.hpp"
 #include "Klutter2/Export.hpp"
+#include "Klutter2/CreateTables.hpp"
 
         Flag_T GenerateUnidentified(
             const Size_T embedding_trials,
@@ -408,7 +309,6 @@ namespace Knoodle
             ThreadTensor2<double,Size_T> thread_time ( thread_count, 1, 0. );
             ThreadTensor2<Size_T,Size_T> thread_info ( thread_count, 1, Size_T{0} );
             
-//            tic(tag());
             Do<Parallel,Dynamic>(
                 [this,embedding_trials,rotation_trials,&thread_time,&thread_info](Size_T thread, Size_T idx)
                 {
@@ -425,7 +325,6 @@ namespace Knoodle
                 },
                 subklutters.size(), thread_count
             );
-//            toc(tag());
             
             for( Size_T thread = 0; thread < thread_count; ++thread )
             {
@@ -435,193 +334,8 @@ namespace Knoodle
             return flag;
         }
         
-        
-//        bool Compute(
-//            const Size_T max_iter         = 1000,
-//            const Size_T embedding_trials = 20,
-//            const Size_T rotation_trials  = 20
-//        )
-//        {
-//            [[maybe_unused]] auto tag = [](){ return MethodName("Compute"); };
-//
-//            if( !knot_info_loadedQ )
-//            {
-//                wprint(tag() + ": No data from KnotInfo loaded, yet. Call LoadKnotInfo first.");
-//                return false;
-//            }
-//            
-//            if( !plantri_loadedQ )
-//            {
-//                wprint(tag() + ": No pd codes from plantri loaded, yet. Call LoadPlantriPDCodes first.");
-//                return false;
-//            }
-//            
-//            // DEBUGGING
-//            logprint(tag());
-//            
-//            ThreadTensor2<double,Size_T> thread_time ( thread_count, 1, 0. );
-//            ThreadTensor2<Size_T,Size_T> thread_info ( thread_count, 2, Size_T(0) );
-//            
-//            for( Size_T thread = 0; thread < thread_count; ++thread )
-//            {
-//                thread_info(thread,1) = Size_T(true);
-//            }
-//            
-//            tic(tag());
-//            Do<Parallel,Dynamic>(
-//                [this,max_iter,embedding_trials,rotation_trials,&thread_time,&thread_info]( Size_T thread, Size_T idx )
-//                {
-//                    TimeInterval thread_timer;
-//                    thread_timer.Tic();
-//                    
-//                    mref<Reapr_T> reapr = reaprs[thread];
-//                    
-//                    bool succeededQ = subklutters[idx].Compute(
-//                        reapr, max_iter, embedding_trials, rotation_trials
-//                    );
-//                    
-//                    thread_timer.Toc();
-//                    thread_time(thread,Size_T(0)) += thread_timer.Duration();
-//                    thread_info(thread,Size_T(0)) += Size_T(1);
-//                    thread_info(thread,Size_T(1)) &= Size_T(succeededQ);
-//                },
-//                subklutters.size(), thread_count
-//            );
-//            toc(tag());
-//            
-//            bool succeededQ = true;
-//            
-//            for( Size_T thread = 0; thread < thread_count; ++thread )
-//            {
-//                logprint(tag() + ": thread " + ToString(thread) + " time = " + ToString(thread_time(thread,Size_T(0))) + "; job_count = " + ToString(thread_info(thread,Size_T(0))) + "." );
-//                
-//                succeededQ = succeededQ && (thread_info(thread,Size_T(1)) == Size_T(1));
-//            }
-//            
-//            return succeededQ;
-//        }
     
-        
-        static int CreateTables(
-            cref<std::filesystem::path> klutter_path,
-            cref<std::filesystem::path> klut_path,
-            const Size_T c_min,
-            const Size_T c_max,
-            const Size_T thread_count,
-            const Size_T max_iter         = 100,
-            const Size_T embedding_trials =  20,
-            const Size_T rotation_trials  =  20
-        )
-        {
-            print("\n\nRunning ", ClassName(), " for crossing_count from ", c_min, " to ", c_max, ".");
-            logprint("\n\nRunning ", ClassName(), " for crossing_count from ", c_min, " to ", c_max, ".");
-            
-            TOOLS_LOGDUMP(thread_count);
-            TOOLS_LOGDUMP(max_iter);
-            TOOLS_LOGDUMP(embedding_trials);
-            TOOLS_LOGDUMP(rotation_trials);
-            
-            TimeInterval creation_timer;
-            
-            creation_timer.Tic();
-            
-            for( Size_T c = c_min; c <= c_max; ++c )
-            {
-                logprint("\n\nRunning ", ClassName(), " for crossing_count = ", c, ".");
-                valprint("crossing_count", c);
-                
-                Class_T klutter ( klutter_path, klut_path, c, thread_count );
-                
-                klutter.LoadKnotInfo();
-                klutter.LoadPlantriPDCodes();
-                
-                TOOLS_LOGDUMP(klutter.SubklutterCount());
-                TOOLS_LOGDUMP(klutter.InvariantsToSubklutters().Size());
-                TOOLS_LOGDUMP(klutter.KnotTypeCount());
-                TOOLS_LOGDUMP(klutter.IdentifiedKeyCount());
-                
-                Size_T iter = 0;
-                Size_T unidentified_key_count = klutter.UnidentifiedKeyCount();
-                TOOLS_LOGDUMP(unidentified_key_count);
-                
-                while( iter < max_iter )
-                {
-                    if( unidentified_key_count == Size_T{0} )
-                    {
-                        break;
-                    }
-                    
-                    ++iter;
-                    TOOLS_LOGDUMP(iter);
-                    klutter.GenerateUnidentified(embedding_trials,rotation_trials);
-                    unidentified_key_count = klutter.UnidentifiedKeyCount();
-                    TOOLS_LOGDUMP(unidentified_key_count);
-                }
-                
-                if( klutter.SucceededQ() )
-                {
-                    logprint("Klutter succeeded after ", iter, " iterations.");
-                    TOOLS_LOGDUMP(klutter.KeyCount());
-                    
-                    if( klutter.ExportTable() )
-                    {
-                        logprint("Succeeded in exporting table to file \"", klutter.TableFile(), "\".");
-                    }
-                    else
-                    {
-                        logprint("Failed to export table to file \"", klutter.TableFile(), "\".");
-                    }
-                    
-                    if( klutter.ExportValues() )
-                    {
-                        logprint("Succeeded in exporting knot names to file \"", klutter.ValueFile(), "\".");
-                    }
-                    else
-                    {
-                        Msgr::eprint("CreateTables", "Failed to export knot names to file \"", klutter.ValueFile(), "\".");
-                    }
-                    
-                }
-                else
-                {
-                    Msgr::eprint("CreateTables", "Klutter failed after ", iter, " iterations.");
-                }
-                
-            } // for( Size_T c = c_min; c <= c_max; ++c )
-            
-            creation_timer.Toc();
-            
-            print("Done with creating tables. Time elapsed = ", creation_timer.Duration(), ".");
-            logprint("Done with creating tables. Time elapsed = ", creation_timer.Duration(), ".");
-            
-            print("\nAttempting to initialize ", Klut_T::ClassName(), ".");
-            logprint("\nAttempting to initialize ", Klut_T::ClassName(), ".");
-            
-            TimeInterval loading_timer;
-            loading_timer.Tic();
-            
-            Klut_T klut ( klut_path, c_max );
-            
-            for( Size_T c = 3; c <= klut.CrossingCount(); ++c)
-            {
-                TOOLS_LOGDUMP(c);
-                TOOLS_LOGDUMP(klut.TableFile(c));
-                TOOLS_LOGDUMP(klut.ValueFile(c));
-                TOOLS_LOGDUMP(klut[c].FailedQ());
-                TOOLS_LOGDUMP(klut[c].LoadedQ());
-                TOOLS_LOGDUMP(klut[c].CrossingCount());
-                TOOLS_LOGDUMP(klut[c].KeyCount());
-                TOOLS_LOGDUMP(klut[c].AllocatedByteCount());
-            }
-            loading_timer.Toc();
-            
-            print("Done with loading tables. Time elapsed = ", loading_timer.Duration(), ".");
-            logprint("Done with loading tables. Time elapsed = ", loading_timer.Duration(), ".");
-            
-            return 0;
-        }
     }; // class Klutter2
-    
     
 } // namespace Knoodle
 

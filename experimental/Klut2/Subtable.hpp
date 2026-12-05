@@ -156,9 +156,19 @@ public:
         return ToSize_T(lut.KeyCount());
     }
     
-    Size_T KnotCount() const
+    Size_T KnotTypeCount() const
     {
         return ToSize_T(knot_names.StringCount());
+    }
+    
+    Size_T AllocatedByteCount() const
+    {
+        Size_T byte_count = 0;
+        
+        byte_count += lut.AllocatedByteCount();
+        byte_count += knot_names.AllocatedByteCount();
+                
+        return byte_count;
     }
     
     Size_T MaxNameSize() const
@@ -179,7 +189,7 @@ public:
     std::string_view FindName( cref<Key_T> key )
     {
         Lut_T::FindResult_T result = lut.Find(key);
-
+        
         switch( result.err )
         {
             case Flag_T::Success      : return KnotName(result.val);
@@ -190,17 +200,6 @@ public:
             default                   : return "Failed";
         }
     }
-    
-    Size_T AllocatedByteCount() const
-    {
-        Size_T byte_count = 0;
-        
-        byte_count += lut.AllocatedByteCount();
-        byte_count += knot_names.AllocatedByteCount();
-                
-        return byte_count;
-    }
-    
     
     template<IntQ T = Lut_T::Byte_T, IntQ ExtInt = Size_T>
     Tensor2<T,ExtInt> Codes() const

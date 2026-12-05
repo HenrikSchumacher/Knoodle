@@ -130,6 +130,42 @@ namespace Knoodle
         {
             return subtables[i];
         }
+
+        Size_T KeyCount() const
+        {
+            Size_T result = 0;
+            
+            for( const auto & subtable : subtables )
+            {
+                result += subtable.KeyCount();
+            }
+            
+            return result;
+        }
+        
+        Size_T KnotTypeCount() const
+        {
+            Size_T result = 0;
+            
+            for( const auto & subtable : subtables )
+            {
+                result += subtable.KnotTypeCount();
+            }
+            
+            return result;
+        }
+        
+        Size_T AllocatedByteCount() const
+        {
+            Size_T result = 0;
+            
+            for( const auto & subtable : subtables )
+            {
+                result += subtable.AllocatedByteCount();
+            }
+            
+            return result;
+        }
         
     public:
         

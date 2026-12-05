@@ -24,7 +24,7 @@ void LoadKnotInfo()
     subklutters.clear();
     I_S.clear();
     max_name_size = 0;
-    Classifier classifier;
+    Classifier_T classifier;
     
     Path_T name_file = KnotInfoNameFile();
     Msgr::logprint("LoadKnotInfo", "Loading KnotInfo's knot names from file \"", name_file, "\"." );
@@ -55,7 +55,7 @@ void LoadKnotInfo()
         return;
     }
     
-    Tensor2<Int,Int> pd_code ( crossing_count, Int(4) );
+    Tensor2<Int,Int> pd_code ( crossing_count, Int{4} );
     std::string name;
     Id_T   id = 0;
     
@@ -85,6 +85,9 @@ void LoadKnotInfo()
             failedQ = true;
             return;
         }
+        
+        // We use the `Classifier` for parallelization.
+        // Diagrams with the same value under `Classifier` land in the same `Subklutter`, and distinct `Subklutters` can be run in parallel.
         
         const Invariant_T invariant = classifier(pd);
         

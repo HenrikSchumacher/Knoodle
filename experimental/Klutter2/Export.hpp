@@ -57,7 +57,6 @@ bool ExportTable() const
     Klut_T::Lut_T lut;
     int load_info = lut.LoadUnsorted(keys.data(), ids.data(), key_count, block_size);
     TOOLS_LOGDUMP(load_info);
-    
     logprint(lut.AllocatedByteCountString());
     
     if( load_info )

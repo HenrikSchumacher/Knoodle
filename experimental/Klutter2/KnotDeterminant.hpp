@@ -1,4 +1,4 @@
-class Classifier
+class KnotDeterminant
 {
 private:
     
@@ -15,8 +15,8 @@ private:
     
 public:
     
-    Classifier()
-    :   alex( Int(max_crossing_count + Int(1)) ) // Don't use sparse arithmetic
+    KnotDeterminant()
+    :   alex( Int(max_crossing_count + Int{1}) ) // Don't use sparse arithmetic
     {}
     
     Invariant_T operator()( cref<PD_T> pd )
@@ -24,6 +24,6 @@ public:
         mantissa = 0;
         exponent = 0;
         (void)alex.Alexander(pd, T, mantissa, exponent, false);
-        return Round<Size_T>(Abs(mantissa) * Tools::Power(Real(10),exponent));
+        return Round<Size_T>(Abs(mantissa) * Tools::Power(Real{10},exponent));
     }
 };
