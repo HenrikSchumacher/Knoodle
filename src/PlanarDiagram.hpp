@@ -417,7 +417,11 @@ namespace Knoodle
         {
             if( max_crossing_count < new_max_crossing_count )
             {
+                bool unlockedQ = !(this->LockedQ());
+
                 (*this) = CreateEnlarged( (double_sizeQ ? Int(2) * new_max_crossing_count : new_max_crossing_count )  );
+                
+                if( unlockedQ ) { this->Unlock(); }
             }
         }
         
