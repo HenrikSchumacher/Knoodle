@@ -188,9 +188,11 @@ int ReadMacLeodCode(
     + "," + TypeName<ExtInt2>
     + ">";
     
-    if( LockedQ() ) { LockMessage(tag); return 5; }
+    if( LockedQ() ) { LockMessage( std::string(tag) ); return 5; }
 
-    return ReadMacLeodCode_Private(s_mac_leod, crossing_count_, color, proven_minimalQ_);
+    int info = ReadMacLeodCode_Private(s_mac_leod, crossing_count_, color, proven_minimalQ_);
+    
+    return info;
 }
 
 /*!@brief Create a new `PlanarDiagram` from a MacLeod code. */
