@@ -48,6 +48,7 @@ namespace Knoodle
         /*!@brief Alias for `OrthoDraw`.*/
         using OrthoDraw_T           = OrthoDraw<PD_T>;
         using OrthoDrawSettings_T   = OrthoDraw_T::Settings_T;
+        using BendMethod_T          = OrthoDraw_T::BendMethod_T;
         using Compaction_T          = OrthoDraw_T::CompactionMethod_T;
         /*!@brief Alias for `Reapr`.*/
         using Reapr_T               = Reapr<double,Int>;

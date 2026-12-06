@@ -22,6 +22,7 @@ namespace Knoodle
         using PD_T            = PDC_T::PD_T;
         using Reapr_T         = PDC_T::Reapr_T;
         using LinkEmbedding_T = Reapr_T::LinkEmbedding_T;
+        using Energy_T        = Reapr_T::Energy_T;
         using Compaction_T    = PDC_T::OrthoDraw_T::CompactionMethod_T;
         using BendMethod_T    = PDC_T::OrthoDraw_T::BendMethod_T;
 
@@ -100,7 +101,7 @@ namespace Knoodle
         
         Reapr_T::Settings_T reapr_settings {
             .permute_randomQ     = true,
-            .energy              = Reapr_T::Energy_T::TV_MCF_Simplex,
+            .energy              = Energy_T::TV_MCF_Simplex,
             .ortho_draw_settings = {
                 .bend_method              = BendMethod_T::Bends_MCF_Simplex,
                 .randomize_bends          = 2,

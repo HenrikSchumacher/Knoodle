@@ -37,7 +37,7 @@ void LoadPlantriPDCodes(
         Tools::InString s (pd_code_file);
         if( s.EmptyQ() )
         {
-            eprint(tag(), ": File ", file, " is empty. Aborting.");
+            eprint(tag(), ": File ", pd_code_file, " is empty. Aborting.");
             return;
         }
         
@@ -84,7 +84,7 @@ void LoadPlantriPDCodes(
     
     tic("Coarse sieving (parallel)");
     ParallelDo(
-        [&thread_survivors, &perm, &input, input_count, this]( Size_T thread )
+        [&tag,&thread_survivors, &perm, &input, input_count, this]( Size_T thread )
         {
             TimeInterval thread_timer;
             thread_timer.Tic();

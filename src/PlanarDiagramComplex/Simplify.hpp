@@ -24,6 +24,7 @@ struct Simplify_Args_T
     double              scaling                  = 1.;
     Int                 z_grid_size              = 0;
     
+    BendMethod_T        bend_method              = BendMethod_T::Bends_MCF;
     int                 randomize_bends          = 2;
     bool                randomize_virtual_edgesQ = true;
     Compaction_T        compaction_method        = Compaction_T::Length_MCF;
@@ -50,6 +51,7 @@ friend std::string ToString( cref<Simplify_Args_T> args )
         + ", permute_randomQ = " + ToString(args.permute_randomQ)
         + ", energy = " + ToString(args.energy)
 
+        + ", bend_method = " + ToString(args.bend_method)
         + ", randomize_bends = " + ToString(args.randomize_bends)
         + ", randomize_virtual_edgesQ = " + ToString(args.randomize_virtual_edgesQ)
         + ", compaction_method = " + ToString(args.compaction_method)
@@ -66,6 +68,7 @@ Size_T Simplify( cref<Simplify_Args_T> args = Simplify_Args_T() )
         .permute_randomQ     = args.permute_randomQ,
         .energy              = args.energy,
         .ortho_draw_settings = {
+            .bend_method              = args.bend_method,
             .randomize_bends          = args.randomize_bends,
             .randomize_virtual_edgesQ = args.randomize_virtual_edgesQ,
             .compaction_method        = args.compaction_method
@@ -201,7 +204,7 @@ Size_T Simplify_impl( mref<Reapr_T> reapr, cref<Simplify_Args_T> args )
     logvalprint("args",ToString(args));
 #endif
     
-    if constexpr (debugQ) { wprint(tag,": Debug mode active."); }
+    if constexpr (debugQ) { Msgr::wprint(tag, "Debug mode active."); }
     
     // By intializing S here, it will have enough internal memory for all planar diagrams.
     mref<PassSimplifier_T> S = GetPassSimplifier(args.strategy);
@@ -211,6 +214,11 @@ Size_T Simplify_impl( mref<Reapr_T> reapr, cref<Simplify_Args_T> args )
 #ifdef PD_COUNTERS
     S.ResetCounters();
 #endif
+    
+//    // DEBUGGING
+//    TOOLS_DUMP(args.bend_method);
+//    TOOLS_DUMP(args.compaction_method);
+//    TOOLS_DUMP(args.energy);
     
 //    // We have to store this value here, because the result of MaxMaxCrossingCount changes if we change pd_list (which we will do frequently).
 //    const Int pdc_max_crossing_count = MaxMaxCrossingCount();

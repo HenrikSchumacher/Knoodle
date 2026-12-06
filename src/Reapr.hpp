@@ -59,9 +59,9 @@ namespace Knoodle
             , Bending        = 2 /**< Discrete bending energy, i.e., sum of squared second finite differences of heights. */
             , Height         = 3 /**< Total height of diagram. */
             , TV_CLP         = 4 /**< Total variation, i.e., sum of absolute values of jump heights; use CLP for optimization. */
-            , TV_MCF_Simplex = 5  /**< Total variation, i.e., sum of absolute values of jump heights; use MCFSimplex for optimization. */
-            , TV_MCF_RelaxIV = 6  /**< Total variation, i.e., sum of absolute values of jump heights; use RelaxIV for optimization. */
-            , TV_MCF         = 7  /**< Total variation, i.e., sum of absolute values of jump heights; use MCFSimplex for optimization. (Only for backward compatibility.) */
+            , TV_MCF = 5  /**< Total variation, i.e., sum of absolute values of jump heights; use default MCF solver for optimization. */
+            , TV_MCF_Simplex = 6  /**< Total variation, i.e., sum of absolute values of jump heights; use MCFSimplex for optimization. */
+            , TV_MCF_RelaxIV = 7  /**< Total variation, i.e., sum of absolute values of jump heights; use RelaxIV for optimization. */
         };
         
         friend std::string ToString( Energy_T e )

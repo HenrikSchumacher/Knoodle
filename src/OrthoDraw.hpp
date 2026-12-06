@@ -92,6 +92,18 @@ namespace Knoodle
             , Bends_MCF_RelaxIV =  3 /**< Use MCF::RelaxIV for minimizing the number of bends. */
         };
         
+        friend std::string ToString( BendMethod_T b )
+        {
+            switch(b)
+            {
+                case BendMethod_T::Bends_MCF:         return "Bends_MCF";
+                case BendMethod_T::Bends_CLP:         return "Bends_CLP";
+                case BendMethod_T::Bends_MCF_Simplex: return "Bends_MCF_Simplex";
+                case BendMethod_T::Bends_MCF_RelaxIV: return "Bends_MCF_RelaxIV";
+                default:                              return "Unknown";
+            }
+        }
+        
         /*!@brief Enum class for choosing the compaction method in `OrthoDraw`. */
         enum class CompactionMethod_T : Int8
         {
@@ -102,8 +114,23 @@ namespace Knoodle
             , Length_CLP           =  3 /**< Use CLP for minimizing length. */
             , AreaAndLength_CLP    =  4 /**< Use CLP for minimizing area and length. */
             , Length_MCF_Simplex   =  5 /**< Use default min-cost-flow solver for minimizing length. */
-            , Length_MCF_RelaxIV   =  4 /**< Use MCF::RelaxIV for minimizing length. */
+            , Length_MCF_RelaxIV   =  6 /**< Use MCF::RelaxIV for minimizing length. */
         };
+        
+        friend std::string ToString( CompactionMethod_T c )
+        {
+            switch(c)
+            {
+                case CompactionMethod_T::TopologicalNumbering: return "TopologicalNumbering";
+                case CompactionMethod_T::TopologicalOrdering:  return "TopologicalOrdering";
+                case CompactionMethod_T::Length_MCF:           return "Length_MCF";
+                case CompactionMethod_T::Length_CLP:           return "Length_CLP";
+                case CompactionMethod_T::AreaAndLength_CLP:    return "AreaAndLength_CLP";
+                case CompactionMethod_T::Length_MCF_Simplex:   return "Length_MCF_Simplex";
+                case CompactionMethod_T::Length_MCF_RelaxIV:   return "Length_MCF_RelaxIV";
+                default:                                       return "Unknown";
+            }
+        }
         
         /*!@brief Control `struct` for holding settings of `OrthoDraw`. */
         struct Settings_T
@@ -709,7 +736,7 @@ namespace Knoodle
         
         void PrintSettings() const
         {
-            Msgr::logvalprint("Settings()", ToString(settings));
+            logvalprint("Settings()", ToString(settings));
         }
         
     public:

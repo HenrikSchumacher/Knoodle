@@ -59,7 +59,10 @@ Tensor1<Int,Int> Compaction_MCF( cref<DiGraph_T> D, cref<Tensor1<Cost_T,Int>> ed
     // Its dual problem (in the LP sense) is a minimum cost flow problem (MCF).
     // We use MCFSimplex_T to solve this MCF problem; then MCFSimplex_T::MCFGetPi returns the dual solution.
     
-    Tensor1<R,I> capacities(m,Scalar::Infty<R>);
+    
+//    Tensor1<R,I> capacities(m,Scalar::Infty<R>);
+    
+    Tensor1<R,I> capacities(m,static_cast<R>(Scalar::Max<Int>/Int{2}));
     Tensor1<I,I> tails     (m);
     Tensor1<I,I> heads     (m);
     Tensor1<R,I> costs     (m);

@@ -3,7 +3,7 @@ public:
 std::string EdgeString( const Int e ) const
 {
     return "edge " + Tools::ToString(e) + " = "
-        + OutString::FromVector(E_V.data(e), 2 )
+        + std::string(OutString::FromVector(E_V.data(e), 2 ))
         + " (" + (EdgeActiveQ(e) ? "Active" : "Inactive") + ")";
 }
 
