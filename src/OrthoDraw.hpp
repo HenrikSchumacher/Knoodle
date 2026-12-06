@@ -9,7 +9,8 @@
 // For this, the user has to put the following directories onto the search path:
 //      "../submodules/Min-Cost-Flow-Class/OPTUtils/",
 //      "../submodules/Min-Cost-Flow-Class/MCFClass/",
-//      "../submodules/Min-Cost-Flow-Class/MCFSimplex/
+//      "../submodules/Min-Cost-Flow-Class/MCFSimplex/",
+//      "../submodules/Min-Cost-Flow-Class/RelaxIV/"
 
 namespace MCF
 {
@@ -17,6 +18,7 @@ namespace MCF
 #pragma GCC diagnostic ignored "-Wmisleading-indentation"
     
     #include "MCFSimplex.C"
+    #include "RelaxIV.C"
     
 #pragma GCC diagnostic pop
 }
@@ -55,6 +57,8 @@ namespace Knoodle
         /*!@brief Integral type used for all sorts of indices.*/
         using Int        = PD_T::Int;
         
+        using Class_T    = OrthoDraw;
+        
         // TODO: Are signed integers really necessary here?
 //        static_assert(SignedIntQ<Int>,"");
         
@@ -81,9 +85,11 @@ namespace Knoodle
         /*!@brief Enum class for choosing the method for bend optimization in `OrthoDraw`. */
         enum class BendMethod_T : Int8
         {
-            Unknown         = -1
-            , Bends_MCF     =  0 /**< Use MCFClas to minimize the number of bends. */
-            , Bends_CLP     =  1 /**< Use CLP to minimize the number of bends. */
+            Unknown             = -1
+            , Bends_MCF         =  0 /**< Use default min-cost-flow solver for minimizing the number of bends. */
+            , Bends_CLP         =  1 /**< Use CLP for minimizing the number of bends. */
+            , Bends_MCF_Simplex =  2 /**< Use MCF::MCFSimplex for minimizing the number of bends.*/
+            , Bends_MCF_RelaxIV =  3 /**< Use MCF::RelaxIV for minimizing the number of bends. */
         };
         
         /*!@brief Enum class for choosing the compaction method in `OrthoDraw`. */
@@ -92,9 +98,11 @@ namespace Knoodle
             Unknown                = -1
             , TopologicalNumbering =  0 /**< Use a topological numbering (Kahn's algorithm). */
             , TopologicalOrdering  =  1 /**< Use a topological ordering (Kahn's algorithm). */
-            , Length_MCF           =  2 /**< Use MCFClass to minimize length. */
-            , Length_CLP           =  3 /**< Use CLP to minimize length. */
-            , AreaAndLength_CLP    =  4 /**< Use CLP to minimize area and length. */
+            , Length_MCF           =  2 /**< Use default min-cost-flow solver for minimizing length. */
+            , Length_CLP           =  3 /**< Use CLP for minimizing length. */
+            , AreaAndLength_CLP    =  4 /**< Use CLP for minimizing area and length. */
+            , Length_MCF_Simplex   =  5 /**< Use default min-cost-flow solver for minimizing length. */
+            , Length_MCF_RelaxIV   =  4 /**< Use MCF::RelaxIV for minimizing length. */
         };
         
         /*!@brief Control `struct` for holding settings of `OrthoDraw`. */
@@ -265,7 +273,17 @@ namespace Knoodle
                 }
                 case CompactionMethod_T::Length_MCF:
                 {
-                    ComputeVertexCoordinates_Compaction_MCF();
+                    ComputeVertexCoordinates_Compaction_MCF_Default();
+                    break;
+                }
+                case CompactionMethod_T::Length_MCF_Simplex:
+                {
+                    this->ComputeVertexCoordinates_Compaction_MCF<MCF::MCFSimplex>();
+                    break;
+                }
+                case CompactionMethod_T::Length_MCF_RelaxIV:
+                {
+                    this->ComputeVertexCoordinates_Compaction_MCF<MCF::RelaxIV>();
                     break;
                 }
 #ifdef KNOODLE_USE_CLP
@@ -282,8 +300,8 @@ namespace Knoodle
 #endif
                 default:
                 {
-                    wprint(ClassName() + "(): Unknown compaction method " + ToString(settings.compaction_method) + ". Using default (CompactionMethod_T::Length_MCF).");
-                    ComputeVertexCoordinates_Compaction_MCF();
+                    Msgr::wprint(ClassName(), "Unknown compaction method ", ToString(settings.compaction_method), ". Using default (CompactionMethod_T::Length_MCF).");
+                    ComputeVertexCoordinates_Compaction_MCF_Default();
                     break;
                 }
             }
@@ -689,22 +707,24 @@ namespace Knoodle
         
         void PrintSettings() const
         {
-            logvalprint(MethodName("Settings()"), ToString(settings));
+            Msgr::logvalprint("Settings()", ToString(settings));
         }
         
-        static constexpr std::string MethodName( const std::string & tag )
+    public:
+        
+        using Msgr = Tools::Messenger<Class_T>;
+
+        template<typename A>
+        static consteval auto MethodName( const A & tag )
         {
-            return ClassName() + "::" + tag;
+            return Msgr::MethodName(tag);
         }
         
-        static constexpr std::string ClassName()
+        static consteval auto ClassName()
         {
-            return std::string("OrthoDraw<") + PD_T::ClassName() + ">";
+            return ct_string("OrthoDraw<") + PD_T::ClassName() + ">";
         }
         
     }; // class OrthoDraw
     
 } // namespace Knoodle
-
-
-

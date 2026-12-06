@@ -1,14 +1,23 @@
 public:
 
+Tensor1<Real,Int> Levels_MCF_Default( cref<PD_T> pd )
+{
+    return this->template LevelsLP_MCF<MCF::MCFSimplex,Real>(pd);
+}
 
-template<typename T = Real>
+
+// Solver_T can be MCF::MCFSimplex or MCF::RelaxIV.
+template<typename Solver_T,typename T = Real>
 Tensor1<T,Int> LevelsLP_MCF( cref<PD_T> pd )
 {
-    using MCFSimplex_T = MCF::MCFSimplex;
-    using R = MCFSimplex_T::FNumber;
-    using I = MCFSimplex_T::Index;
+    constexpr bool simplexQ = SameQ<Solver_T,MCF::MCFSimplex>;
+    constexpr bool relaxivQ = SameQ<Solver_T,MCF::RelaxIV>;
+    static_assert(simplexQ || relaxivQ, "");
     
-    constexpr auto tag = ct_string("LevelsLP_MCF");
+    using R = Solver_T::FNumber;
+    using I = Solver_T::Index;
+    
+    constexpr auto tag = ct_string("LevelsLP_MCF<") + COND(simplexQ,ct_string("Simplex"),ct_string("RelaxIV")) + ">";
     
     TOOLS_PTIMER(timer,MethodName(tag));
     
@@ -17,7 +26,7 @@ Tensor1<T,Int> LevelsLP_MCF( cref<PD_T> pd )
         
         if( std::cmp_greater( max_idx, std::numeric_limits<I>::max() ) )
         {
-            Msgr::eprint(tag, ": Too many arcs to fit into type ", TypeName<I>, ".");
+            Msgr::eprint(tag, "Too many arcs to fit into type ", TypeName<I>, ".");
             
             return Tensor1<T,Int>();
         }
@@ -48,7 +57,9 @@ Tensor1<T,Int> LevelsLP_MCF( cref<PD_T> pd )
     const I n = I(4) * static_cast<I>(pd.CrossingCount());
     const I m = I(5) * static_cast<I>(pd.CrossingCount());
     
-    Tensor1<R,I> upper   (m,Scalar::Infty<R>);
+//    Tensor1<R,I> upper   (m,Scalar::Infty<R>);
+// But Jason says that we know that the optimal solution here has always flow <=2, so setting capacity to 3 will make it work.
+    Tensor1<R,I> upper   (m,R{3});
     Tensor1<I,I> tails   (m);
     Tensor1<I,I> heads   (m);
     Tensor1<R,I> costs   (m);
@@ -112,7 +123,7 @@ Tensor1<T,Int> LevelsLP_MCF( cref<PD_T> pd )
         ++c_pos;
     }
     
-    MCFSimplex_T mcf (n,m);
+    Solver_T mcf (n,m);
 
     {
         TOOLS_MAKE_FP_STRICT()

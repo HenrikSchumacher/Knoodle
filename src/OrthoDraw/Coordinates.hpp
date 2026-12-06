@@ -79,7 +79,7 @@ void ComputeVertexCoordinates(
     
     if( x.Size() <= Int(0) )
     {
-        wprint(ClassName()+"::ComputeVertexCoordinates: Container x is empty. Aborting.");
+        Msgr::wprint("ComputeVertexCoordinates", "Container x is empty. Aborting.");
         
         this->ClearCache("VertexCoordinates");
         return;
@@ -87,7 +87,7 @@ void ComputeVertexCoordinates(
     
     if( y.Size() <= Int(0) )
     {
-        wprint(ClassName()+"::ComputeVertexCoordinates: Container x is empty. Aborting.");
+        Msgr::wprint("ComputeVertexCoordinates", "Container x is empty. Aborting.");
         
         this->ClearCache("VertexCoordinates");
         return;
@@ -334,11 +334,11 @@ cref<ArcSplineContainer_T> ArcLines()
                                 
                 if( !InIntervalQ(v_0,Int(0),v_count) )
                 {
-                    eprint("v_0 = " + ToString(v_0) + " out of bounds.");
+                    Msgr::eprint("ArcLines", "v_0 = ",v_0, " out of bounds.");
                 }
                 if( !InIntervalQ(v_1,Int(0),v_count) )
                 {
-                    eprint("v_1 = " + ToString(v_1) + " out of bounds.");
+                    Msgr::eprint("ArcLines", "v_1 = ", v_1, " out of bounds.");
                 }
                 
                 Tiny::Vector<2,Int,Int> p_0 ( V_coords.data(v_0) );
@@ -367,11 +367,11 @@ cref<ArcSplineContainer_T> ArcLines()
                 
                 if( !InIntervalQ(v_0,Int(0),v_count) )
                 {
-                    eprint("v_0 = " + ToString(v_0) + " out of bounds.");
+                    Msgr::eprint("ArcLines", "v_0 = ", v_0, " out of bounds.");
                 }
                 if( !InIntervalQ(v_1,Int(0),v_count) )
                 {
-                    eprint("v_1 = " + ToString(v_1) + " out of bounds.");
+                    Msgr::eprint("ArcLines", "v_1 = ", v_1, " out of bounds.");
                 }
                 
                 Tiny::Vector<2,Int,Int> p_0 ( V_coords.data(v_0) );
@@ -391,7 +391,7 @@ cref<ArcSplineContainer_T> ArcLines()
         
         if( A_lines.SublistCount() != a_count )
         {
-            eprint(MethodName("ArcLines")+": A_lines.SublistCount() != a_count.");
+            Msgr::eprint("ArcLines", "A_lines.SublistCount() != a_count.");
             TOOLS_DDUMP(A_lines.SublistCount());
             TOOLS_DDUMP(a_count);
         }
@@ -419,9 +419,6 @@ cref<ArcSplineContainer_T> ArcSplines()
 
         const Int x_gap = Min(settings.x_gap_size,settings.x_grid_size/2);
         const Int y_gap = Min(settings.y_gap_size,settings.y_grid_size/2);
-        
-//        Int x_round = Min(settings.x_rounding_radius,settings.x_grid_size/2);
-//        Int y_round = Min(settings.y_rounding_radius,settings.y_grid_size/2);
 
         const Int x_round = settings.x_rounding_radius;
         const Int y_round = settings.y_rounding_radius;
@@ -495,17 +492,12 @@ cref<ArcSplineContainer_T> ArcSplines()
                 Tiny::Vector<2,Int,Int> p_0 ( V_coords.data(v_0) );
                 Tiny::Vector<2,Int,Int> p_1 ( V_coords.data(v_1) );
                 
-//                Tiny::Vector<2,Int,Int> u {
-//                    settings.x_gap_size * Sign<Int>(p_1[0] - p_0[0]),
-//                    settings.y_gap_size * Sign<Int>(p_1[1] - p_0[1])
-//                };
-                
                 Tiny::Vector<2,Int,Int> w {
                     x_round * Sign<Int>(p_1[0] - p_0[0]),
                     y_round * Sign<Int>(p_1[1] - p_0[1])
                 };
                 
-                // A bit weird, but the splines look better if we duplicate this.
+                // A bit weird, but the splines looks better if we duplicate this.
                 A_splines.Push( A_T{p_0[0] + w[0], p_0[1] + w[1]} );
                 A_splines.Push( A_T{p_0[0] + w[0], p_0[1] + w[1]} );
                 

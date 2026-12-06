@@ -1,20 +1,29 @@
-template<IntQ ExtInt2>
+public:
+
+auto Bends_MCF_Default( cref<PD_T> pd, const IntQ auto ext_region)
+{
+    return this->Bends_MCF<MCF::MCFSimplex>(pd,ext_region);
+}
+
+template<typename Solver_T>
 Tensor1<Turn_T,Int> Bends_MCF(
-    cref<PD_T> pd,
-    const ExtInt2 ext_region = -1
+    cref<PD_T> pd, const IntQ auto ext_region = -1
 )
 {
     TOOLS_MAKE_FP_STRICT();
-
-    std::string tag = MethodName("Bends_MCF");
     
-    TOOLS_PTIMER(timer,tag);
+    constexpr bool simplexQ = SameQ<Solver_T,MCF::MCFSimplex>;
+    constexpr bool relaxivQ = SameQ<Solver_T,MCF::RelaxIV>;
+    static_assert(simplexQ || relaxivQ, "");
+
+    constexpr auto tag = ct_string("ComputeVertexCoordinates_Compaction_MCF<") + COND(simplexQ,ct_string("Simplex"),ct_string("RelaxIV")) + ">";
+    
+    TOOLS_PTIMER(timer,MethodName(tag));
     
     Int ext_region_ = int_cast<Int>(ext_region);
     
-    using MCFSimplex_T = MCF::MCFSimplex;
-    using R = MCFSimplex_T::FNumber;
-    using I = MCFSimplex_T::Index;
+    using R = Solver_T::FNumber;
+    using I = Solver_T::Index;
             
     {
         // TODO: Replace pd.Arcs().Dim(0) by pd.ArcCount().
@@ -22,7 +31,7 @@ Tensor1<Turn_T,Int> Bends_MCF(
         
         if( std::cmp_greater( max_idx, std::numeric_limits<I>::max() ) )
         {
-            eprint(tag+": Too many arcs to fit into type " + TypeName<I> + ".");
+            Msgr::eprint(tag, "Too many arcs to fit into type ", TypeName<I>, ".");
             
             return Tensor1<Turn_T,Int>();
         }
@@ -85,7 +94,7 @@ Tensor1<Turn_T,Int> Bends_MCF(
 //    TOOLS_LOGDUMP(capacities);
 //    TOOLS_LOGDUMP(demands);
     
-    MCFSimplex_T mcf (n,m);
+    Solver_T mcf (n,m);
 
     {
         TOOLS_MAKE_FP_STRICT()
@@ -109,9 +118,6 @@ Tensor1<Turn_T,Int> Bends_MCF(
     mcf.MCFGetX(s.data());
 
     Tensor1<Turn_T,Int> bends ( pd.Arcs().Dim(0) );
-    
-//    Turn_T min_bend = Scalar::Max<Turn_T>;
-//    Turn_T max_bend = Scalar::Min<Turn_T>;
 
     a_counter = 0;
     
@@ -119,16 +125,11 @@ Tensor1<Turn_T,Int> Bends_MCF(
     {
         if( pd.ArcActiveQ(a) )
         {
-//            const Int tail = A_idx(a,0);
-//            const Int head = A_idx(a,1);
             const Int tail = PD_T::ToDarc(a_counter,Tail);
             const Int head = PD_T::ToDarc(a_counter,Head);
             ++a_counter;
             
             const Turn_T bend = static_cast<Turn_T>(std::round(s[head] - s[tail]));
-            
-//            min_bend = Min(min_bend,bend);
-//            max_bend = Max(max_bend,bend);
                 
             bends[a] = bend;
         }

@@ -192,7 +192,7 @@ void ComputeConstraintGraphs() const
             }
             default:
             {
-                eprint( MethodName("ComputeConstraintGraphs") + ": Invalid entry of edge direction array E_dir detected.");
+                Msgr::eprint("ComputeConstraintGraphs", "Invalid entry of edge direction array E_dir detected.");
                 break;
             }
         }

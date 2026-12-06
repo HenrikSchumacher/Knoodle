@@ -176,18 +176,16 @@ public:
 template<bool verboseQ = true>
 bool CheckEdgeDirection( Int e )
 {
-    std::string tag = MethodName("CheckEdgeDirection")+"(" + ToString(e) + ")";
-    
     if constexpr ( verboseQ )
     {
-        logprint(tag);
+        Msgr::logprint("CheckEdgeDirection");
     }
     
     if ( !InIntervalQ(e,Int(0),E_V.Dim(0)) )
     {
         if constexpr ( verboseQ )
         {
-            eprint(tag + ": Edge index " + ToString(e) + " is out of bounds.");
+            Msgr::eprint("CheckEdgeDirection", "Edge index ", e, " is out of bounds.");
         }
         return false;
     }
@@ -199,7 +197,7 @@ bool CheckEdgeDirection( Int e )
     {
         if constexpr ( verboseQ )
         {
-            eprint(tag + ": The two dedges of " + EdgeString(e) + " have different activicty status.");
+            Msgr::eprint("CheckEdgeDirection", "The two dedges of ", EdgeString(e), " have different activicty status.");
             
             TOOLS_DDUMP(DedgeActiveQ(ToDedge<Tail>(e)));
             TOOLS_DDUMP(DedgeActiveQ(ToDedge<Head>(e)));
@@ -211,12 +209,12 @@ bool CheckEdgeDirection( Int e )
     
     if ( !this->CheckDedge<1,verboseQ>(de_0) )
     {
-        eprint(tag + ": Backward " + DedgeString(de_0) + " is not okay.");
+        Msgr::eprint("CheckEdgeDirection", "Backward ", DedgeString(de_0), " of ", EdgeString(e), " is not okay.");
         return false;
     }
     if ( !this->CheckDedge<1,verboseQ>(de_1) )
     {
-        eprint(tag + ": Forward " + DedgeString(de_1) + " is not okay.");
+        Msgr::eprint("CheckEdgeDirection", "Forward ", DedgeString(de_1), " of ", EdgeString(e), " is not okay.");
         return false;
     }
        
@@ -225,12 +223,12 @@ bool CheckEdgeDirection( Int e )
     
     if ( !this->CheckVertex<1,verboseQ>(tail) )
     {
-        eprint(tag + ": Tail " + VertexString(tail) + " is not okay.");
+        Msgr::eprint("CheckEdgeDirection", "Tail ", VertexString(tail), " of ", EdgeString(e), " is not okay.");
         return false;
     }
     if ( !this->CheckVertex<1,verboseQ>(head) )
     {
-        eprint(tag + ": Head " + VertexString(head) + " is not okay.");
+        Msgr::eprint("CheckEdgeDirection", "head ", VertexString(head), " of ", EdgeString(e), " is not okay.");
         return false;
     }
     
@@ -248,14 +246,14 @@ bool CheckEdgeDirection( Int e )
         {
             if constexpr ( verboseQ )
             {
-                eprint(tag + ": " + EdgeString(e) + " points " + DirectionString(dir) + ", but it is not docked to the " + DirectionString(tail_port) + "ern port of its tail " + VertexString(tail) + ".");
+                Msgr::eprint("CheckEdgeDirection", EdgeString(e), " points ", DirectionString(dir), ", but it is not docked to the ", DirectionString(tail_port), "ern port of its tail ", VertexString(tail), ".");
             }
         }
         if ( !head_okayQ )
         {
             if constexpr ( verboseQ )
             {
-                eprint(tag + ": " + EdgeString(e) + " points " + DirectionString(dir) + ", but it is not docked to the " + DirectionString(head_port) + "ern port of its head " + VertexString(head) + ".");
+                Msgr::eprint("CheckEdgeDirection", EdgeString(e), " points ", DirectionString(dir), ", but it is not docked to the ", DirectionString(head_port), "ern port of its head ", VertexString(head), ".");
             }
         }
     }
@@ -290,11 +288,13 @@ bool CheckDedge( const Int de ) const
 {
 //        logprint(MethodName("AssertDedge<"+ToString(required_activity)+">(" + DedgeString(de) + ")"));
     
+    [[maybe_unused]] constexpr auto tag = ct_string("CheckDedge<") + to_ct_string(required_activity) + ">";
+    
     if ( !InIntervalQ(de,Int(0),Int(2) * E_V.Dim(0)) )
     {
         if constexpr ( verboseQ )
         {
-            eprint(MethodName("CheckDedge<1>") + ": Dedge index " + ToString(de) + " is out of bounds.");
+            Msgr::eprint(tag, "Dedge index ", de, " is out of bounds.");
         }
         return false;
     }
@@ -303,7 +303,7 @@ bool CheckDedge( const Int de ) const
     {
         if constexpr ( verboseQ )
         {
-            eprint(MethodName("CheckDedge<"+ToString(required_activity)+">") + ": " + DedgeString(de) + " is not " + ( required_activity ? "active" : "inactive") + ".");
+            Msgr::eprint(tag, DedgeString(de), " is not ", std::string( required_activity ? "active" : "inactive"), ".");
         }
         return false;
     }
@@ -319,7 +319,7 @@ bool CheckDedge( const Int de ) const
         {
             if constexpr ( verboseQ )
             {
-                eprint(MethodName("CheckDedge<1>") +": Tail " + VertexString(c_0) + " of " + DedgeString(de) + " is out of bounds.");
+                Msgr::eprint(tag,"Tail ", VertexString(c_0), " of ", DedgeString(de), " is out of bounds.");
             }
             return false;
         }
@@ -328,7 +328,7 @@ bool CheckDedge( const Int de ) const
         {
             if constexpr ( verboseQ )
             {
-                eprint(MethodName("CheckDedge<1>") +": Tail " + VertexString(c_0) + " of " + DedgeString(de) + " is not active.");
+                Msgr::eprint(tag, "Tail ", VertexString(c_0), " of ", DedgeString(de), " is not active.");
             }
             return false;
         }
@@ -337,7 +337,7 @@ bool CheckDedge( const Int de ) const
         {
             if constexpr ( verboseQ )
             {
-                eprint(MethodName("CheckDedge<1>") +": Head " + VertexString(c_1) + " of " + DedgeString(de) + " is out of bounds.");
+                Msgr::eprint(tag, "Head ", VertexString(c_1), " of ", DedgeString(de), " is out of bounds.");
             }
             return false;
         }
@@ -346,7 +346,7 @@ bool CheckDedge( const Int de ) const
         {
             if constexpr ( verboseQ )
             {
-                eprint(MethodName("AssertDedge<1>") +": Head " + VertexString(c_1) + " of " + DedgeString(de) + " is not active.");
+                Msgr::eprint(tag, "Head ", VertexString(c_1), " of ", DedgeString(de), " is not active.");
             }
             return false;
         }
@@ -358,7 +358,7 @@ bool CheckDedge( const Int de ) const
 template<bool required_activity, bool verboseQ = true>
 bool CheckEdge( const Int e ) const
 {
-//        logprint(MethodName("AssertEdge<"+ToString(required_activity)+">(" + EdgeString(e) + ")"));
+    [[maybe_unused]] constexpr auto tag = ct_string("CheckEdge<") + to_ct_string(required_activity) + ">";
     
     if ( e == Uninitialized )
     {
@@ -366,7 +366,7 @@ bool CheckEdge( const Int e ) const
         {
             if constexpr ( verboseQ )
             {
-                eprint(MethodName("CheckEdge<1>") +" " + EdgeString(e) + " is not active.");
+                Msgr::eprint(tag, EdgeString(e), " is not active.");
             }
             return false;
         }
@@ -381,7 +381,7 @@ bool CheckEdge( const Int e ) const
     {
         if constexpr ( verboseQ )
         {
-            eprint(MethodName("CheckEdge<1>") + ": Edge index " + ToString(e) + " is out of bounds.");
+            Msgr::eprint(tag, "Edge index ", e, " is out of bounds.");
         }
         return false;
     }
@@ -392,7 +392,7 @@ bool CheckEdge( const Int e ) const
 template<bool verboseQ = true>
 bool CheckDedgeConnectivity( const Int de_1 ) const
 {
-    std::string tag = MethodName("CheckDedgeConnectivity");
+    [[maybe_unused]] constexpr auto tag = ct_string("CheckDedgeConnectivity<");
     
     if constexpr ( verboseQ )
     {
@@ -403,7 +403,7 @@ bool CheckDedgeConnectivity( const Int de_1 ) const
     {
         if constexpr ( verboseQ )
         {
-            eprint(tag + ": dedge " + ToString(de_1) +  " is not okay.");
+            Msgr::eprint(tag, "Dedge ", de_1, " is not okay.");
         }
         return false;
     }
@@ -417,7 +417,7 @@ bool CheckDedgeConnectivity( const Int de_1 ) const
     {
         if constexpr ( verboseQ )
         {
-            eprint(tag + ": Tail " + VertexString(v_0) +  " of " + DedgeString(de_1) + "): is not properly attached.");
+            Msgr::eprint(tag, "Tail ", VertexString(v_0), " of ", DedgeString(de_1), " is not properly attached.");
         }
         return false;
     }
@@ -426,7 +426,7 @@ bool CheckDedgeConnectivity( const Int de_1 ) const
     {
         if constexpr ( verboseQ )
         {
-            eprint(tag + ": tail " + VertexString(v_1) + " of " + DedgeString(de_0) + "): is not properly attached.");
+            Msgr::eprint(tag, "Tail ", VertexString(v_1), " of ", DedgeString(de_0), "): is not properly attached.");
         }
         return false;
     }

@@ -1,11 +1,23 @@
 public:
 
+void ComputeVertexCoordinates_Compaction_MCF_Default()
+{
+    this->template ComputeVertexCoordinates_Compaction_MCF<MCF::MCFSimplex>();
+}
+
+template<typename Solver_T>
 void ComputeVertexCoordinates_Compaction_MCF()
 {
-    TOOLS_PTIMER(timer,MethodName("ComputeVertexCoordinates_Compaction_MCF"));
+    constexpr bool simplexQ = SameQ<Solver_T,MCF::MCFSimplex>;
+    constexpr bool relaxivQ = SameQ<Solver_T,MCF::RelaxIV>;
+    static_assert(simplexQ || relaxivQ, "");
     
-    Tensor1<Int,Int> x = Compaction_MCF( Dv(), DvEdgeCosts() );
-    Tensor1<Int,Int> y = Compaction_MCF( Dh(), DhEdgeCosts() );
+    [[maybe_unused]] constexpr auto tag = ct_string("ComputeVertexCoordinates_Compaction_MCF<") + COND(simplexQ,ct_string("Simplex"),ct_string("RelaxIV")) + ">";
+    
+    TOOLS_PTIMER(timer,MethodName(tag));
+    
+    Tensor1<Int,Int> x = this->template Compaction_MCF<Solver_T>( Dv(), DvEdgeCosts() );
+    Tensor1<Int,Int> y = this->template Compaction_MCF<Solver_T>( Dh(), DhEdgeCosts() );
     
     ComputeVertexCoordinates(x,y);
 }
@@ -13,22 +25,28 @@ void ComputeVertexCoordinates_Compaction_MCF()
 
 private:
 
+template<typename Solver_T>
 Tensor1<Int,Int> Compaction_MCF( cref<DiGraph_T> D, cref<Tensor1<Cost_T,Int>> edge_costs )
 {
     TOOLS_MAKE_FP_STRICT();
     
-    using MCFSimplex_T = MCF::MCFSimplex;
-    using R = MCFSimplex_T::FNumber;
-    using I = MCFSimplex_T::Index;
+    constexpr bool simplexQ = SameQ<Solver_T,MCF::MCFSimplex>;
+    constexpr bool relaxivQ = SameQ<Solver_T,MCF::RelaxIV>;
+    static_assert(simplexQ || relaxivQ, "");
     
-    TOOLS_PTIMER(timer,MethodName("Compaction_MCF"));
+    using R = Solver_T::FNumber;
+    using I = Solver_T::Index;
+    
+    constexpr auto tag = ct_string("ComputeVertexCoordinates_Compaction_MCF<") + COND(simplexQ,ct_string("Simplex"),ct_string("RelaxIV")) + ">";
+    
+    TOOLS_PTIMER(timer,MethodName(tag));
 
     {
         Size_T max_idx = Max(static_cast<Size_T>(D.VertexCount()),static_cast<Size_T>(D.EdgeCount()));
         
         if( std::cmp_greater( max_idx, std::numeric_limits<I>::max() ) )
         {
-            eprint(MethodName("Compaction_MCF") + ": Too many arcs to fit into type " + TypeName<I> + ".");
+            Msgr::eprint(tag, "Too many arcs to fit into type ", TypeName<I>, ".");
             
             return Tensor1<Int,Int>();
         }
@@ -80,7 +98,7 @@ Tensor1<Int,Int> Compaction_MCF( cref<DiGraph_T> D, cref<Tensor1<Cost_T,Int>> ed
 //    TOOLS_LOGDUMP(capacities);
 //    TOOLS_LOGDUMP(demands);
     
-    MCFSimplex_T mcf (n,m);
+    Solver_T mcf (n,m);
     
     {
         TOOLS_MAKE_FP_STRICT()

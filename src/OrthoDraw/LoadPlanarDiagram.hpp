@@ -1,18 +1,19 @@
 private:
 
+
 template<bool debugQ = false, bool verboseQ = false>
 void LoadPlanarDiagram(
     cref<PD_T> pd,
     const Int exterior_face_
 )
 {
-    [[maybe_unused]] auto tag = [](){ return MethodName("LoadPlanarDiagram") + "<" + ToString(debugQ) + ","+ToString(verboseQ)+ "," + TypeName<Int> + ">"; };
+    constexpr auto tag = ct_string("LoadPlanarDiagram") + "<" + to_ct_string(debugQ) + "," + to_ct_string(verboseQ) + ">";
     
-    TOOLS_PTIMER(timer,tag());
+    TOOLS_PTIMER(timer,MessageName(tag));
     
     if( pd.DiagramComponentCount() > Int(1) )
     {
-        eprint(tag() + ": Input planar diagram has more than one diagram components. Aborting.");
+        Msgr::eprint(tag, "Input planar diagram has more than one diagram components. Aborting.");
         return;
     }
     
@@ -54,7 +55,17 @@ void LoadPlanarDiagram(
     {
         case BendMethod_T::Bends_MCF:
         {
-            A_bends = Bends_MCF(pd,exterior_face);
+            A_bends = this->Bends_MCF_Default(pd,exterior_face);
+            break;
+        }
+        case BendMethod_T::Bends_MCF_Simplex:
+        {
+            A_bends = this->Bends_MCF<MCF::MCFSimplex>(pd,exterior_face);
+            break;
+        }
+        case BendMethod_T::Bends_MCF_RelaxIV:
+        {
+            A_bends = this->Bends_MCF<MCF::RelaxIV>(pd,exterior_face);
             break;
         }
 #ifdef KNOODLE_USE_CLP
@@ -63,25 +74,19 @@ void LoadPlanarDiagram(
             A_bends = Bends_CLP(pd,exterior_face);
             break;
         }
-#endif
-#ifdef KNOODLE_USE_OR
-        case BendMethod_T::Bends_OR:
-        {
-            A_bends = Bends_OR(pd,exterior_face);
-            break;
-        }
-#endif
+#endif // KNOODLE_USE_CLP
         default:
         {
-            wprint(tag() + "(): Unknown bend minimization method " + ToString(settings.bend_method) + ". Using default (BendMethod_T::Bends_MCF).");
-            A_bends = Bends_MCF(pd,exterior_face);
+            Msgr::wprint(tag, "Unknown bend minimization method ", ToString(settings.bend_method), ". Using default (BendMethod_T::Bends_MCF_Simplex).");
+            
+            A_bends = Bends_MCF_Default(pd,exterior_face);
             break;
         }
     }
     
     if( A_bends.Size() <= Int(0) )
     {
-        eprint(tag() + ": Bend optimization failed. Aborting.");
+        Msgr::eprint(tag, "Bend optimization failed. Aborting.");
         return;
     }
     
@@ -241,7 +246,7 @@ void LoadPlanarDiagram(
             }
             default:
             {
-                eprint(tag() + ": Invalid crossing state " + ToString(C_state[c]) +".");
+                Msgr::eprint(tag, "Invalid crossing state " + ToString(C_state[c]) +".");
                 break;
             }
         }
@@ -388,28 +393,28 @@ void LoadPlanarDiagram(
     
     if( V_end != V_count )
     {
-        eprint(tag() + ": V_end != V_count.");
+        Msgr::eprint(tag, "V_end != V_count.");
         TOOLS_LOGDUMP(V_count);
         TOOLS_LOGDUMP(V_end);
     }
     
     if( E_end > E_count )
     {
-        eprint(tag() + ": E_end > E_count.");
+        Msgr::eprint(tag, "E_end > E_count.");
         TOOLS_LOGDUMP(E_count);
         TOOLS_LOGDUMP(E_end);
     }
     
     if( A_V.SublistCount() != A_count )
     {
-        eprint(tag() + ": A_V.SublistCount() != A_count.");
+        Msgr::eprint(tag, "A_V.SublistCount() != A_count.");
         TOOLS_LOGDUMP(E_count);
         TOOLS_LOGDUMP(A_V.SublistCount());
     }
     
     if( A_E.SublistCount() != A_count )
     {
-        eprint(tag() + ": A_E.SublistCount() != A_count.");
+        Msgr::eprint(tag, "A_E.SublistCount() != A_count.");
         TOOLS_LOGDUMP(E_count);
         TOOLS_LOGDUMP(A_E.SublistCount());
     }
@@ -446,7 +451,7 @@ void LoadPlanarDiagram(
 
         if( !this->template CheckEdgeDirections<verboseQ>() )
         {
-            eprint(tag() + ": CheckEdgeDirections() failed.");
+            Msgr::eprint(tag, "CheckEdgeDirections() failed.");
         }
     }
     

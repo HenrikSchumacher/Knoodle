@@ -219,7 +219,7 @@ Switch_T GlSwitchType( Int da ) const
     }
     else if( dE_turn[da] == Turn_T(2) )
     {
-        eprint(ClassName()+"::GlSwitchType: turn = 2; case not handled at the moment.");
+        Msgr::eprint("GlSwitchType", "turn = 2; case not handled at the moment.");
         return Switch_T::None;
     }
     else

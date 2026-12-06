@@ -4,14 +4,12 @@ void RedistributeBends(
     Int iter = Int(0)
 )
 {
-    TOOLS_PTIMER(timer,ClassName()+"::RedistributeBends");
+    TOOLS_PTIMER(timer,MethodName("RedistributeBends"));
     
     constexpr Turn_T one = Turn_T(1);
     
     using CrossingMatrix_T = PD_T::C_Arcs_T;
     using TurnMatrix_T     = Tiny::Matrix<2,2,Turn_T,Int>;
-    
-//    print("RedistributeBends");
     
     Int counter = 0;
     
@@ -131,13 +129,6 @@ void RedistributeBends(
     {
         RedistributeBends(pd,bends,iter+Int(1));
     }
-//    else
-//    {
-//        if( counter > Int(0) )
-//        {
-//            print("!!! ABORTED !!!");
-//        }
-//    }
 }
 
 void RandomizeBends(
@@ -146,7 +137,7 @@ void RandomizeBends(
     int iter_count
 )
 {
-    TOOLS_PTIMER(timer,ClassName()+"::RandomizeBends");
+    TOOLS_PTIMER(timer,MethodName("RandomizeBends"));
     
     RandomizeBends_impl(pd,bends,iter_count);
 }

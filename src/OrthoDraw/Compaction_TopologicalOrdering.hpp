@@ -5,12 +5,12 @@ void ComputeVertexCoordinates_TopologicalOrdering()
     
     if( x.Size() <= Int(0) )
     {
-        eprint(MethodName("ComputeVertexCoordinates_TopologicalOrdering") + ": Graph Dv() is cyclic.");
+        Msgr::eprint("ComputeVertexCoordinates_TopologicalOrdering", "Graph Dv() is cyclic.");
     }
     
     if( y.Size() <= Int(0) )
     {
-        eprint(MethodName("ComputeVertexCoordinates_TopologicalOrdering") + ": Graph Dh() is cyclic.");
+        Msgr::eprint("ComputeVertexCoordinates_TopologicalOrdering", "Graph Dh() is cyclic.");
     }
 
     ComputeVertexCoordinates(x,y);

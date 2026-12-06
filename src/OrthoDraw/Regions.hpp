@@ -20,7 +20,7 @@ TOOLS_FORCE_INLINE void TraverseRegion(
     
     if constexpr ( verboseQ )
     {
-        logprint(ClassName()+("::TraverseRegion(" + ToString(de_ptr) + "," + ToString(ignore_virtual_edgesQ) + ")") + ".");
+        logprint(MethodName("TraverseRegion(",de_ptr, ",", ignore_virtual_edgesQ, ")") + ".");
     }
     
     Int de_count   = Int(2) * E_V.Dim(0);
@@ -32,19 +32,19 @@ TOOLS_FORCE_INLINE void TraverseRegion(
         {
             if( de == Uninitialized )
             {
-                eprint(ClassName()+("::TraverseRegion(" + ToString(de_ptr) + "," + ToString(ignore_virtual_edgesQ) + ")") + ": Attempting to traverse invalid dedge " + ToString(de) + ".");
+                eprint(MethodName("TraverseRegion"), "(", de_ptr,  ",", ignore_virtual_edgesQ,+ "): Attempting to traverse invalid dedge ", de, ".");
                 return;
             }
 
             if( !InIntervalQ(de,Int(0),de_count) )
             {
-                eprint(ClassName()+("::TraverseRegion(" + ToString(de_ptr) + "," + ToString(ignore_virtual_edgesQ) + ")") + ": Attempting to traverse dedge " + ToString(de) + ", which is out of bounds.");
+                eprint(MethodName("TraverseRegion"), "(", de_ptr, ",", ignore_virtual_edgesQ,  "): Attempting to traverse dedge ", de, ", which is out of bounds.");
                 return;
             }
 
             if( !DedgeActiveQ(de) )
             {
-                eprint(ClassName()+("::TraverseRegion(" + ToString(de_ptr) + "," + ToString(ignore_virtual_edgesQ) + ")") + ": Attempting to traverse inactive " + DedgeString(de) + ".");
+                eprint(MethodName("TraverseRegion"), "(", de_ptr, ",", ignore_virtual_edgesQ,  "): Attempting to traverse inactive ", DedgeString(de), ".");
                 return;
             }
         }
@@ -71,8 +71,7 @@ TOOLS_FORCE_INLINE void TraverseRegion(
                 
                 if( E_V.data()[FlipDedge(de)] != E_V.data()[FlipDedge(de_next)] )
                 {
-                    
-                    error(ClassName()+("::TraverseRegion(" + ToString(de_ptr) + "," + ToString(ignore_virtual_edgesQ) + ")") + ": tail of virtual " + DedgeString(de) + " and tail of " +  DedgeString(de_next) +  " do not coincide. Data structure must be corrupted.");
+                    error(MethodName("TraverseRegion"), "(", de_ptr, "," ,ignore_virtual_edgesQ, "): tail of virtual ", DedgeString(de), " and tail of ",  DedgeString(de_next),  " do not coincide. Data structure must be corrupted.");
                     return;
                 }
             }
@@ -95,7 +94,7 @@ TOOLS_FORCE_INLINE void TraverseRegion(
             
             if( E_V.data()[de] != E_V.data()[FlipDedge(de_next)] )
             {
-                error(ClassName()+("::TraverseRegion(" + ToString(de_ptr) + "," + ToString(ignore_virtual_edgesQ) + ")") + ": Head of " + DedgeString(de) + " and tail of " +  DedgeString(de_next) +  " do not coincide. Data structure must be corrupted.");
+                error(MethodName("TraverseRegion"), "(", de_ptr, ",", ignore_virtual_edgesQ, "): Head of ", DedgeString(de), " and tail of ", DedgeString(de_next), " do not coincide. Data structure must be corrupted.");
                 
                 return;
             }
@@ -107,7 +106,7 @@ TOOLS_FORCE_INLINE void TraverseRegion(
     
     if( de_counter > de_count ) [[unlikely]]
     {
-        error(ClassName()+("::TraverseRegion(" + DedgeString(de_ptr) + "," + ToString(ignore_virtual_edgesQ) + ")") + ": More dedges traversed (" + ToString(de_counter) +") than there are dedges (" + ToString(de_count) + "). Data structure must be corrupted.");
+        error(MethodName("TraverseRegion"), "(", DedgeString(de_ptr), ",", ignore_virtual_edgesQ, "): More dedges traversed (", de_counter, ") than there are dedges (", de_count, "). Data structure must be corrupted.");
     }
 }
 
@@ -552,7 +551,7 @@ bool CheckAllRegionTurns() const
                 
                 if( !this_okayQ )
                 {
-                    eprint(ClassName() + "::CheckAllRegionTurns: region r = " + ToString(r) + " is exterior region with incorrect rotation number.");
+                    Msgr::eprint("CheckAllRegionTurns", "region r = ", r, " is exterior region with incorrect rotation number.");
                     TOOLS_DDUMP(rot);
                     TOOLS_DDUMP(region);
                 }
@@ -565,7 +564,7 @@ bool CheckAllRegionTurns() const
                 
                 if( !this_okayQ )
                 {
-                    eprint(ClassName() + "::CheckAllRegionTurns: region r = " + ToString(r) + " is interior region with incorrect rotation number.");
+                    Msgr::eprint("CheckAllRegionTurns", "region r = ", r, " is interior region with incorrect rotation number.");
                     TOOLS_DDUMP(rot);
                     TOOLS_DDUMP(region);
                 }

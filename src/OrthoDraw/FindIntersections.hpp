@@ -99,7 +99,6 @@ void FindIntersections(
     const Int r
 )
 {
-//    print("===============================================");
     if constexpr ( verboseQ )
     {
         print("FindIntersections("+ToString(r)+")");

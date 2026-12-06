@@ -9,9 +9,9 @@ void DirichletHessian_CollectTriples(
 ) const
 {
     constexpr auto tag = ct_string("DirichletHessian_CollectTriples")
-    + "<" + TypeName<I>
-    + "," + TypeName<J>
-    + ">";
+        + "<" + TypeName<I>
+        + "," + TypeName<J>
+        + ">";
     
     TOOLS_PTIMER(timer,MethodName(tag));
     

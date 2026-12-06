@@ -18,7 +18,7 @@ Int LastActiveEdge() const
 
 void TurnRegularize()
 {
-    TOOLS_PTIMER(timer,ClassName()+"::TurnRegularize");
+    TOOLS_PTIMER(timer,MethodName("TurnRegularize"));
 
     if( proven_turn_regularQ ) { return; }
     
@@ -92,7 +92,7 @@ bool CheckRegionTurns( const Int de_ptr ) const
     {
         if( rot != Turn_T(-4) )
         {
-            eprint(MethodName("CheckRegionTurns") + "(" + ToString(de_ptr) + "): found exterior region with incorrect rotation number.");
+            Msgr::eprint("CheckRegionTurns", "Found exterior region with incorrect rotation number for de_ptr = ", de_ptr, ".");
             TOOLS_DDUMP(rot);
             TOOLS_DDUMP(region);
             return false;
@@ -102,7 +102,7 @@ bool CheckRegionTurns( const Int de_ptr ) const
     {
         if( rot != Turn_T(4) )
         {
-            eprint(MethodName("CheckRegionTurns") + "(" + ToString(de_ptr) + "): found interior region with incorrect rotation number.");
+            Msgr::eprint("CheckRegionTurns", "Found interior region with incorrect rotation number for de_ptr = ", de_ptr, ".");
             TOOLS_DDUMP(rot);
             TOOLS_DDUMP(region);
             return false;
@@ -169,7 +169,7 @@ std::tuple<Int,Int> FindKittyCorner( const Int de_ptr ) const
                     {
                         if( exteriorQ != this->DedgeExteriorQ(de) )
                         {
-                            eprint(ClassName()+"::FindKittyCorner: dedge " + this->DedgeString(de) + " has boundaty flag set to " + ToString(this->DedgeExteriorQ(de)) + ", but region's boundary flag is " + ToString(exteriorQ) + "." );
+                            Msgr::eprint("FindKittyCorner", "dedge ", this->DedgeString(de), " has boundaty flag set to ", this->DedgeExteriorQ(de), ", but region's boundary flag is " , exteriorQ, "." );
                         }
                     }
                     else
@@ -304,7 +304,7 @@ bool TurnRegularizeRegion( const Int de_ptr )
         
         if( !CheckRegionTurns(de_ptr) )
         {
-            eprint(MethodName("TurnRegularize") + "(" + ToString(de_ptr) + "): CheckRegionTurns failed on entry.");
+            Msgr::eprint("TurnRegularize", "CheckRegionTurns failed on entry (de_ptr = ", de_ptr, ").");
         }
     }
     
@@ -480,7 +480,7 @@ bool TurnRegularizeRegion( const Int de_ptr )
         }
         else
         {
-            eprint(MethodName("TurnRegularize") + "(" + ToString(de_ptr) + "): Inconsistent split of exterior region detected.");
+            Msgr::eprint("TurnRegularize", "Inconsistent split of exterior region detected (de_ptr = ", de_ptr, ".");
             TOOLS_DDUMP(t_0);
             TOOLS_DDUMP(t_1);
         }
@@ -495,14 +495,14 @@ bool TurnRegularizeRegion( const Int de_ptr )
         {
             if( !CheckRegionTurns(de_0) )
             {
-                eprint(MethodName("TurnRegularize")+"(" + ToString(de_ptr) + "): CheckRegionTurns failed after calling TurnRegularizeRegion on de_0 = " + ToString(de_0) + ".");
+                Msgr::eprint("TurnRegularize", "CheckRegionTurns failed after calling TurnRegularizeRegion on de_0 = ",de_0, " (de_ptr = ", de_ptr, ").");
             }
         }
         if( !de_1_split )
         {
             if( !CheckRegionTurns(de_1) )
             {
-                eprint(MethodName("TurnRegularize")+"(" + ToString(de_ptr) + "): CheckRegionTurns failed after calling TurnRegularizeRegion on de_1 = " + ToString(de_1) + ".");
+                Msgr::eprint("TurnRegularize", "CheckRegionTurns failed after calling TurnRegularizeRegion on de_1 = ", de_1, " (de_ptr = ", de_ptr, ").");
             }
         }
     }
@@ -518,7 +518,7 @@ static Int BinarySearch(
 {
     if( n <= Int(0) )
     {
-        eprint(MethodName("BinarySearch")+": n <= 0.");
+        Msgr::eprint("BinarySearch", "n <= 0.");
         return Int(0);
     }
     
