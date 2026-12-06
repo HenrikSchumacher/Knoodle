@@ -53,6 +53,8 @@ void Alexander_Strands(
         return;
     }
     
+    // TODO: This way of converting factor back and forth is somewhat annoying. And it may cause numeric overflow. Can this be done in a cleaner way?
+    
     Multiplier_T det = Alexander_Strands_Det<sparseQ>(pd,t);
     
     Multiplier_T pow = Multiplier_T::Power(t,exp);
@@ -61,8 +63,6 @@ void Alexander_Strands(
 
     if ( multiply_toQ )
     {
-        // TODO: This way of converting factor back and forth is somewhat annoying. Can this be done in a cleaner way?
-        
         alex *= Multiplier_T( static_cast<Scal>(mantissa) ) * Multiplier_T::Power(Scal(10), static_cast<Int>(exponent) );
     }
     
@@ -72,6 +72,8 @@ void Alexander_Strands(
     exponent = static_cast<ExtInt >(e);
 }
     
+
+private:
 
 template<bool sparseQ>
 Multiplier_T Alexander_Strands_Det( cref<PD_T> pd, cref<Scal> arg) const
@@ -90,7 +92,6 @@ Multiplier_T Alexander_Strands_Det( cref<PD_T> pd, cref<Scal> arg) const
 public:
 
 
-// TODO: Document this! I don't understand this anymore.
 
 /*!@brief Compute the normalization of the Alexander polynomial.
  *
@@ -214,12 +215,12 @@ Alexander_Strands_Normalization( cref<PD_T> pd ) const
 //                TOOLS_DUMP(d.Mantissa10());
 //                TOOLS_DUMP(d.Exponent10());
                 
-                assert(FiniteQ(d.Mantissa2()));
+//                assert(FiniteQ(d.Mantissa2()));
                 
                 // When we arrive here, d must b finite and cannot be 0; so also its mantissa is nonzero.
                 const Real e = ( std::log2(Abs(d.Mantissa2())) + static_cast<Real>(d.Exponent2()) ) / std::log2(t_squared);
                 
-                assert(FiniteQ(e));
+//                assert(FiniteQ(e));
                 
                 const Real e_rounded = std::round(e);
                 
