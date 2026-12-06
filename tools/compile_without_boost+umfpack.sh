@@ -25,6 +25,7 @@ COMMON_FLAGS="                                              \
     -I./../submodules/Min-Cost-Flow-Class/OPTUtils          \
     -I./../submodules/Min-Cost-Flow-Class/MCFClass          \
     -I./../submodules/Min-Cost-Flow-Class/MCFSimplex        \
+    -I./../submodules/Min-Cost-Flow-Class/RelaxIV           \    
     -I./../submodules/Tensors"
 
 echo "Building knoodlesimplify..."
