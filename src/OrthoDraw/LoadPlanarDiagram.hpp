@@ -9,7 +9,7 @@ void LoadPlanarDiagram(
 {
     constexpr auto tag = ct_string("LoadPlanarDiagram") + "<" + to_ct_string(debugQ) + "," + to_ct_string(verboseQ) + ">";
     
-    TOOLS_PTIMER(timer,MessageName(tag));
+    TOOLS_PTIMER(timer,MethodName(tag));
     
     if( pd.DiagramComponentCount() > Int(1) )
     {

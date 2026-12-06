@@ -654,7 +654,9 @@ namespace Knoodle
         cref<Tensor1<Int,Int>> ArcNextArc() const
         {
             std::string tag ("ArcNextArc");
-            TOOLS_PTIMER(timer,MethodName(tag));
+            
+            TOOLS_PTIMER(timer,MethodName("ArcNextArc"));
+            
             if( !this->InCacheQ(tag) )
             {
                 const Int n = C_A.Dim(0);

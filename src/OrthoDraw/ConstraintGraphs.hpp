@@ -11,7 +11,9 @@ public:
 template<bool verboseQ = false>
 void ComputeConstraintGraphs() const
 {
-    TOOLS_PTIMER(timer,MethodName("ComputeConstraintGraphs<" + ToString(verboseQ) +  ">"));
+    [[maybe_unused]] constexpr auto tag = ct_string("ComputeConstraintGraphs") + "<" + to_ct_string(verboseQ)+ ">";
+    
+    TOOLS_PTIMER(timer,MethodName(tag));
     
     const Int V_count = V_dE.Dim(0);
     const Int E_count = E_V.Dim(0);
@@ -395,7 +397,7 @@ void ComputeConstraintGraphs() const
 cref<DiGraph_T> Dv() const
 {
     std::string tag ("Dv");
-    TOOLS_PTIMER(timer,MethodName(tag));
+    TOOLS_PTIMER(timer,MethodName("Dv"));
     if( !this->InCacheQ(tag) ) { ComputeConstraintGraphs(); }
     return this->GetCache<DiGraph_T>(tag);
 }
@@ -403,7 +405,7 @@ cref<DiGraph_T> Dv() const
 cref<Tensor1<Cost_T,Int>> DvEdgeCosts() const
 {
     std::string tag ("DvE_costs");
-    TOOLS_PTIMER(timer,MethodName(tag));
+    TOOLS_PTIMER(timer,MethodName("DvEdgeCosts"));
     if( !this->InCacheQ(tag) ) { ComputeConstraintGraphs(); }
     return this->GetCache<Tensor1<Cost_T,Int>>(tag);
 }
@@ -411,7 +413,7 @@ cref<Tensor1<Cost_T,Int>> DvEdgeCosts() const
 cref<Tensor1<Int,Int>> VertexToDvVertex() const
 {
     std::string tag ("V_DvV");
-    TOOLS_PTIMER(timer,MethodName(tag));
+    TOOLS_PTIMER(timer,MethodName("VertexToDvVertex"));
     if( !this->InCacheQ(tag) ) { ComputeConstraintGraphs(); }
     return this->GetCache<Tensor1<Int,Int>>(tag);
 }
@@ -419,7 +421,7 @@ cref<Tensor1<Int,Int>> VertexToDvVertex() const
 cref<Tensor1<Int,Int>> EdgeToDvEdge() const
 {
     std::string tag ("E_DvE");
-    TOOLS_PTIMER(timer,MethodName(tag));
+    TOOLS_PTIMER(timer,MethodName("EdgeToDvEdge"));
     if( !this->InCacheQ(tag) ) { ComputeConstraintGraphs(); }
     return this->GetCache<Tensor1<Int,Int>>(tag);
 }
@@ -427,7 +429,7 @@ cref<Tensor1<Int,Int>> EdgeToDvEdge() const
 cref<Tensor1<Int,Int>> EdgeToDvVertex() const
 {
     std::string tag ("E_DvV");
-    TOOLS_PTIMER(timer,MethodName(tag));
+    TOOLS_PTIMER(timer,MethodName("EdgeToDvVertex"));
     if( !this->InCacheQ(tag) ) { ComputeConstraintGraphs(); }
     return this->GetCache<Tensor1<Int,Int>>(tag);
 }
@@ -436,7 +438,7 @@ cref<Tensor1<Int,Int>> EdgeToDvVertex() const
 cref<DiGraph_T> Dh() const
 {
     std::string tag ("Dh");
-    TOOLS_PTIMER(timer,MethodName(tag));
+    TOOLS_PTIMER(timer,MethodName("Dh"));
     if( !this->InCacheQ(tag) ) { ComputeConstraintGraphs(); }
     return this->GetCache<DiGraph_T>(tag);
 }
@@ -444,7 +446,7 @@ cref<DiGraph_T> Dh() const
 cref<Tensor1<Cost_T,Int>> DhEdgeCosts() const
 {
     std::string tag ("DhE_costs");
-    TOOLS_PTIMER(timer,MethodName(tag));
+    TOOLS_PTIMER(timer,MethodName("DhEdgeCosts"));
     if( !this->InCacheQ(tag) ) { ComputeConstraintGraphs(); }
     return this->GetCache<Tensor1<Cost_T,Int>>(tag);
 }
@@ -452,7 +454,7 @@ cref<Tensor1<Cost_T,Int>> DhEdgeCosts() const
 cref<Tensor1<Int,Int>> VertexToDhVertex() const
 {
     std::string tag ("V_DhV");
-    TOOLS_PTIMER(timer,MethodName(tag));
+    TOOLS_PTIMER(timer,MethodName("VertexToDhVertex"));
     if( !this->InCacheQ(tag) ) { ComputeConstraintGraphs(); }
     return this->GetCache<Tensor1<Int,Int>>(tag);
 }
@@ -460,7 +462,7 @@ cref<Tensor1<Int,Int>> VertexToDhVertex() const
 cref<Tensor1<Int,Int>> EdgeToDhEdge() const
 {
     std::string tag ("E_DhE");
-    TOOLS_PTIMER(timer,MethodName(tag));
+    TOOLS_PTIMER(timer,MethodName("EdgeToDhEdge"));
     if( !this->InCacheQ(tag) ) { ComputeConstraintGraphs(); }
     return this->GetCache<Tensor1<Int,Int>>(tag);
 }
@@ -468,7 +470,7 @@ cref<Tensor1<Int,Int>> EdgeToDhEdge() const
 cref<Tensor1<Int,Int>> EdgeToDhVertex() const
 {
     std::string tag ("E_DhV");
-    TOOLS_PTIMER(timer,MethodName(tag));
+    TOOLS_PTIMER(timer,MethodName("EdgeToDhVertex"));
     if( !this->InCacheQ(tag) ) { ComputeConstraintGraphs(); }
     return this->GetCache<Tensor1<Int,Int>>(tag);
 }

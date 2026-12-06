@@ -397,7 +397,7 @@ void TraverseAllRegions(
     bool ignore_virtual_edgesQ
 ) const
 {
-    TOOLS_PTIMER(timer,MethodName("TraverseAllRegions(" + ToString(ignore_virtual_edgesQ) + ")"));
+    TOOLS_PTIMER(timer,std::string(MethodName("TraverseAllRegions")) + "("+ ToString(ignore_virtual_edgesQ) + ")");
     
 //    cptr<Int> dE_left_dE = E_left_dE.data();
     
