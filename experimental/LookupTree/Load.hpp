@@ -10,17 +10,32 @@ int LoadBlock(
 {
     if constexpr ( !sortedQ ) { (void)ordering; }
     
+    // Get start and end of block.
+    const Size_T k_begin = BlockBegin(b);
+    
+    // When block_size == 1 and b > full_block_count, then this block is empty. There is nothing to load, so we can terminate without error.
+    if( k_begin >= key_count ) { return 0; }
+    
     // Remember the starting position of this block in `buffer`.
     if( StorePointer(ptr, b) ) { return 666; }
     
-    // Get start and end of block.
-    const Size_T k_begin = BlockBegin(b);
-    const Size_T k_end   = k_begin + ThisBlockSize(b);
+    const Size_T k_end = k_begin + ThisBlockSize(b);
 //    TOOLS_LOGDUMP(b);
 //    TOOLS_LOGDUMP(k_begin);
 //    TOOLS_LOGDUMP(k_end);
     
+    
     Size_T l = COND( sortedQ, k_begin, static_cast<Size_T>(ordering[k_begin]) );
+    
+    if constexpr ( !sortedQ )
+    {
+        if( l >= key_count )
+        {
+            Msgr::eprint("LoadBlock", "Index of supplied reordering is out of bounds.");
+            return 9;
+        }
+    }
+    
     values[k_begin] = static_cast<Value_T>(vals[l]);
     
     // Only the key of the block to the right of a leaf node needs to be stored  explicitly.
@@ -39,6 +54,16 @@ int LoadBlock(
     for( Size_T k = k_begin + Size_T{1}; k < k_end; ++k )
     {
         l = COND( sortedQ, k, static_cast<Size_T>(ordering[k]) );
+        
+        if constexpr ( !sortedQ )
+        {
+            if( l >= key_count )
+            {
+                Msgr::eprint("LoadBlock", "Index of supplied reordering is out of bounds.");
+                return 9;
+            }
+        }
+        
         values[k] = static_cast<Value_T>(vals[l]);
         this_key = static_cast<Key_T>(keys[l]);
         
@@ -114,6 +139,7 @@ int Load_impl( cptr<K_T> keys, cptr<V_T> vals, cptr<I_0> ordering )
             
             info = this->template LoadBlock<sortedQ>(b_L, node.Index(), ptr, keys, vals, ordering);
             if( info ) { return info; };
+            
             info = this->template LoadBlock<sortedQ>(b_R, node.Index(), ptr, keys, vals, ordering);
             if( info ) { return info; };
             
@@ -125,8 +151,18 @@ int Load_impl( cptr<K_T> keys, cptr<V_T> vals, cptr<I_0> ordering )
             {
                 case 'P':
                 {
+                    // If we have interior nodes, then no block is empty.
+                    // So we do not have to check whether k < key_count.
                     const Size_T k = BlockBegin(Block(node));
+                    
                     const Size_T l = perm(k);
+                    
+                    if( l >= key_count )
+                    {
+                        Msgr::eprint("Load_impl", "Index of supplied reordering is out of bounds.");
+                        return 9;
+                    }
+                    
                     node_keys[node.Index()] = static_cast<Key_T>(keys[l]);
                     
                     node = node.Left();
@@ -219,7 +255,7 @@ int LoadUnsorted(
     
     if( info )
     {
-        Msgr::eprint("LoadUnsorted","Function Reset raised error code = ", info, ".");
+        Msgr::eprint("LoadUnsorted", "Function Reset raised error code = ", info, ".");
         failedQ = true;
         return info;
     }

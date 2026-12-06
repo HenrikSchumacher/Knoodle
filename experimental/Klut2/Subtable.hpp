@@ -29,7 +29,7 @@ private:
     
     Size_T c_count = 0;
     Path_T k_file;
-    Path_T v_file;
+    Path_T n_file;
     
     Lut_T lut;
     NameList_T knot_names;
@@ -44,11 +44,11 @@ public:
     Subtable(
         const Size_T crossing_count,
         cref<Path_T> key_file,
-        cref<Path_T> value_file
+        cref<Path_T> name_file
     )
     :   c_count { crossing_count }
     ,   k_file  { key_file       }
-    ,   v_file  { value_file     }
+    ,   n_file  { name_file      }
     {
         
         constexpr auto msg = ct_string(". Aborting with empty table.");
@@ -65,21 +65,21 @@ public:
         // checked -- e.g., under a directory without search permission -- is;
         // and the throwing overload of exists would escape this constructor.
         std::error_code k_ec;
-        std::error_code v_ec;
+        std::error_code n_ec;
 
         // exists(path, ec) returns false for a missing file too, with ec CLEAR.
         // Only a set ec means the check itself failed.
         const bool k_existsQ = std::filesystem::exists(k_file, k_ec);
-        const bool v_existsQ = std::filesystem::exists(v_file, v_ec);
+        const bool n_existsQ = std::filesystem::exists(n_file, n_ec);
 
         if( k_ec )
         {
             Msgr::eprint("Subtable", "Could not check for \"", k_file, "\": ", k_ec.message(), msg);
         }
 
-        if( v_ec )
+        if( n_ec )
         {
-            Msgr::eprint("Subtable", "Could not check for \"", v_file, "\": ", v_ec.message(), msg);
+            Msgr::eprint("Subtable", "Could not check for \"", n_file, "\": ", n_ec.message(), msg);
         }
         
         if( !k_existsQ )
@@ -89,9 +89,9 @@ public:
             return;
         }
         
-        if( !v_existsQ )
+        if( !n_existsQ )
         {
-            Msgr::eprint("Subtable", "Could not find file \"", v_file, "\"", msg);
+            Msgr::eprint("Subtable", "Could not find file \"", n_file, "\"", msg);
             Fail();
             return;
         }
@@ -105,7 +105,7 @@ public:
             return;
         }
 
-        knot_names = NameList_T::FromFile(v_file);
+        knot_names = NameList_T::FromFile(n_file);
         
         if( std::cmp_equal(knot_names.CharCount(), 0) )
         {

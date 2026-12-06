@@ -7,11 +7,14 @@ namespace Knoodle
     
     /*!@brief A class to hold a prime knot table.*/
     
+    template<bool chirality_compressQ_ = true>
     class Klut2 final
     {
     public:
 
         using Class_T = Klut2;
+        
+        static constexpr bool chirality_compressQ = chirality_compressQ_;
         
         // We have one byte per crossing.
         // We need to store a number in [0,...,n[ per crossing.
@@ -20,17 +23,20 @@ namespace Knoodle
         
         static constexpr Size_T max_crossing_count = 16;
         
+        
         // There are 1388705 knots with 16 crossings.
         // So, an UInt32 should suffice for enumerating them.
         
         /*!@brief An integral type to store IDs for all knot classes in the lookup table.*/
-        using Id_T = UInt32;
+//        using Id_T = UInt32;
+        using Id_T = Size_T;    // TODO: Find optimal type for this!
         
         
         /*!@brief Integral type for indexing. Must be large enough to address all bytes in LookupTree.*/
-        using Int    = UInt32;
+//        using Int    = UInt32;
+        using Int = Size_T;    // TODO: Find optimal type for this!
         
-        static constexpr Int block_size = 16;
+        static constexpr Size_T block_size = 32;
         
         /*!@brief The ID signaling that a MacLeod code could not be found in the lookup table.*/
         static constexpr Id_T not_found = std::numeric_limits<Id_T>::max();
@@ -91,7 +97,7 @@ namespace Knoodle
 
             for( Size_T c = 3; c <= c_count; ++c )
             {
-                subtables[c] = Subtable(c, TableFile(c), ValueFile(c));
+                subtables[c] = Subtable(c, TableFile(c), KnotNameFile(c));
             }
         }
         
@@ -114,16 +120,26 @@ namespace Knoodle
             return data_directory;
         }
         
+        static Path_T TableFile( cref<Path_T> dir, Size_T crossing_count )
+        {
+            return dir / ("Klut_Table_" + StringWithLeadingZeroes(crossing_count,Size_T{2}) + ".txt");
+        }
+        
         /*!@brief Return the path to the file that contains the table for all prime knots of exactly `crossing_count` crossings.*/
         Path_T TableFile( Size_T crossing_count ) const
         {
-            return data_directory / ("Klut_Table_" + StringWithLeadingZeroes(crossing_count,Size_T{2}) + ".bin");
+            return TableFile(data_directory,crossing_count);
         }
 
-        /*!@brief Return the path to the file that contains the values for all prime knots of exactly `crossing_count` crossings.*/
-        Path_T ValueFile( Size_T crossing_count ) const
+        static Path_T KnotNameFile( cref<Path_T> dir, Size_T crossing_count )
         {
-            return data_directory / ("Klut_Values_" + StringWithLeadingZeroes(crossing_count,Size_T{2}) + ".bin");
+            return dir / ("Klut_KnotNames_" + StringWithLeadingZeroes(crossing_count,Size_T{2}) + ".txt");
+        }
+        
+        /*!@brief Return the path to the file that contains the names for all prime knots of exactly `crossing_count` crossings.*/
+        Path_T KnotNameFile( Size_T crossing_count ) const
+        {
+            return KnotNameFile(data_directory,crossing_count);
         }
         
         const Subtable & operator[]( Size_T i ) const
@@ -188,7 +204,7 @@ namespace Knoodle
         
         static consteval auto ClassName()
         {
-            return ct_string("Klut2");
+            return ct_string("Klut2<") + to_ct_string(chirality_compressQ) + ">";
         }
         
     }; // class Klut2

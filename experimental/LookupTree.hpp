@@ -135,14 +135,7 @@ namespace Knoodle
         
         constexpr Size_T ThisBlockSize( Size_T b ) const
         {
-            if( b < full_block_count )
-            {
-                return block_size;
-            }
-            else
-            {
-                return block_size - Size_T{1};
-            }
+            return block_size - Size_T{b >= full_block_count};
         }
         
         bool LoadedQ() const
@@ -273,14 +266,14 @@ namespace Knoodle
         using Msgr = Tools::Messenger<Class_T>;
 
         template<typename A>
-        static auto MethodName( const A & tag )
+        static consteval auto MethodName( const A & tag )
         {
             return Msgr::MethodName(tag);
         }
         
-        static auto ClassName()
+        static consteval auto ClassName()
         {
-            return std::string("LookupTree<") + Key_T::ClassName() + "," + TypeName<Value_T> + "," + TypeName<Ptr_T> + "," + Tools::ToString(external_endian) + ">";
+            return ct_string("LookupTree<") + Key_T::ClassName() + "," + TypeName<Value_T> + "," + TypeName<Ptr_T> + "," + to_ct_string(external_endian) + ">";
         }
     
     }; // class LookupTree

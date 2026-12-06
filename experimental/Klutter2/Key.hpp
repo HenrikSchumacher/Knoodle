@@ -24,6 +24,20 @@ static PD_T FromKey( cref<Key_T> key )
     return PD_T::FromMacLeodCode( &code[0], n, Int(0) );
 }
 
+static int ReadKey( mref<PD_T> pd, cref<Key_T> key )
+{
+    const Size_T n = MacLeodCodeLength(key);
+    
+    CodeInt code [Klut::max_crossing_count];
+    key.template WriteBytes<external_endian>(&code[0],n);
+    
+    ScopedUnlock unlock (pd);
+    
+    int info = pd.ReadMacLeodCode( &code[0], n, Int(0) );
+    
+    return info;
+}
+
 static Size_T MacLeodCodeLength( cref<Key_T> key )
 {
     return Klut_T::MacLeodCodeLength(key);

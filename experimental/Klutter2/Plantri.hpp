@@ -56,7 +56,7 @@ void LoadPlantriPDCodes()
 
         Tensor2<Int,Int> pd_code ( crossing_count, Int{4} );
         
-        logprint("Reading inputs...");
+        Msgr::logprint("LoadPlantriPDCodes", "Reading inputs...");
         TimeInterval input_timer;
         
         input_timer.Tic();
@@ -78,7 +78,7 @@ void LoadPlantriPDCodes()
         }
         input_timer.Toc();
         
-        logprint("Reading inputs done. Time elapsed = ", input_timer.Duration() ,".");
+        Msgr::logprint("LoadPlantriPDCodes", "Reading inputs done. Time elapsed = ", std::format("{:.2f}", input_timer.Duration()), ".");
         
         if( s.FailedQ() )
         {
@@ -93,6 +93,9 @@ void LoadPlantriPDCodes()
     using SurvivorSet_T  = SetContainer<SurvivorKey_T,SurvivorHash_T>;
     
     std::vector<SurvivorSet_T> thread_survivors (thread_count);
+    std::mutex survivor_mutex;
+    
+    ThreadTensor2<Size_T,Size_T> thread_job_counters (thread_count,Size_T{1},Size_T{0});
     
     // The plantri codes are sorted in a way that many simple diagrams come first and many difficult come last.
     // For the sake of load balancing, we randomly permute the inputs during reading.
@@ -104,92 +107,204 @@ void LoadPlantriPDCodes()
     // We run through all plantri pd codes and assign all possible combinations of handednesses to the crossings. Then we run a mild simplifier (without Reapr) to sieve out some diagrams that are certainly not pass reduced.
     // We have to do a compromise here because this is the most expensive part of Klutter: We want few survivors, but we canno
     
-    logprint("Coarse sieving...");
+    Msgr::logprint("LoadPlantriPDCodes", "Coarse sieving...");
+    print("  Coarse sieving...");
     TimeInterval sieving_timer;
     sieving_timer.Tic();
-    ParallelDo(
-        [&thread_survivors, &perm, &input, input_count, this]( Size_T thread )
-        {
-            TimeInterval thread_timer;
-            thread_timer.Tic();
-            
-            Reapr_T reapr = reaprs[thread];
-            Classifier_T classifier;
-            SurvivorSet_T survivors;
-            
-            Size_T job_begin = JobPointer(input_count, thread_count, thread    );
-            Size_T job_end   = JobPointer(input_count, thread_count, thread + 1);
-            
-            const UInt64 i_max = (UInt64{1} << crossing_count );
-            typename PD_T::CrossingStateContainer_T C_state (crossing_count);
-            
-            for( Size_T job = job_begin; job < job_end; ++job )
+    
+    print("    progress = ",
+        std::format("{:6.2f}",double(0)),
+        " %; time elapsed = ",
+        std::format("{:.2f}",double(0)), " s."
+    );
+    
+    try
+    {
+        ParallelDo(
+            [&survivor_mutex, &thread_survivors, &thread_job_counters, &perm, &input, &sieving_timer, input_count, this]( Size_T thread )
             {
-                Size_T p = perm.GetPermutation()[job];
+                TimeInterval thread_timer;
+                thread_timer.Tic();
                 
-                PD_T pd_0 = PD_T::template FromPDCode<{.signQ = false,.colorQ = false}>(
-                    input.data(p), crossing_count, false, false
-                );
+                Reapr_T reapr = reaprs[thread];
+                Classifier_T classifier;
+                SurvivorSet_T survivors;
                 
-                if( pd_0.LinkComponentCount() > Int{1}) { continue; }
+//                SurvivorSet_T & survivors = thread_survivors[thread];
                 
-                for( UInt64 i = 0; i < i_max; ++i )
+                Size_T job_begin = JobPointer(input_count, thread_count, thread    );
+                Size_T job_end   = JobPointer(input_count, thread_count, thread + 1);
+                
+                const UInt64 i_max = (UInt64{1} << crossing_count );
+                typename PD_T::CrossingStateContainer_T C_state (crossing_count);
+                
+                Size_T job_counter = 0;
+                
+                // DEBUGGING
+//                for( Size_T job = job_begin; job < job_begin + 2; ++job )
+                
+                for( Size_T job = job_begin; job < job_end; ++job )
                 {
-                    for( Int j = 0; j < crossing_count; ++j )
-                    {
-                        C_state [j] = BooleanToCrossingState(get_bit(i,j));
-                    }
-
-                    PD_T pd (
-                        crossing_count,
-                        pd_0.Crossings().data(),
-                        C_state.data(),
-                        pd_0.Arcs().data(),
-                        pd_0.ArcStates().data()
+                    Size_T p = perm.GetPermutation()[job];
+                    
+                    // TODO: It might be a bit easier on the allocator to _read_ into an existing instance of `PD_T`.
+                    PD_T pd_0 = PD_T::template FromPDCode<{.signQ = false,.colorQ = false}>(
+                        input.data(p), crossing_count, false, false
                     );
                     
-                    PDC_T pdc( pd.CachelessCopy() );
+                    if( pd_0.LinkComponentCount() > Int{1}) { continue; }
                     
-                    // We only accept pass-reduced diagrams. But we don't run Reapr.
-                    pdc.Simplify(reapr, {.embedding_trials = 0});
-                    
-                    // TODO: Make sure that pdc does not contain any spurious invalid diagrams.
-
-                    // We only collect diagrams that can be prime knots with crossing_count crossings.
-                    if( (pdc.DiagramCount() > Int{1}) || (pdc[0].CrossingCount() != crossing_count) )
+                    for( UInt64 i = 0; i < i_max; ++i )
                     {
-                        continue;
+                        for( Int j = 0; j < crossing_count; ++j )
+                        {
+                            C_state [j] = BooleanToCrossingState(get_bit(i,j));
+                        }
+
+                        // Since we chirality-transform `pd` later on, we make a copy here.
+                        // TODO: It might be a bit easier on the allocator to _read_ into an existing instance of `PD_T`.
+                        PD_T pd (
+                            crossing_count,
+                            pd_0.Crossings().data(),
+                            C_state.data(),
+                            pd_0.Arcs().data(),
+                            pd_0.ArcStates().data()
+                        );
+                        
+                        {
+                            PDC_T pdc( pd.CachelessCopy() );
+                            
+                            // We only accept pass-reduced diagrams. But we don't run Reapr.
+                            pdc.Simplify(reapr, {.embedding_trials = 0});
+                            
+                            // TODO: Make sure that pdc does not contain any spurious invalid diagrams.
+                            
+                            // We only collect diagrams that can be prime knots with crossing_count crossings.
+                            if( (pdc.DiagramCount() > Int{1}) || (pdc[0].CrossingCount() != crossing_count) )
+                            {
+                                continue;
+                            }
+                        }
+                        
+                        // We collect the chirality transforms of the _original_ diagram, not the simplified one. (They should be the same, anyway.) So we don't need pdc anymore.
+                        
+                        Invariant_T invariant;
+                        
+                        if constexpr ( Classifier_T::chirality_agnosticQ )
+                        {
+                            invariant = classifier(pd);
+                        }
+                        
+                        auto record_survivor = [&invariant,&classifier,&survivors](
+                            cref<PD_T> pd_
+                        )
+                        {
+                            if constexpr ( Classifier_T::chirality_agnosticQ )
+                            {
+                                (void)classifier;
+
+//                                Invariant_T inv = classifier(pd_);
+//                                
+//                                if( inv != invariant )
+//                                {
+//                                    Msgr::eprint("LoadPlantriPDCodes","Classifier is not really agnostoc!");
+//                                }
+                            }
+                            else
+                            {
+                                invariant = classifier(pd_);
+                            }
+                            survivors.insert({ToKey(pd_),invariant});
+                        };
+                        
+                        
+                        // Handle transform {0,0} of original diagram.
+                        record_survivor(pd);
+                        
+                        // Handle transform {1,0} of original diagram.
+                        pd.ChiralityTransform(1,0);
+                        record_survivor(pd);
+                        
+                        // Handle transform {0,1} of original diagram.
+                        pd.ChiralityTransform(0,1);
+                        record_survivor(pd);
+                        
+                        // Handle transform {0,1} of original diagram.
+                        pd.ChiralityTransform(1,0);
+                        record_survivor(pd);
                     }
                     
-                    for( bool mirrorQ : {false,true} )
+                    ++job_counter;
+                    
+                    if( job_counter >= Size_T(100) )
                     {
-                        for( bool reverseQ : {false,true} )
+                        thread_job_counters(thread,Size_T{0}) += job_counter;
+                        job_counter = 0;
+                        
+                        if( thread == Size_T{0} )
                         {
-                            // We collect the chirality transforms of the _original_ diagram, not the simplified one.
-            
-                            PD_T pd_1 = pdc[0].CachelessCopy();
-                            pd_1.ChiralityTransform(mirrorQ,reverseQ);
-            
-                            const Invariant_T invariant = classifier(pd_1);
-
-                            survivors.insert({ToKey(pd_1),invariant});
+                            Size_T job_count = thread_job_counters(thread,Size_T{0});
+                            
+                            for( Size_T t = 1; t < thread_count; ++t )
+                            {
+                                job_count += thread_job_counters(t,Size_T{0});
+                            }
+                            
+                            sieving_timer.Toc();
+                            
+                            print("    progress = ",
+                                std::format("{:6.2f}", Percentage<double>(job_count,input_count)),
+                                " %; time elapsed = ",
+                                std::format("{:.2f}", sieving_timer.Duration()),
+                                " s."
+                            );
                         }
                     }
-                }
+                    
+                } // for( Size_T job = job_begin; job < job_end; ++job )
                 
-            } // for( Size_T job = job_begin; job < job_end; ++job )
-            
-            thread_survivors[thread] = std::move(survivors);
-            
-            thread_timer.Toc();
-            Msgr::logprint("LoadPlantriPDCodes", "thread ", thread, " time = ", thread_timer.Duration(), "; job_count = ", job_end - job_begin,  "." );
-        },
-        thread_count
-    );
-    sieving_timer.Toc();
-        
-    logprint("Coarse sieving done. Time elapsed: ", sieving_timer.Duration(), " s .");
+                thread_job_counters(thread,Size_T{0}) += job_counter;
+                job_counter = 0;
+                
+                thread_timer.Toc();
+                
+                Msgr::logprint("LoadPlantriPDCodes", "thread ", thread, " time = ", std::format("{:.2f}", thread_timer.Duration()), "; job_count = ", job_end - job_begin, "." );
+                
+                {
+                    const std::lock_guard<std::mutex> guard (survivor_mutex);
+                    
+                    Msgr::logprint("LoadPlantriPDCodes", "thread ", thread, " moves survivors to global storage.");
+                    
+                    thread_survivors[thread] = std::move(survivors);
+                    
+                    Msgr::logprint("LoadPlantriPDCodes", "thread ", thread, " completed move of survivors.");
+                }
 
+            },
+            thread_count
+                   
+        ); // ParallelDo(
+    }
+    catch ( const std::exception & e )
+    {
+        Msgr::eprint("LoadPlantriPDCodes", "Caught an exception thrown by ParallelDo: ", std::string_view(e.what()) );
+    }
+    catch (...)
+    {
+        Msgr::eprint("LoadPlantriPDCodes", "Caught an unknown exception thrown by ParallelDo.");
+    }
+    
+    sieving_timer.Toc();
+    
+    print("    progress = ",
+        std::format("{:6.2f}", double(100)),
+        " %; time elapsed = ",
+        std::format("{:.2f}", sieving_timer.Duration()),
+        " s."
+    );
+        
+    Msgr::logprint("LoadPlantriPDCodes", "Coarse sieving done. Time elapsed: ", std::format("{:.2f}", sieving_timer.Duration()), " s .");
+    
     logprint("Filling subklutters...");
     TimeInterval filling_timer;
     filling_timer.Tic();
@@ -209,7 +324,7 @@ void LoadPlantriPDCodes()
     thread_survivors = std::vector<SurvivorSet_T>();
     
     filling_timer.Toc();
-    logprint("Filling subklutters done. Time elapsed: ", filling_timer.Duration(), " s .");
+    logprint("Filling subklutters done. Time elapsed: ", std::format("{:.2f}", filling_timer.Duration()), " s .");
     
     plantri_loadedQ = true;
     

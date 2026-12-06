@@ -41,7 +41,7 @@ Flag_T GenerateUnidentified(
 }
 
 
-// Start with bucket and generate new diagrams from all members and add them to this bucket. Whenever a newly generate key is found in another bucket, the buckets are merged. The return value is the id of the surviving bucket.
+// Start with bucket and generate new diagrams from all members and add them to this bucket. Whenever a newly generated key is found in another bucket, the buckets are merged. The return value is the id of the surviving bucket.
 
 template<bool debugQ = false>
 Flag_T GenerateUnidentified(
@@ -79,9 +79,11 @@ Flag_T GenerateUnidentified(
     
 //    const Int threshold = Max(crossing_count,max_n);
 
+    PD_T pd;
+    
     while( !stack.empty() )
     {
-        PD_T pd = FromKey(std::move(stack.back()));
+        ReadKey(pd,stack.back());
         stack.pop_back();
         
         for( Size_T iter = 0; iter < embedding_trials; ++iter )

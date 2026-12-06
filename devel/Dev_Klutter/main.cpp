@@ -1,6 +1,8 @@
+//#define NDEBUG
+
 //#define TOOLS_ENABLE_PROFILER
 #define TOOLS_AGGRESSIVE_INLINING
-#define TOOLS_USE_BOOST_UNORDERED
+//#define TOOLS_USE_BOOST_UNORDERED
 
 //#define PD_DEBUG
 //#define PD_VERBOSE
@@ -32,35 +34,48 @@ using namespace Knoodle;
 using namespace Tensors;
 using namespace Tools;
 
-using Int = Int32;
 
-using Klutter_T = Knoodle::Klutter2<Int>;
+using Klutter_T = Knoodle::Klutter2<>;
 using Klut_T    = Klutter_T::Klut_T;
 using Path_T    = std::filesystem::path;
 
 int main()
 {
-//    const auto loc = std::source_location::current();
+    print("Command-line program for running Klutter.");
     
-//    Path_T path = std::filesystem::path(loc.file_name()).parent_path();
+#ifndef NDEBUG
+    wprint("Running without NDEBUG.");
+#endif
     
-//    Path_T klut_path = path.parent_path().parent_path() / "data" / "Klut";
-//    Tools::print("Knot lookup data will be read from ", klut_path, ".");
-
+    //    const auto loc = std::source_location::current();
     
-    Path_T path = "/Volumes/RamDisk";
+    //    Path_T path = std::filesystem::path(loc.file_name()).parent_path();
+    
+    //    Path_T klut_path = path.parent_path().parent_path() / "data" / "Klut";
+    //    Tools::print("Knot lookup data will be read from ", klut_path, ".");
+    
+    
+    //    Path_T path = "/Volumes/RamDisk";
+    Path_T path = "/Users/Henrik/Experiments/Klut";
     
     Profiler::Clear(path);
     
-    Path_T klutter_path = path / "Klutter";
-    Path_T klut_path    = path / "Klut";
-    
-    const Size_T c_min        =  3;
-    const Size_T c_max        = 13;
-    const Size_T thread_count =  8;
-    
-    Klutter_T::CreateTables( klutter_path, klut_path, c_min, c_max, thread_count );
-
+    Klutter_T::CreateTables(
+        path / "Klutter",
+        path / "Klut",
+        {
+            .c_min            = 12,
+            .c_max            = 12,
+            
+            .thread_count     = 10,
+            .embedding_trials = 20,
+            .rotation_trials  = 20,
+            .max_iter         = 100
+        }
+    );
     
     return EXIT_SUCCESS;
 }
+
+
+// TODO: Kutter2::Subklutter::GenerateUnidentified -- check precision issue in Reapr.

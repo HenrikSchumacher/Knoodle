@@ -59,7 +59,11 @@ void LoadKnotInfo()
     std::string name;
     Id_T   id = 0;
     
-//    tic("Reading inputs (sequential)");
+    Msgr::logprint("LoadKnotInfo", "Reading inputs...");
+    TimeInterval input_timer;
+    
+    input_timer.Tic();
+    
     while( name_stream && !s.EmptyQ() && !s.FailedQ() )
     {
         name_stream >> name;
@@ -91,6 +95,12 @@ void LoadKnotInfo()
         
         const Invariant_T invariant = classifier(pd);
         
+        // TODO: Is it worthwhile to insert also the chirality transforms of pd here?
+        // TODO: On the one hand, this makes the identified buckets a bit bigger, which migh cause higher hit rates in `LoadPlantriPDCodes` later.
+        // TODO: On the other hand, we might create needlessly many duplicated keys that have to be merged.
+        
+        // TODO: The problem with that: we cannot tell at this point what `id` those classes would have!
+        
         if( !I_S.contains(invariant) )
         {
             I_S[invariant] = subklutters.size();
@@ -108,7 +118,10 @@ void LoadKnotInfo()
         
         s.SkipChar('\n');
     }
-//    toc("Reading inputs (sequential)");
+    
+    input_timer.Toc();
+    
+    Msgr::logprint("LoadKnotInfo", "Reading inputs done. Time elapsed = ", input_timer.Duration() ,".");
     
     knot_info_loadedQ = true;
 }

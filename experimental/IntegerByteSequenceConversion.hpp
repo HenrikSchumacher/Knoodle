@@ -19,6 +19,22 @@ namespace Tools
         }
     }
     
+    constexpr auto to_ct_string( std::endian e )
+    {
+        if ( e == std::endian::little )
+        {
+            return ct_string("LilEndian");
+        }
+        else if  ( e == std::endian::big )
+        {
+            return ct_string("BigEndian");
+        }
+        else
+        {
+            return ct_string("MixEndian");
+        }
+    }
+    
     /*!@brief Convert a little-endian byte sequence to an unsigned integer.
      *
      * The _first_ byte of the input is interpreted as _least_ significant; it is moved to the least significant byte of the output. Superfluous input bytes are ignored.
