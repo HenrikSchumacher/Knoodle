@@ -4711,7 +4711,7 @@ int main(int argc, char* argv[])
             Warn() << "knoodledraw: reading diagrams from stdin (Ctrl-D to end). "
                          "Pipe a stream or pass a file; --help for usage.\n";
         }
-        success = ProcessStream(std::cin, "stdin", config, rng, x_cursor);
+        success = ProcessStream(StdinStream(), "stdin", config, rng, x_cursor);
     }
     else
     {

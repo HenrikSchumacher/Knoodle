@@ -1868,7 +1868,7 @@ int main(int argc, char* argv[])
             Log("knoodleidentify: reading diagrams from stdin (Ctrl-D to end). "
                 "Pipe a stream or pass a file; --help for usage.");
         }
-        const StreamEnd end = ProcessStream(std::cin, "stdin", config, klut, names, reapr, stats, rng);
+        const StreamEnd end = ProcessStream(StdinStream(), "stdin", config, klut, names, reapr, stats, rng);
         success      = (end == StreamEnd::Done);
         table_failed = (end == StreamEnd::TableError);
     }

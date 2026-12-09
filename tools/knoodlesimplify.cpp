@@ -931,7 +931,7 @@ int main(int argc, char* argv[])
             std::cerr << "knoodlesimplify: reading diagrams from stdin (Ctrl-D to end). "
                          "Pipe a stream or pass a file; --help for usage.\n";
         }
-        success = ProcessSource(std::cin, "stdin", output_stream, config, rng,
+        success = ProcessSource(StdinStream(), "stdin", output_stream, config, rng,
                                 stats, first_knot_in_output);
         if (success)
         {
@@ -940,7 +940,7 @@ int main(int argc, char* argv[])
     }
     else if (piped_stdin)
     {
-        success = ProcessSource(std::cin, "stdin", output_stream, config, rng,
+        success = ProcessSource(StdinStream(), "stdin", output_stream, config, rng,
                                 stats, first_knot_in_output);
         if (success)
         {

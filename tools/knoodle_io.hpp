@@ -18,6 +18,7 @@
 #include <charconv>
 #include <chrono>
 #include <cmath>
+#include <cerrno>
 #include <cstdint>
 #include <cstdlib>
 #include <filesystem>
@@ -118,6 +119,66 @@ inline bool StdinIsInteractive()
 #else
     return isatty(fileno(stdin)) != 0;
 #endif
+}
+
+/**
+ * @brief A buffered std::streambuf over standard input (file descriptor 0).
+ *
+ * libc++'s std::cin fetches stdin one character at a time through getc(), and
+ * std::ios::sync_with_stdio(false) does not change that in libc++. Reading a
+ * 1M-vertex polygon through a pipe took 4.2 s against 0.7 s for the same file
+ * by name (2026-12; 0.29 s either way with this buffer).
+ *
+ * This reads with read(2) (_read on Windows), which returns whatever the pipe
+ * holds without waiting for the buffer to fill. So a --streaming-mode client
+ * that writes one knot and then waits for the answer still gets it -- provided
+ * the answer has left our stdout buffer. std::cin guarantees that by being tied
+ * to std::cout (every read flushes it first); here std::cout is flushed only
+ * just before read(), the one place we can block, rather than on every line.
+ */
+class StdinBuf : public std::streambuf
+{
+public:
+    StdinBuf() : buffer_(std::size_t(1) << 20) {}
+
+protected:
+    int_type underflow() override
+    {
+        if (gptr() < egptr()) { return traits_type::to_int_type(*gptr()); }
+
+        std::cout.flush();   // what the client is waiting for, before we wait
+
+        for (;;)
+        {
+#ifdef _WIN32
+            const int n = _read(0, buffer_.data(), static_cast<unsigned int>(buffer_.size()));
+#else
+            const ssize_t n = ::read(0, buffer_.data(), buffer_.size());
+#endif
+            if (n > 0)
+            {
+                setg(buffer_.data(), buffer_.data(), buffer_.data() + n);
+                return traits_type::to_int_type(*gptr());
+            }
+            if (n < 0 && errno == EINTR) { continue; }
+            return traits_type::eof();
+        }
+    }
+
+private:
+    std::vector<char> buffer_;
+};
+
+/**
+ * @brief The stream the tools read stdin through, in place of std::cin (see
+ *        StdinBuf). Nothing may also read std::cin or stdin: whatever this
+ *        stream has buffered would be skipped.
+ */
+inline std::istream& StdinStream()
+{
+    static StdinBuf     buf;
+    static std::istream in (&buf);
+    return in;
 }
 
 //==============================================================================
@@ -1115,40 +1176,98 @@ std::string CleanLine(std::string_view line)
 }
 
 /**
+ * @brief CleanLine without the allocations, for ReadKnot's per-line loop.
+ *
+ * Cleans `line` in place and returns a view of the cleaned, trimmed text
+ * (pointing into `line`). The view is what CleanLine(line) would return.
+ * On a 33-million-vertex polygon (2026-12), CleanLine's two string copies per
+ * line were about a quarter of the reading time.
+ */
+std::string_view CleanLineInPlace(std::string& line)
+{
+    if (const auto pos = line.find('%'); pos != std::string::npos)
+    {
+        line.resize(pos);
+    }
+    for (char& c : line)
+    {
+        if (c == ',' || c == '{' || c == '}') { c = ' '; }
+    }
+    const std::string_view v (line);
+    const auto start = v.find_first_not_of(" \t\r\n");
+    if (start == std::string_view::npos) return {};
+    const auto end = v.find_last_not_of(" \t\r\n");
+    return v.substr(start, end - start + 1);
+}
+
+/**
+ * @brief Is `c` a token separator? The set `std::istream >> std::string` uses
+ *        in the classic locale, which is what ParseNumericLine used to split on.
+ */
+constexpr bool IsTokenSpace(char c)
+{
+    return c == ' ' || c == '\t' || c == '\n' || c == '\v' || c == '\f' || c == '\r';
+}
+
+/**
  * @brief Parse a line into numeric tokens.
+ *
+ * Tokens are separated by whitespace. Each is converted with Henrik's
+ * Tools::FromChars (std::from_chars where the library has it). When that does
+ * not consume the whole token -- "5abc", "+1", "0x10" -- the token goes to
+ * std::stod instead, which is what this function used before (GitHub #36), so
+ * every line parses exactly as it did. The two leniencies that keeps
+ * (trailing junk after a number is ignored; has_float looks for '.' only) are
+ * pinned in test/knoodle_io_check and are a separate decision.
  *
  * @param line The cleaned input line.
  * @param[out] values Vector to store parsed values.
  * @param[out] has_float Set to true if any value contains a decimal point.
  * @return true if parsing succeeded, false otherwise.
  */
-bool ParseNumericLine(const std::string& line,
+bool ParseNumericLine(std::string_view line,
                       std::vector<Real>& values,
                       bool& has_float)
 {
     values.clear();
     has_float = false;
 
-    std::istringstream iss(line);
-    std::string token;
+    const char*       p   = line.data();
+    const char* const end = p + line.size();
 
-    while (iss >> token)
+    while (true)
     {
-        // Check if token contains a decimal point
-        if (token.find('.') != std::string::npos)
+        while (p < end && IsTokenSpace(*p)) { ++p; }
+        if (p == end) break;
+
+        const char* const token = p;
+        while (p < end && !IsTokenSpace(*p)) { ++p; }
+        const std::string_view tok (token, static_cast<std::size_t>(p - token));
+
+        if (tok.find('.') != std::string_view::npos)
         {
             has_float = true;
         }
 
-        try
+        Real val = 0;
+        const Tools::FromCharResult r = Tools::FromChars<Real>{}(token, p, val);
+
+        // Subnormals too: from_chars returns them, but strtod reports ERANGE
+        // for them on some platforms, and std::stod then refuses the token.
+        if (r.failedQ || r.ptr != p || std::fpclassify(val) == FP_SUBNORMAL)
         {
-            Real val = std::stod(token);
-            values.push_back(val);
+            // The old path, for exactly the old result (see above).
+            try
+            {
+                val = std::stod(std::string(tok));
+            }
+            catch (const std::exception&)
+            {
+                return false;
+            }
         }
-        catch (const std::exception&)
-        {
-            return false;
-        }
+
+        values.push_back(val);
     }
 
     return true;
@@ -2093,13 +2212,14 @@ PD_T CreateDiagramFromPDCode(const std::vector<Int>& crossings,
     {
         // A truly blank line ends a 3D component (not a comment-only line,
         // which CleanLine also empties). Elsewhere blank lines mean nothing.
-        if (Trim(line).empty())
+        if (line.find_first_not_of(" \t\r\n") == std::string::npos)
         {
             if (detected_format == 3) { close_component(); }
             continue;
         }
 
-        std::string cleaned = CleanLine(line);
+        // A view into `line`, cleaned in place; valid until the next getline.
+        const std::string_view cleaned = CleanLineInPlace(line);
 
         // Skip comment-only lines
         if (cleaned.empty()) continue;
@@ -2112,17 +2232,17 @@ PD_T CreateDiagramFromPDCode(const std::vector<Int>& crossings,
 
             if (first_data_seen && detected_format != 3)
             {
-                LogError("'#color' applies only to 3D geometry: " + cleaned);
+                LogError("'#color' applies only to 3D geometry: " + std::string(cleaned));
                 return std::nullopt;
             }
             if (open_component_size() > 0)
             {
-                LogError("'#color' must start a component (after a blank line): " + cleaned);
+                LogError("'#color' must start a component (after a blank line): " + std::string(cleaned));
                 return std::nullopt;
             }
             if (pending_color)
             {
-                LogError("Two '#color' lines for one component: " + cleaned);
+                LogError("Two '#color' lines for one component: " + std::string(cleaned));
                 return std::nullopt;
             }
 
@@ -2136,7 +2256,7 @@ PD_T CreateDiagramFromPDCode(const std::vector<Int>& crossings,
             }
             catch (const std::exception&)
             {
-                LogError("Malformed '#color' line: " + cleaned);
+                LogError("Malformed '#color' line: " + std::string(cleaned));
                 return std::nullopt;
             }
             continue;
@@ -2180,7 +2300,7 @@ PD_T CreateDiagramFromPDCode(const std::vector<Int>& crossings,
         {
             if (!finalize_summand()) return std::nullopt;
 
-            std::string pdc_text = cleaned + "\n";
+            std::string pdc_text = std::string(cleaned) + "\n";
             std::string more_line;
             bool saw_terminating_k = false;
 
@@ -2227,7 +2347,7 @@ PD_T CreateDiagramFromPDCode(const std::vector<Int>& crossings,
 
         if (!ParseNumericLine(cleaned, values, has_float))
         {
-            LogError("Failed to parse line: " + cleaned);
+            LogError("Failed to parse line: " + std::string(cleaned));
             return std::nullopt;
         }
 
@@ -2237,7 +2357,7 @@ PD_T CreateDiagramFromPDCode(const std::vector<Int>& crossings,
         int line_format = DetectFormat(values, has_float);
         if (line_format == 0)
         {
-            LogError("Unrecognized format (expected 3, 4, 5, 6, or 7 values): " + cleaned);
+            LogError("Unrecognized format (expected 3, 4, 5, 6, or 7 values): " + std::string(cleaned));
             return std::nullopt;
         }
 

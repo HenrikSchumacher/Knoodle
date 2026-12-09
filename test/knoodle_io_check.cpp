@@ -128,6 +128,57 @@ static void TestParseNumericLine()
           "PD code, not rejected");
 }
 
+// ReadKnot's per-line loop uses CleanLineInPlace, and ParseNumericLine converts
+// with Tools::FromChars (GitHub #36). Both are speed changes that must not
+// change a single result, so check them against the old behaviour directly.
+static void TestFastPathParity()
+{
+    section("fast path agrees with the old one");
+
+    // CleanLineInPlace gives what CleanLine gives, on every CleanLine case.
+    for( const char * s : { "1 2 3", "1 2 3 % note", "% whole line", "  % indented",
+                            "1,2,3", "{1, 2, 3}", "{{1,2},{3,4}}", "", "1 2%3",
+                            "  1\t2  3\r", "\v", "#color 4", "s", " k " } )
+    {
+        std::string line(s);
+        const std::string_view fast = CleanLineInPlace(line);
+        check(std::string(fast) == CleanLine(s),
+              std::string("CleanLineInPlace(\"") + s + "\") == CleanLine");
+    }
+
+    // Each token alone: the value and the accept/refuse decision must be what
+    // std::stod gave. from_chars refuses or stops early on some of these ('+',
+    // hex, trailing junk) and those must fall back to stod.
+    for( const char * s : { "1", "-2.5", "+1", "+1.5", "0x10", "5abc", "1e5", "1E-3",
+                            ".5", "-.5", "5.", "inf", "-inf", "nan", "1e400", "1e-400",
+                            "abc", "+", "-", "--1", "0.1", "123456789012345678",
+                            "2.2250738585072014e-308", "4.9406564584124654e-324" } )
+    {
+        std::vector<Real> v;
+        bool f = false;
+        const bool ok = ParseNumericLine(s, v, f);
+
+        bool   old_ok  = true;
+        double old_val = 0;
+        try { old_val = std::stod(std::string(s)); } catch( const std::exception & ) { old_ok = false; }
+
+        check(ok == old_ok, std::string("'") + s + "' accepted iff std::stod accepts it");
+        if( ok && old_ok )
+        {
+            const bool same = (std::isnan(old_val) && v.size() == 1 && std::isnan(v[0]))
+                           || (v.size() == 1 && v[0] == old_val);
+            check(same, std::string("'") + s + "' parses to std::stod's value");
+        }
+    }
+
+    // A long token (past any small buffer) and a vertical tab separator.
+    std::vector<Real> v;
+    bool f = false;
+    check(ParseNumericLine("1.00000000000000000000000000000000000000000000000000000000000000000000001\v2", v, f)
+          && v.size() == 2 && v[0] == 1.0 && v[1] == 2.0 && f,
+          "a 70-digit token and a \\v separator");
+}
+
 static void TestDetectFormat()
 {
     section("DetectFormat");
@@ -556,6 +607,7 @@ int main()
     TestTrim();
     TestCleanLine();
     TestParseNumericLine();
+    TestFastPathParity();
     TestDetectFormat();
     TestReadKnot();
     TestReadKnot3D();
