@@ -155,8 +155,10 @@ void PrintUsage()
     Log("                              input size (levels 4-6 default to 2 on inputs");
     Log("                              of 10000+ crossings, 0 below)");
     Log("  --dijkstra-strategy=S       unidirectional, alternating, bidirectional");
-    Log("  --start-max-dist=N          Initial Dijkstra max search distance");
-    Log("  --final-max-dist=N          Final Dijkstra max search distance");
+    Log("  --start-max-dist=N          Initial Dijkstra max search distance (currently");
+    Log("                              ignored: the library does not read it yet)");
+    Log("  --final-max-dist=N          Final Dijkstra max search distance (currently");
+    Log("                              ignored: the library does not read it yet)");
     Log("  --reroute / --no-reroute    Enable rerouting passes");
     Log("  --disconnect / --no-disconnect   Enable disconnect simplification");
     Log("  --compress / --no-compress  Compress diagrams during simplification");
@@ -414,11 +416,16 @@ std::optional<Config> ParseArguments(int argc, char* argv[])
         {
             try { config.start_max_dist = std::stoll(std::string(arg.substr(17))); }
             catch (const std::exception&) { LogError("Invalid start-max-dist value"); return std::nullopt; }
+            // SimplifyDiagrammatically uses an unbounded distance whatever this
+            // says (src/PlanarDiagramComplex/Simplify.hpp). Say so rather than
+            // let the flag look like it did something.
+            Log("Warning: --start-max-dist is accepted but currently has no effect");
         }
         else if (arg.starts_with("--final-max-dist="))
         {
             try { config.final_max_dist = std::stoll(std::string(arg.substr(17))); }
             catch (const std::exception&) { LogError("Invalid final-max-dist value"); return std::nullopt; }
+            Log("Warning: --final-max-dist is accepted but currently has no effect");
         }
         else if (arg == "--reroute")    { config.reroute = true; }
         else if (arg == "--no-reroute") { config.reroute = false; }
