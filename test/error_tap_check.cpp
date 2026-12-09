@@ -139,6 +139,31 @@ int main()
             Check(!fs::exists(p.string() + ".partial"), "no .partial left behind either");
         }
 
+#ifndef _WIN32
+        // A target that exists but is not a regular file (--output=/dev/stdout,
+        // /dev/null, a named pipe) is written directly: there is nowhere to put
+        // a ".partial" beside it, and nothing to rename or remove afterwards.
+        {
+            const fs::path p = "/dev/null";
+            {
+                AtomicOutFile f(p);
+                Check(f.Good(), "AtomicOutFile opens /dev/null");
+                f.Stream() << "payload\n";
+                Check(f.Commit(), "Commit on /dev/null succeeds");
+            }
+            Check(fs::exists(p) && !fs::is_regular_file(p),
+                  "/dev/null is still the device afterwards");
+            Check(!fs::exists("/dev/null.partial"), "no /dev/null.partial was made");
+            {
+                AtomicOutFile f(p);
+                f.Stream() << "never committed\n";
+                f.Abort();
+            }
+            Check(fs::exists(p) && !fs::is_regular_file(p),
+                  "Abort on /dev/null does not remove the device");
+        }
+#endif
+
         fs::remove_all(dir);
     }
 

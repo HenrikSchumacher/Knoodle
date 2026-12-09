@@ -901,6 +901,9 @@ std::uint64_t g_run_seed = 0;
  *
  * Note this cannot apply to stdout (--streaming-mode): bytes already written to
  * a pipe cannot be recalled, so there the contract is only the nonzero exit.
+ * The same goes for an output path that already exists and is not a regular
+ * file -- /dev/stdout, /dev/null, a named pipe, a shell's /dev/fd/N. There is
+ * no "<path>.partial" to make beside those, so they are written directly.
  */
 class AtomicOutFile
 {
@@ -909,6 +912,15 @@ public:
     :   final_path_ { final_path }
     ,   temp_path_  { final_path.string() + ".partial" }
     {
+        std::error_code ec;
+        const auto status = std::filesystem::status(final_path_, ec);
+        direct_ = !ec && std::filesystem::exists(status)
+                      && !std::filesystem::is_regular_file(status);
+        if (direct_)
+        {
+            temp_path_ = final_path_;
+            committed_ = true;   // nothing to rename, and nothing to remove
+        }
         stream_.open(temp_path_);
     }
 
@@ -927,6 +939,7 @@ public:
     /// Move the finished file into place. Returns false if the rename failed.
     bool Commit()
     {
+        if (direct_)    { stream_.flush(); return static_cast<bool>(stream_); }
         if (committed_) { return true; }
         stream_.flush();
         stream_.close();
@@ -945,6 +958,7 @@ public:
     void Abort()
     {
         stream_.close();
+        if (direct_) { return; }   // never remove a device or pipe
         std::error_code ec;
         std::filesystem::remove(temp_path_, ec);
     }
@@ -956,6 +970,7 @@ private:
     std::filesystem::path temp_path_;
     std::ofstream         stream_;
     bool                  committed_ = false;
+    bool                  direct_    = false;  // not a regular file: no .partial
 };
 
 /**
