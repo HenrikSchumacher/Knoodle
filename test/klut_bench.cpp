@@ -268,6 +268,10 @@ Stage RunChain(const std::vector<Item>& pool, Klut& klut, std::size_t iters,
         const Int rows = static_cast<Int>(it.code.size() / 5);
 
         auto t0 = Clock::now();
+        // A PDC is locked by default, and on a locked one Clear and Push are
+        // refused (with a warning) and do nothing. Without this the chain
+        // timed Identify on an empty complex.
+        work.Unlock();
         work.Clear();
         work.Push(PD_T::FromSignedPDCode(it.code.data(), rows, false, true));
         auto t1 = Clock::now();
