@@ -7,8 +7,8 @@
 // WHY THIS IS A STRUCT COMPARISON AND NOT AN OUTPUT COMPARISON. The path from
 // argv to arguments is two pure functions,
 //
-//     ParseArguments(argc, argv)  ->  std::optional<Config>
-//     BuildSimplifyArgs(config)   ->  PDC_T::Simplify_Args_T
+//     ParseArguments(argc, argv)             ->  std::optional<Config>
+//     BuildSimplifyArgs(config, crossings)   ->  PDC_T::Simplify_Args_T
 //
 // so this file calls them and compares the resulting struct field by field.
 // Inferring the call from the tool's output would be strictly weaker: it
@@ -52,12 +52,13 @@ static std::optional<Config> Parse( std::vector<std::string> args )
     return ParseArguments(static_cast<int>(argv.size()), argv.data());
 }
 
-/// argv -> Simplify_Args_T, the whole clause-2 path in one call.
-static std::optional<PDC_T::Simplify_Args_T> ArgsOf( std::vector<std::string> a )
+/// argv -> Simplify_Args_T, the whole clause-2 path in one call, for an input
+/// of `crossings` crossings (default: a small one, below kLocalPassMinCrossings).
+static std::optional<PDC_T::Simplify_Args_T> ArgsOf( std::vector<std::string> a, Int crossings = 100 )
 {
     auto c = Parse(std::move(a));
     if( !c ) { return std::nullopt; }
-    return BuildSimplifyArgs(*c);
+    return BuildSimplifyArgs(*c, crossings);
 }
 
 // ---------------------------------------------------------------------------
@@ -68,8 +69,9 @@ static void TestPresetLadder()
 
     // The ladder, straight from BuildSimplifyArgs. Two regimes that are NOT a
     // superset chain: levels 1-3 are local-only diagnostics, levels 4+ are the
-    // production pipeline and deliberately keep local_opt_level = 0 because the
-    // local pass does not pay once rerouting is engaged.
+    // production pipeline and, on small inputs (ArgsOf's default), keep
+    // local_opt_level = 0 because there the local pass does not pay once
+    // rerouting is engaged. Large inputs: TestLocalPassSizeRule.
     struct Preset { int level; int local; bool reroute; bool disconnect; };
     static const Preset kPresets[] = {
         { 0, 0, false, false },
@@ -112,6 +114,57 @@ static void TestPresetLadder()
         auto a = ArgsOf({"-s=" + std::to_string(lvl)});
         check(a && a->splitQ, "-s=" + std::to_string(lvl) + " keeps splitQ = true");
     }
+}
+
+static void TestLocalPassSizeRule()
+{
+    section("levels 4-6 run R1+R2 on large inputs only");
+
+    // Below kLocalPassMinCrossings the production levels keep local_opt_level 0
+    // (the small-diagram tuning); from it up they use kLocalPassLevel. The
+    // measurements behind both numbers are in the comment in BuildSimplifyArgs.
+    check(kLocalPassMinCrossings == Int(10000), "the threshold is 10000 crossings");
+    check(kLocalPassLevel == 2, "the large-input level is 2 (R1+R2)");
+
+    const Int below = kLocalPassMinCrossings - 1;
+    const Int at    = kLocalPassMinCrossings;
+    for( int lvl = 4; lvl <= 6; ++lvl )
+    {
+        const std::string s = "-s=" + std::to_string(lvl);
+        auto small = ArgsOf({s}, below);
+        auto large = ArgsOf({s}, at);
+        check(small && int(small->local_opt_level) == 0,
+              s + " at " + std::to_string(below) + " crossings -> local_opt_level 0");
+        check(large && int(large->local_opt_level) == kLocalPassLevel,
+              s + " at " + std::to_string(at) + " crossings -> local_opt_level 2");
+        // Nothing else depends on the size.
+        check(small && large && small->rerouteQ == large->rerouteQ
+                             && small->disconnectQ == large->disconnectQ
+                             && small->embedding_trials == large->embedding_trials,
+              s + ": only local_opt_level depends on the input size");
+    }
+
+    // The default level is one of them.
+    auto def = ArgsOf({}, at);
+    check(def && int(def->local_opt_level) == kLocalPassLevel,
+          "the default level runs R1+R2 on a large input");
+
+    // The diagnostic tiers and -s=0 do not change with size.
+    const int tier_local[4] = { 0, 1, 2, 4 };
+    for( int lvl = 0; lvl <= 3; ++lvl )
+    {
+        auto a = ArgsOf({"-s=" + std::to_string(lvl)}, 10 * at);
+        check(a && int(a->local_opt_level) == tier_local[lvl],
+              "-s=" + std::to_string(lvl) + " ignores the input size");
+    }
+
+    // An explicit --local-opt-level wins at every size, including 0 on a large input.
+    auto off = ArgsOf({"--local-opt-level=0"}, 10 * at);
+    check(off && int(off->local_opt_level) == 0,
+          "--local-opt-level=0 turns the pass off on a large input");
+    auto on = ArgsOf({"--local-opt-level=2"}, below);
+    check(on && int(on->local_opt_level) == 2,
+          "--local-opt-level=2 turns the pass on for a small input");
 }
 
 static void TestOverridesWin()
@@ -317,6 +370,7 @@ int main()
     std::printf("simplify_config_check -- knoodlesimplify argv -> Simplify_Args_T\n");
 
     TestPresetLadder();
+    TestLocalPassSizeRule();
     TestOverridesWin();
     TestNoCollateralDamage();
     TestEnumsAndValues();

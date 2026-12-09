@@ -9,8 +9,8 @@
  * tool contract -- "be a faithful CLI for the library call" -- and it happens to
  * be two pure functions:
  *
- *     ParseArguments(argc, argv)  ->  std::optional<Config>
- *     BuildSimplifyArgs(config)   ->  PDC_T::Simplify_Args_T
+ *     ParseArguments(argc, argv)             ->  std::optional<Config>
+ *     BuildSimplifyArgs(config, crossings)   ->  PDC_T::Simplify_Args_T
  *
  * so it can be checked by calling them and comparing structs, rather than by
  * running the tool and inferring from its output what call it must have made.
@@ -128,7 +128,8 @@ void PrintUsage()
     Log("                                1          Reidemeister I only");
     Log("                                2          Reidemeister I + II");
     Log("                                3          all local moves (incl. R_Ia/R_IIa)");
-    Log("                              production pipeline (no local pass; tuned):");
+    Log("                              production pipeline (R1+R2 pass first only on");
+    Log("                              inputs of 10000+ crossings; tuned):");
     Log("                                4          path rerouting");
     Log("                                5          rerouting + summand detection");
     Log("                                6+/max/full/reapr");
@@ -150,7 +151,9 @@ void PrintUsage()
     Log("Simplify_Args_T fine-tuning (all optional; unset = --simplify-level's own");
     Log("preset -- see src/PlanarDiagramComplex/Simplify.hpp):");
     Log("  --compress-initial / --no-compress-initial   Compress input before simplifying");
-    Log("  --local-opt-level=N (0-4)   Local pattern optimization intensity");
+    Log("  --local-opt-level=N (0-4)   Local pattern optimization intensity, for every");
+    Log("                              input size (levels 4-6 default to 2 on inputs");
+    Log("                              of 10000+ crossings, 0 below)");
     Log("  --dijkstra-strategy=S       unidirectional, alternating, bidirectional");
     Log("  --start-max-dist=N          Initial Dijkstra max search distance");
     Log("  --final-max-dist=N          Final Dijkstra max search distance");
@@ -593,14 +596,27 @@ std::optional<Config> ParseArguments(int argc, char* argv[])
 // Simplification
 //==============================================================================
 
+/// Inputs with at least this many crossings get the local pattern pass at
+/// levels 4-6, at kLocalPassLevel. Smaller ones keep local_opt_level = 0.
+/// knoodleidentify's seed uses the same rule; keep this equal to
+/// klut_identify::IdentifyParams::seed_local_opt_min_cx.
+constexpr Int kLocalPassMinCrossings = 10000;
+
+/// local_opt_level used above kLocalPassMinCrossings: Reidemeister I and II.
+/// Level 4 (all local patterns) costs 25-50% more on compact knots for no gain.
+constexpr int kLocalPassLevel = 2;
+
 /**
  * @brief Build a PDC_T::Simplify_Args_T from --simplify-level's coarse preset,
  *        with any explicit Simplify_Args_T-field flags applied on top. splitQ
  *        is always true -- it is an internal simplification-quality knob
  *        (splitQ=false makes Reapr skip multi-component diagrams outright),
  *        not the output-shape choice --unite/--split controls.
+ *
+ * @param input_crossings The crossing count of the knot about to be simplified.
+ *        It decides whether levels 4-6 run the local pass (see below).
  */
-PDC_T::Simplify_Args_T BuildSimplifyArgs(const Config& config)
+PDC_T::Simplify_Args_T BuildSimplifyArgs(const Config& config, const Int input_crossings)
 {
     PDC_T::Simplify_Args_T args;
     args.splitQ = true;
@@ -614,16 +630,25 @@ PDC_T::Simplify_Args_T BuildSimplifyArgs(const Config& config)
     //   benchmarking other simplifiers against a pure R1 / R1+R2 / full-local
     //   pass.
     //
-    //   Levels 4-6 are the tuned PRODUCTION pipeline (reroute/disconnect/Reapr)
-    //   and deliberately keep local_opt_level = 0: Henrik's performance testing
-    //   found the local pass does not help (slightly hurts) once rerouting is
-    //   engaged on large diagrams, so the default path leaves it off. Local and
-    //   reroute are orthogonal, so the 3->4 boundary is intentionally not a
-    //   strict superset.
+    //   Levels 4-6 are the tuned PRODUCTION pipeline (reroute/disconnect/Reapr).
+    //   Below kLocalPassMinCrossings they keep local_opt_level = 0, as tuned on
+    //   small diagrams: there the local pass costs 15-30% and removes nothing
+    //   rerouting would not (Henrik's testing; klut_bench; 2026-12 size sweeps).
+    //   From kLocalPassMinCrossings up they run R1+R2 first. On polygons full
+    //   of small kinks rerouting alone slows down sharply with size -- 45x
+    //   slower on a 9.5M-crossing smoothed polygon, back to the 2025 speed with
+    //   the pass on -- while on random-walk and compact lattice knots the pass
+    //   is neutral at that size (2026-12 measurements: neutral +-10% on
+    //   Gaussian random polygons of 143k-1.9M crossings, confined walks of
+    //   0.2-1.1M and a 2.5M-crossing lattice cube knot; level 4 costs 25-50%
+    //   on the compact ones). Local and reroute are orthogonal, so the 3->4
+    //   boundary is intentionally not a strict superset.
+    const bool large = (input_crossings >= kLocalPassMinCrossings);
     args.local_opt_level = static_cast<Knoodle::UInt8>(
         config.simplify_level == 1 ? 1 :
         config.simplify_level == 2 ? 2 :
-        config.simplify_level == 3 ? 4 : 0);
+        config.simplify_level == 3 ? 4 :
+        (config.simplify_level >= 4 && large) ? kLocalPassLevel : 0);
     args.rerouteQ    = (config.simplify_level >= 4);
     args.disconnectQ = (config.simplify_level >= 5);
 

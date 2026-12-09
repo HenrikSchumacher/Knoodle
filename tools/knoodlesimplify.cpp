@@ -165,7 +165,9 @@ SimplifiedKnot SimplifyKnot(InputKnot& input, const Config& config,
         all_pdc.Push(PD_T::Unknot(validColor(color)));
     }
 
-    const PDC_T::Simplify_Args_T args = BuildSimplifyArgs(config);
+    // The crossing count decides whether levels 4-6 run the local pass
+    // (kLocalPassMinCrossings). One decision per knot, from its whole input.
+    const PDC_T::Simplify_Args_T args = BuildSimplifyArgs(config, input.total_crossings);
 
     // Printed from the very object about to be passed, so there is no
     // second code path to drift. See PrintSimplifyArgs.
@@ -1061,7 +1063,11 @@ int main(int argc, char* argv[])
         const auto report = WriteDiagnosticReport("knoodlesimplify", {
             { "command line",     "  " + invocation + "\n" },
             { "input files",      inputs },
-            { "simplify options", "  " + ToString(BuildSimplifyArgs(config)) + "\n" },
+            { "simplify options", "  " + ToString(BuildSimplifyArgs(config, 0)) + "\n"
+                                  "  (shown for a small input; from "
+                                  + std::to_string(kLocalPassMinCrossings)
+                                  + " crossings up, levels 4-6 use local_opt_level = "
+                                  + std::to_string(kLocalPassLevel) + ")\n" },
             { "what to send",
               "  This file, plus the input file(s) listed above.\n"
               "  The failing intermediate diagram and its 3D embedding live inside\n"

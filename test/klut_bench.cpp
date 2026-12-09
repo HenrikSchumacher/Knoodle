@@ -369,12 +369,14 @@ int main(int argc, char* argv[])
     Int band_escalate = ki::IdentifyParams{}.deep_cx;   // --escalate-band=C: deep rounds only while stalled <= C
     ki::Size_T rot_trials   = ki::IdentifyParams{}.rot; // --rot=N: reprojections per embedding
     ki::Size_T seed_local_opt = ki::IdentifyParams{}.seed_local_opt; // --seed-local-opt=N: seed
-                                                        // local_opt_level (0=off default,1=R1,2=R1+R2,
-                                                        // 4=all local). See klut_identify.hpp finding.
-                                                        // WARNING: level 4 is UNSOUND today (GitHub
-                                                        // issue #33) -- it can change the knot type,
-                                                        // so a benchmark run at 4 measures wrong
-                                                        // answers. Default 0 is unaffected.
+                                                        // local_opt_level (0=off,1=R1,2=R1+R2,4=all
+                                                        // local) at EVERY size: it also sets the
+                                                        // min-cx below to 0, since the pool is far
+                                                        // below the default threshold.
+                                                        // See klut_identify.hpp finding.
+    Int seed_local_opt_min_cx = ki::IdentifyParams{}.seed_local_opt_min_cx; // --seed-local-opt-min-cx=C:
+                                                        // apply seed_local_opt only from C crossings up
+    bool seed_local_opt_min_cx_given = false;
     int seed_reroute = ki::IdentifyParams{}.seed_reroute ? 1 : 0; // --seed-reroute=0/1 (default 1);
                                                         // 0 + --seed-local-opt=4 = local-only seed
     Int polygon_edges = 0;       // --polygon-edges=N: random-polygon firehose mode (N-gon knots)
@@ -403,7 +405,16 @@ int main(int argc, char* argv[])
         else if (a.rfind("--escalate-cap=", 0) == 0) cap_escalate = static_cast<ki::Size_T>(std::stoull(v("--escalate-cap=")));
         else if (a.rfind("--escalate-band=", 0) == 0) band_escalate = static_cast<Int>(std::stoll(v("--escalate-band=")));
         else if (a.rfind("--rot=", 0) == 0) rot_trials = static_cast<ki::Size_T>(std::stoull(v("--rot=")));
-        else if (a.rfind("--seed-local-opt=", 0) == 0) seed_local_opt = static_cast<ki::Size_T>(std::stoull(v("--seed-local-opt=")));
+        else if (a.rfind("--seed-local-opt=", 0) == 0)
+        {
+            seed_local_opt = static_cast<ki::Size_T>(std::stoull(v("--seed-local-opt=")));
+            if (!seed_local_opt_min_cx_given) { seed_local_opt_min_cx = 0; }
+        }
+        else if (a.rfind("--seed-local-opt-min-cx=", 0) == 0)
+        {
+            seed_local_opt_min_cx = std::stoll(v("--seed-local-opt-min-cx="));
+            seed_local_opt_min_cx_given = true;
+        }
         else if (a.rfind("--seed-reroute=", 0) == 0) seed_reroute = std::stoi(v("--seed-reroute="));
         else if (a.rfind("--polygon-edges=", 0) == 0) polygon_edges = std::stoll(v("--polygon-edges="));
         else if (a.rfind("--polygon-seed=", 0) == 0)  polygon_seed = std::stoull(v("--polygon-seed="));
@@ -419,6 +430,7 @@ int main(int argc, char* argv[])
                                   .deep_cx = band_escalate, .rot = rot_trials,
                                   .max_cx = static_cast<Int>(c_max),
                                   .seed_local_opt = seed_local_opt,
+                                  .seed_local_opt_min_cx = seed_local_opt_min_cx,
                                   .seed_reroute = (seed_reroute != 0) };
 
     std::cout << "klut_bench: KLUT Identify-path throughput\n"
@@ -426,6 +438,7 @@ int main(int argc, char* argv[])
               << "  per_c=" << per_c << "  cap=" << cap << "  iters=" << iters
               << "  n0=" << static_cast<long long>(n0)
               << "  seed-local-opt=" << static_cast<long long>(seed_local_opt)
+              << " (from " << static_cast<long long>(seed_local_opt_min_cx) << " cx)"
               << "  seed-reroute=" << seed_reroute << "\n\n";
 
     // Build the table and pre-load (single-threaded) so parallel reads are safe.

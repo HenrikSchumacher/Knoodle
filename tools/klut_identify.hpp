@@ -48,23 +48,33 @@ struct IdentifyParams
                           // (tuned via klut_bench: ~all of rot=1's speed, 5x the margin)
     Int    max_cx = static_cast<Int>(Klut::max_crossing_count);  // 13
 
-    // Experimental seed-Simplify knobs, kept for benchmarking (klut_bench's
-    // --seed-local-opt / --seed-reroute). Defaults reproduce the tuned hot path
-    // exactly, so leaving them here does NOT change Identify's behavior.
+    // Seed-Simplify knobs (klut_bench's --seed-local-opt, --seed-local-opt-min-cx,
+    // --seed-reroute). Below seed_local_opt_min_cx crossings the defaults are
+    // the tuned small-diagram hot path: reroute, no local pass.
     //
     // Finding (2026-07, klut_bench): a local-only seed (seed_reroute=false,
     // seed_local_opt=4) beats the reroute seed only on trivially small diagrams
     // (~<=5 crossings: +15..32% at 3-4 crossings), and loses above that as local
-    // moves stall and force Reapr escalation. Not worth a size-adaptive branch --
-    // the reroute default (seed_local_opt=0, seed_reroute=true) stays.
-    // WARNING (2026-08-14): seed_local_opt = 4 is currently UNSOUND, not merely
-    // slow. It enables the assisted R_IIa patterns, which half-apply on a
-    // locked diagram and can change the knot type -- see GitHub issue #33 and
-    // test/local_moves_check. The July finding below concerns speed and was
-    // measured before that was known; treat its level-4 numbers as suspect.
-    // The default of 0 is unaffected.
-    Size_T seed_local_opt = 0;  // local_opt_level for the seed: 0=off (default), 1=R1,
-                                // 2=R1+R2, 4=all local patterns.
+    // moves stall and force Reapr escalation. Re-measured 2026-12 on the
+    // klut_bench pool (6-24 crossings): adding R1+R2 to the reroute seed costs
+    // +17% identify time, all local patterns +36% plus Reapr escalations.
+    // (Level 4 could change the knot type from 2026-07-25 until e4ebccc3,
+    // 2026-08-15: GitHub issue #33, now guarded by test/local_moves_check. The
+    // July level-4 numbers above were measured in that window.)
+    //
+    // Large inputs are the other way round (2026-12, from a 33M-vertex
+    // Clisby-smoothed polygon): on its 9.5M-crossing diagram the reroute
+    // seed with no local pass took ~100 s against ~2 s with R1+R2 first, and the
+    // gap grows with size on such kinky polygons (1.4x at 6k crossings, 8x at
+    // 850k). On random-walk and lattice knots of 100k+ crossings the pass is
+    // neutral. So the seed runs R1+R2 from seed_local_opt_min_cx crossings up,
+    // and stays exactly as tuned (no local pass) below that.
+    Size_T seed_local_opt = 2;  // local_opt_level for the seed on inputs of at least
+                                // seed_local_opt_min_cx crossings: 0=off, 1=R1,
+                                // 2=R1+R2 (default), 4=all local patterns.
+    Int    seed_local_opt_min_cx = 10000;  // smaller inputs get local_opt_level 0.
+                                // 0 = apply seed_local_opt at every size. Keep equal
+                                // to knoodlesimplify's kLocalPassMinCrossings.
     bool   seed_reroute = true; // rerouteQ for the seed. false + seed_local_opt>0 = a
                                 // local-only seed (no Dijkstra reroute).
 };
@@ -175,7 +185,9 @@ IdentifyInto(Klut& table, PDC_T& work, PDC_T& temp, Reapr_T& reapr,
         PDC_T::Simplify_Args_T a{};
         a.embedding_trials = Size_T{0};
         a.canonicalizeQ    = false;
-        a.local_opt_level  = static_cast<Knoodle::UInt8>(q.seed_local_opt);  // default 0: no-op
+        a.local_opt_level  = (work.TotalCrossingCount() >= q.seed_local_opt_min_cx)
+                           ? static_cast<Knoodle::UInt8>(q.seed_local_opt)   // large input: R1+R2
+                           : Knoodle::UInt8(0);                              // small: as tuned
         a.rerouteQ         = q.seed_reroute;                                 // default true: no-op
         work.Simplify(reapr, a);
         if( work.ColorCount() != Int(1) ) { R.component_error = true; }  // pass-reduce must preserve components
