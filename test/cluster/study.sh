@@ -34,6 +34,9 @@
 #   STUDY_TIME   per-task wall-clock limit           (default 12:00:00)
 #   STUDY_MEM    per-task memory                     (default 32G)
 #   EXCLUSIVE    1 = one task per node, for timing   (default 1)
+#   CONSTRAINT   node features for --constraint, for the build and every task
+#                (default none). Name ONE CPU type: timings are comparable only
+#                on one type, and PolyFold always builds with -march=native.
 #
 set -euo pipefail
 
@@ -59,7 +62,7 @@ MODULES="" ; CXX="clang++" ; MARCH="native"
 PARTITION="" ; ACCOUNT="" ; QOS=""
 DISCO="$HOME/disco-backbiting" ; UMFPACK="0"
 STUDY_OUT="${SCRATCH:-$HOME/scratch}/knoodle_study"
-STUDY_TIME="12:00:00" ; STUDY_MEM="32G" ; EXCLUSIVE="1"
+STUDY_TIME="12:00:00" ; STUDY_MEM="32G" ; EXCLUSIVE="1" ; CONSTRAINT=""
 # shellcheck disable=SC1090
 [ -n "$CONF" ] && source "$CONF"
 
@@ -74,6 +77,7 @@ sched_flags() {
     [ -n "$PARTITION" ]    && SCHED_FLAGS+=(--partition="$PARTITION") || true
     [ -n "$ACCOUNT" ]      && SCHED_FLAGS+=(--account="$ACCOUNT")     || true
     [ -n "$QOS" ]          && SCHED_FLAGS+=(--qos="$QOS")             || true
+    [ -n "$CONSTRAINT" ]   && SCHED_FLAGS+=(--constraint="$CONSTRAINT") || true
 }
 
 # The task file's commands, without blank lines and comments.
@@ -82,7 +86,7 @@ task_lines() { grep -v '^[[:space:]]*\(#\|$\)' "$1"; }
 cmd_config() {
     echo "config file : ${CONF:-<none, using defaults>}"
     for v in MODULES CXX MARCH PARTITION ACCOUNT QOS DISCO UMFPACK STUDY_OUT \
-             STUDY_TIME STUDY_MEM EXCLUSIVE; do
+             STUDY_TIME STUDY_MEM EXCLUSIVE CONSTRAINT; do
         printf '  %-12s = %s\n' "$v" "${!v}"
     done
 }
@@ -124,8 +128,11 @@ cmd_build() {
             echo "knoodle    $(git -C "$REPO" describe --always --dirty --tags)"
             echo "disco      $(git -C "$DISCO" describe --always --dirty --tags)"
             echo "harness    $harness"
-            echo "cxx        $CXX ($("$CXX" --version 2>/dev/null | head -1))"
+            # CXX may carry flags, and the compiler may exist only under the modules.
+            echo "cxx        $CXX ($(bash -lc "${ml}$CXX --version" 2>/dev/null | head -1))"
+            echo "modules    ${MODULES:-none}"
             echo "march      $MARCH"
+            echo "constraint ${CONSTRAINT:-none}"
         } > "$BIN/VERSIONS"
         cat "$BIN/VERSIONS"
     fi
