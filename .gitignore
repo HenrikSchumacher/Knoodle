@@ -103,6 +103,8 @@ test/intersection3d_check
 test/intersection_flag_reset_check
 test/klut_bench
 test/klut_bench_boost
+test/simplify_study
+test/simplify_study_plain
 test/klut_identify_check
 test/klut_identify_random_check
 test/knoodle_io_check

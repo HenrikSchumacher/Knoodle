@@ -88,6 +88,8 @@ key_roundtrip_probe	test	plain	-	--up-to-crossing=12	-	=	Total keys: [1-9][0-9]*
 knoodle_io_check	test	plain	-	-	-	=	\([1-9][0-9]* checks, 0 failed\)	plain
 klut_bench	bench	umfpack	-	-	-	=	-	-
 klut_bench_boost	bench	boost_umfpack	klut_bench.cpp	-	-	=	-	-
+simplify_study	bench	umfpack	-	-	-	=	-	-
+simplify_study_plain	bench	plain	simplify_study.cpp	-	-	=	-	-
 klut_check	test	homfly_umfpack	-	--up-to-crossing=8	-	=	klut_check: [1-9][0-9]* keys	homfly_umfpack
 klut_e2e	test	plain	-	--up-to-crossing=8 --per-crossing=3	-	=	sampled [1-9][0-9]* of [1-9][0-9]* keys	plain
 klut_identify_check	test	umfpack	-	-	-	=	-	umfpack

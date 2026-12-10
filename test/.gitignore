@@ -13,6 +13,8 @@ inflate_check
 klut_check
 klut_bench
 klut_bench_boost
+simplify_study
+simplify_study_plain
 alexander_normalization_check
 canon_check
 component_check
