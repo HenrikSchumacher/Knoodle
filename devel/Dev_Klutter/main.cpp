@@ -1,4 +1,4 @@
-//#define NDEBUG
+#define NDEBUG
 
 //#define TOOLS_ENABLE_PROFILER
 #define TOOLS_AGGRESSIVE_INLINING
@@ -64,10 +64,10 @@ int main()
         path / "Klutter",
         path / "Klut",
         {
-            .c_min            = 14,
-            .c_max            = 14,
+            .c_min            =  3,
+            .c_max            = 13,
             
-            .thread_count     = 10,
+            .thread_count     =  8,
             .embedding_trials = 20,
             .rotation_trials  = 20,
             .max_iter         = 100
@@ -76,6 +76,5 @@ int main()
     
     return EXIT_SUCCESS;
 }
-
 
 // TODO: Kutter2::Subklutter::GenerateUnidentified -- check precision issue in Reapr.

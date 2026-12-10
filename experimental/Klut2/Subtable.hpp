@@ -27,12 +27,14 @@ public:
     
 private:
     
-    Size_T c_count = 0;
-    Path_T k_file;
-    Path_T n_file;
+    Size_T crossing_count = 0;
+    Path_T table_file;
+    Path_T symbol_file;
     
     Lut_T lut;
-    NameList_T knot_names;
+//    NameList_T knot_names;
+    
+    KnotSymbolList_T symbols;
     
     bool loadedQ = false;
     bool failedQ = false;
@@ -42,13 +44,13 @@ public:
     Subtable() = default;
     
     Subtable(
-        const Size_T crossing_count,
-        cref<Path_T> key_file,
-        cref<Path_T> name_file
+        const Size_T crossing_count_,
+        cref<Path_T> table_file_,
+        cref<Path_T> symbol_file_
     )
-    :   c_count { crossing_count }
-    ,   k_file  { key_file       }
-    ,   n_file  { name_file      }
+    :   crossing_count { crossing_count_ }
+    ,   table_file     { table_file_     }
+    ,   symbol_file    { symbol_file_    }
     {
         
         constexpr auto msg = ct_string(". Aborting with empty table.");
@@ -64,55 +66,142 @@ public:
         // many crossings (see Klut's constructor). A file that cannot even be
         // checked -- e.g., under a directory without search permission -- is;
         // and the throwing overload of exists would escape this constructor.
-        std::error_code k_ec;
-        std::error_code n_ec;
+        std::error_code table_ec;
+        std::error_code symbol_ec;
 
         // exists(path, ec) returns false for a missing file too, with ec CLEAR.
         // Only a set ec means the check itself failed.
-        const bool k_existsQ = std::filesystem::exists(k_file, k_ec);
-        const bool n_existsQ = std::filesystem::exists(n_file, n_ec);
+        const bool table_file_existsQ = std::filesystem::exists(table_file, table_ec);
+        const bool symbol_file_existsQ = std::filesystem::exists(symbol_file, symbol_ec);
 
-        if( k_ec )
+        if( table_ec )
         {
-            Msgr::eprint("Subtable", "Could not check for \"", k_file, "\": ", k_ec.message(), msg);
+            Msgr::eprint("Subtable", "Could not check for \"", table_file, "\": ", table_ec.message(), msg);
         }
 
-        if( n_ec )
+        if( symbol_ec )
         {
-            Msgr::eprint("Subtable", "Could not check for \"", n_file, "\": ", n_ec.message(), msg);
+            Msgr::eprint("Subtable", "Could not check for \"", symbol_file, "\": ", symbol_ec.message(), msg);
         }
         
-        if( !k_existsQ )
+        if( !table_file_existsQ )
         {
-            Msgr::eprint("Subtable", "Could not find file \"", k_file, "\"", msg);
+            Msgr::eprint("Subtable", "Could not find file \"", table_file, "\"", msg);
             Fail();
             return;
         }
         
-        if( !n_existsQ )
+        if( !symbol_file_existsQ )
         {
-            Msgr::eprint("Subtable", "Could not find file \"", n_file, "\"", msg);
+            Msgr::eprint("Subtable", "Could not find file \"", symbol_file, "\"", msg);
             Fail();
             return;
         }
         
-        lut = Lut_T::FromFile(k_file);
+        lut = Lut_T::FromFile(table_file);
         
         if( lut.FailedQ() )
         {
-            Msgr::eprint("Read", "Could not load key lookup table", msg );
+            Msgr::eprint("Subtable", "Could not load key lookup table", msg );
             Fail();
             return;
         }
 
-        knot_names = NameList_T::FromFile(n_file);
+        // TODO: Insert some checks. Use compressed format.
         
-        if( std::cmp_equal(knot_names.CharCount(), 0) )
+        // Must be compatible with Klutter_T::ExportKnotSymbols.
+        
         {
-            Msgr::eprint("Read", "Could not load name lookup table", msg );
-            Fail();
-            return;
+            Tools::InString s (symbol_file);
+
+            if( s.FailedQ() )
+            {
+                Msgr::eprint("Subtable", "Could not find symbol file \"", symbol_file,"\"", msg);
+                Fail();
+                return;
+            }
+            
+            Size_T cc_count = 0;
+            Id_T   knot_count = 0;
+            
+            s.SkipChars("crossing_count ");
+            s.Take(cc_count);
+            s.SkipChar('\n');
+            
+            if( s.FailedQ() )
+            {
+                Msgr::eprint("Subtable", "Could not read the first header line of symbol file \"", symbol_file,"\"", msg);
+                failedQ = true;
+                return;
+            }
+        
+            if( cc_count != crossing_count )
+            {
+                Msgr::eprint("Subtable", "Crossing count in symbol file \"", symbol_file, "\" is ", cc_count, " but it should be ", crossing_count, msg);
+                failedQ = true;
+                return;
+            }
+            
+             
+            s.SkipChars("knot_count ");
+            s.Take(knot_count);
+//            s.SkipChar('\n');
+            
+            if( s.FailedQ() )
+            {
+                Msgr::eprint("Subtable", "Could not read the second header line of symbol file \"", symbol_file,"\"", msg);
+                failedQ = true;
+                return;
+            }
+            
+            symbols = KnotSymbolList_T(knot_count);
+        
+            KnotSymbol_T K;
+            K.c = static_cast<KnotSymbol_T::C_T>(crossing_count);
+            
+            Underlying_T<KnotSymbol_T::Coset_T> coset;
+            
+            for( Id_T i = 0; i < symbols.Size(); ++i )
+            {
+//                s.Take(K);
+                
+                if( s.CurrentChar() == ' ' )
+                {
+                    s.SkipChar(' ');
+                    s.Take(coset);
+                    K.coset = KnotSymbol_T::Coset_T(coset);
+                }
+                else
+                {
+                    s.SkipChar('\n');
+                    s.Take(K.id);
+                    s.SkipChar(' ');
+                    s.Take(K.altQ);
+                    s.SkipChar(' ');
+                    s.Take(coset);
+                    K.coset = KnotSymbol_T::Coset_T(coset);
+                }
+                
+                if( s.FailedQ() )
+                {
+                    Msgr::eprint("Subtable", "Reading symbol ", i, " from file \"", symbol_file, "\" failed. Current position = ", s.Position(), "; current character code = ", static_cast<int>(s.CurrentChar()), msg
+                    );
+                    failedQ = true;
+                    return;
+                }
+                symbols[i] = K;
+            }
+            
+            s.SkipChar('\n');
+            
+            if( s.FailedQ() || std::cmp_equal(symbols.Size(), 0) )
+            {
+                Msgr::eprint("Read", "Could not load knot symbols", msg );
+                Fail();
+                return;
+            }
         }
+
         
         loadedQ = !failedQ;
     }
@@ -139,7 +228,7 @@ private:
     {
         // We intentionally use methods the will deallocate (and maybe reallocate) buffers.
         lut = Lut_T{};
-        knot_names = NameList_T{};
+        symbols = KnotSymbolList_T{};
         failedQ = true;
         loadedQ = false;
     }
@@ -148,7 +237,7 @@ public:
     
     Size_T CrossingCount() const
     {
-        return c_count;
+        return crossing_count;
     }
     
     Size_T KeyCount() const
@@ -158,7 +247,7 @@ public:
     
     Size_T KnotTypeCount() const
     {
-        return ToSize_T(knot_names.StringCount());
+        return ToSize_T(symbols.Size());
     }
     
     Size_T AllocatedByteCount() const
@@ -166,14 +255,9 @@ public:
         Size_T byte_count = 0;
         
         byte_count += lut.AllocatedByteCount();
-        byte_count += knot_names.AllocatedByteCount();
+        byte_count += symbols.AllocatedByteCount();
                 
         return byte_count;
-    }
-    
-    Size_T MaxNameSize() const
-    {
-        return knot_names.MaxStringSize();
     }
     
     Lut_T::FindResult_T FindId( cref<Key_T> key ) const
@@ -181,24 +265,145 @@ public:
         return lut.Find(key);
     }
     
-    std::string_view KnotName( Id_T id ) const
+    KnotSymbol_T Symbol( Id_T id ) const
     {
-        return knot_names[id];
+        // TODO: Bound checks.
+        return symbols[id];
     }
     
-    std::string_view FindName( cref<Key_T> key )
+    /*!@brief Lookup the `key_count` keys in `keys` and write the resulting knot classes to `knot_symbols`.*/
+    void Find( cptr<Key_T> keys, mptr<KnotSymbol_T> knot_symbols, Size_T key_count )
     {
-        Lut_T::FindResult_T result = lut.Find(key);
+        PD_T pd (crossing_count);
+        pd.Unlock();
         
-        switch( result.err )
+        // Create a lambda that allows us to reuse pd.
+        auto find = [&pd,this]( cref<Key_T> key ) -> KnotSymbol_T
         {
-            case Flag_T::Success      : return KnotName(result.val);
-            case Flag_T::NotLoaded    : return "NotLoaded";
-            case Flag_T::Failed       : return "Failed";
-            case Flag_T::NotFound     : return "NotFound";
-            case Flag_T::InvalidQuery : return "InvalidQuery";
-            default                   : return "Failed";
+            Lut_T::FindResult_T r = lut.Find(key);
+            
+            // TODO: Compressed storage.
+            
+            switch( r.err )
+            {
+                case Flag_T::Success      : return symbols[r.val];
+                case Flag_T::NotLoaded    : return KnotSymbol_T::Invalid();
+                case Flag_T::Failed       : return KnotSymbol_T::Invalid();
+                case Flag_T::NotFound     : break;
+                case Flag_T::InvalidQuery : return KnotSymbol_T::Invalid();
+                default                   : return KnotSymbol_T::Invalid();
+            }
+            
+            ReadKey(pd,key);
+            
+            // g == Chiral::Group::m;
+            pd.ChiralityTransform(1,0);
+            
+            r = lut.Find(ToKey(pd));
+            
+            switch( r.err )
+            {
+                case Flag_T::Success      : return symbols[r.val] * Chiral::Group::m;
+                case Flag_T::NotFound     : break;
+                default                   : return KnotSymbol_T::Invalid();
+            }
+            
+            // g == Chiral::Group::mr;
+            pd.ChiralityTransform(0,1);
+            
+            r = lut.Find(ToKey(pd));
+            
+            switch( r.err )
+            {
+                case Flag_T::Success      : return symbols[r.val] * Chiral::Group::mr;
+                case Flag_T::NotFound     : break;
+                default                   : return KnotSymbol_T::Invalid();
+            }
+            
+            // g == Chiral::Group::r;
+            pd.ChiralityTransform(1,0);
+            
+            r = lut.Find(ToKey(pd));
+            
+            switch( r.err )
+            {
+                case Flag_T::Success      : return symbols[r.val] * Chiral::Group::r;
+                case Flag_T::NotFound     : break;
+                default                   : return KnotSymbol_T::Invalid();
+            }
+            
+            return KnotSymbol_T::Unknown();
+        };
+        
+        for( Size_T k = 0; k < key_count; ++k )
+        {
+            knot_symbols[k] = find(keys[k]);
         }
+    }
+    
+    KnotSymbol_T Find( cref<Key_T> key )
+    {
+        KnotSymbol_T r;
+        
+        Find( &key, &r, Size_T{1} );
+        
+        return r;
+//
+//        Lut_T::FindResult_T r = lut.Find(key);
+//                
+//        // TODO: Compressed storage.
+//        
+//        switch( r.err )
+//        {
+//            case Flag_T::Success      : return symbols[r.val];
+//            case Flag_T::NotLoaded    : return KnotSymbol_T::Invalid();
+//            case Flag_T::Failed       : return KnotSymbol_T::Invalid();
+//            case Flag_T::NotFound     : break;
+//            case Flag_T::InvalidQuery : return KnotSymbol_T::Invalid();
+//            default                   : return KnotSymbol_T::Invalid();
+//        }
+//        
+//        // TODO: This allocation is a bit nasty when we want to look up many keys at once.
+//        PD_T pd = FromKey(key);
+//        pd.Unlock();
+//        
+//        // g == Chiral::Group::m;
+//        pd.ChiralityTransform(1,0);
+//        
+//        r = lut.Find(ToKey(pd));
+//        
+//        switch( r.err )
+//        {
+//            case Flag_T::Success      : return symbols[r.val] * Chiral::Group::m;
+//            case Flag_T::NotFound     : break;
+//            default                   : return KnotSymbol_T::Invalid();
+//        }
+//        
+//        // g == Chiral::Group::mr;
+//        pd.ChiralityTransform(0,1);
+//        
+//        r = lut.Find(ToKey(pd));
+//        
+//        switch( r.err )
+//        {
+//            case Flag_T::Success      : return symbols[r.val] * Chiral::Group::mr;
+//            case Flag_T::NotFound     : break;
+//            default                   : return KnotSymbol_T::Invalid();
+//        }
+//        
+//        // g == Chiral::Group::r;
+//        pd.ChiralityTransform(1,0);
+//        
+//        r = lut.Find(ToKey(pd));
+//        
+//        switch( r.err )
+//        {
+//            case Flag_T::Success      : return symbols[r.val] * Chiral::Group::r;
+//            case Flag_T::NotFound     : break;
+//            default                   : return KnotSymbol_T::Invalid();
+//        }
+//        
+//        return KnotSymbol_T::Unknown();
     }
     
     template<IntQ T = Lut_T::Byte_T, IntQ ExtInt = Size_T>
@@ -212,9 +417,14 @@ public:
         return lut.Values();
     }
                    
-    const StringList<NameList_T::Int> & KnotNames() const
+//    const StringList<NameList_T::Int> & KnotNames() const
+//    {
+//        return knot_names;
+//    }
+    
+    const KnotSymbolList_T & KnotSymbols() const
     {
-        return knot_names;
+        return symbols;
     }
     
 }; // class Subtable

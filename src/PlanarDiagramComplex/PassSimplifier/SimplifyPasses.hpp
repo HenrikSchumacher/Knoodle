@@ -31,13 +31,13 @@ struct SimplifyPasses_TArgs
 
 friend std::string ToString( cref<SimplifyPasses_TArgs> targs )
 {
-    return "{ restart_after_successQ = " + ToString(targs.restart_after_successQ)
-         + ", restart_after_failureQ = " + ToString(targs.restart_after_failureQ)
-         + ", restart_walk_backQ = " + ToString(targs.restart_walk_backQ)
-         + ", interleave_over_underQ = " + ToString(targs.interleave_over_underQ)
-         + ", R_II_blockingQ = " + ToString(targs.R_II_blockingQ)
-         + ", R_II_forwardQ = " + ToString(targs.R_II_forwardQ)
-         + " }";
+    return OutString( "{ restart_after_successQ = ", targs.restart_after_successQ
+         , ", restart_after_failureQ = ", targs.restart_after_failureQ
+         , ", restart_walk_backQ = ", targs.restart_walk_backQ
+         , ", interleave_over_underQ = ", targs.interleave_over_underQ
+         , ", R_II_blockingQ = ", targs.R_II_blockingQ
+         , ", R_II_forwardQ = ", targs.R_II_forwardQ
+         , " }");
 }
 
 

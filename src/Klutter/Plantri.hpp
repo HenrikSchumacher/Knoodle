@@ -184,6 +184,7 @@ void LoadPlantriPDCodes(
                 // We collect the chirality transforms of the _original_ diagram, not the simplified one.
 
                 PD_T pd_1 = pd_0.CachelessCopy();
+                pd_1.Unlock();
                 pd_1.ChiralityTransform(mirrorQ,reverseQ);
 
                 const Key_T key_1 = ToKey(pd_1);

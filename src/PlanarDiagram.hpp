@@ -186,11 +186,8 @@ namespace Knoodle
         // Move assignment operator
         PlanarDiagram & operator=( PlanarDiagram && other ) noexcept  = default;
  
-    private:
-        
-        /*!@brief This constructor is supposed to only allocate and initialize all relevant buffers.
-         *  Data has to be filled in manually. Only for internal use.
-         */
+    public:
+        /*!@brief This constructor is supposed to only allocate and initialize as invalid diagram */
         
         template<IntQ ExtInt>
         PlanarDiagram( const ExtInt max_crossing_count_ )
@@ -213,6 +210,7 @@ namespace Knoodle
             // needs to know all member variables
         }
         
+    private:
         
         /*!@brief This constructor is supposed to only allocate all relevant buffers.
          *  Data has to be filled in manually. Only for internal use.
@@ -370,7 +368,7 @@ namespace Knoodle
         
         
         
-        /*!@brief Create a new planar diagram with the copied of this one, but with the internal buffers large enough for at least `new_max_crossing_count` crossings. Caches will be cleared. */
+        /*!@brief Create a new planar diagram with a copy of this one, but with the internal buffers large enough for at least `new_max_crossing_count` crossings. Caches will be cleared. */
         PD_T CreateEnlarged( const Int new_max_crossing_count ) const
         {
             // needs to know all member variables
@@ -667,9 +665,10 @@ namespace Knoodle
 //            return validQ;
 //        }
         
-
+    private:
+        
         /*!@brief Apply a reflection and/or reversal. This method works in-place.*/
-        void ChiralityTransform( const bool mirrorQ, const bool reverseQ )
+        void ChiralityTransform_Private( const bool mirrorQ, const bool reverseQ )
         {
             if( !mirrorQ && !reverseQ )
             {
@@ -713,19 +712,42 @@ namespace Knoodle
         }
         
         /*!@brief Apply a reflection and/or reversal. This method works in-place.*/
-        void ChiralityTransform( const Chiral::Group g )
+        void ChiralityTransform_Private( const Chiral::Group g )
         {
             using Chiral::Group;
             
             switch( g )
             {
                 case Group::e  : return;
-                case Group::m  : ChiralityTransform( 1, 0 );
-                case Group::r  : ChiralityTransform( 0, 1 );
-                case Group::mr : ChiralityTransform( 1, 1 );
+                case Group::m  : ChiralityTransform(1, 0);
+                case Group::r  : ChiralityTransform(0, 1);
+                case Group::mr : ChiralityTransform(1, 1);
                 default: return;
             }
         }
+
+    public:
+        
+        /*!@brief **UNSAFE** Apply a reflection and/or reversal. This method works in-place.*/
+        int ChiralityTransform( const bool mirrorQ, const bool reverseQ )
+        {
+            if( LockedQ() ) { LockMessage( "ChiralityTransform" ); return 1; }
+            
+            ChiralityTransform_Private( mirrorQ, reverseQ );
+            
+            return 0;
+        }
+        
+        /*!@brief **UNSAFE** Apply a reflection and/or reversal. This method works in-place.*/
+        int ChiralityTransform( const Chiral::Group g )
+        {
+            if( LockedQ() ) { LockMessage( "ChiralityTransform" ); return 1; }
+            
+            ChiralityTransform_Private( g );
+            
+            return 0;
+        }
+
         
         /*!@brief Return the color of the active arc with lowest index. */
         Int FirstColor() const

@@ -61,8 +61,9 @@ namespace Knoodle
         
         struct FindResult_T
         {
-            const Value_T & val;
-            ErrorFlag_T     err = ErrorFlag_T::Failed;
+//            const Value_T & val;
+            Value_T val;
+            ErrorFlag_T err = ErrorFlag_T::Failed;
             
             friend std::string ToString( const FindResult_T & r )
             {

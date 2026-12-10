@@ -1,3 +1,5 @@
+// TODO: Make Subklutter private.
+
 struct Subklutter
 {
     using Class_T = Subklutter;
@@ -8,8 +10,12 @@ struct Subklutter
     std::vector<KeySet_T> unidentified_buckets;
     std::vector<Key_T> stack;
     
-    Int crossing_count   = 0;
-    Id_T unidentified_id = 0;
+    // I am not so happy having pointer here that is not hidden; preferably, this would be a reference to be set by the constructor. Alas, at the time the constructor is called, the list of knot symbols is not yet loaded and the final pointer is unknown.
+    // So, this is brittle, but Subklutter is not supposed to be used outside Klutter, so it might be okay.
+    const KnotSymbol_T * symbols = nullptr;
+    
+    Int  crossing_count = 0;
+    Id_T unidentified_id  = 0;
     
 public:
     
@@ -32,7 +38,7 @@ public:
     Subklutter() = delete;
     
     Subklutter( const Int crossing_count_ )
-    :   crossing_count( crossing_count_ )
+    :   crossing_count { crossing_count_ }
     {}
     
     ~Subklutter() = default;
@@ -51,12 +57,13 @@ public:
     
     bool InsertIdentifiedKey( cref<Key_T> key, Id_T id )
     {
+        // This is called only by LoadKnotInfo, which makes sure that with each key also its chiral siblings will be inserts at some point.
         if constexpr ( debugQ )
         {
             Msgr::logprint("InsertIdentifiedKey", ToString(key), ",", id, ")");
         }
 
-        if( CrossingCount(key) <= crossing_count )
+        if( Klut_T::CrossingCount(key) <= crossing_count )
         {
             identified_buckets[id].insert(key);
             identified_lut[key] = id;
@@ -74,6 +81,8 @@ public:
     
     bool InsertUnidentifiedKey( cref<Key_T> key )
     {
+        // This is called only by LoadPlantriPDCodes, which makes sure that with each key also its chiral siblings will be inserts at some point.
+        
         [[maybe_unused]] auto tag = [](){ return MethodName("InsertUnidentifiedKey"); };
         
         if constexpr ( debugQ )
@@ -81,11 +90,11 @@ public:
             Msgr::logprint("InsertUnidentifiedKey", "(", ToString(key), ")");
         }
 
-        if( CrossingCount(key) > crossing_count )
+        if( Klut_T::CrossingCount(key) > crossing_count )
         {
             Msgr::eprint("InsertUnidentifiedKey", "Diagram with too many crossings detected. Something must be wrong. Aborting.");
             TOOLS_DUMP(crossing_count);
-            TOOLS_DUMP(CrossingCount(key));
+            TOOLS_DUMP(Klut_T::CrossingCount(key));
             return true;
         }
         
@@ -95,36 +104,37 @@ public:
             return false;
         }
         
-        if( !unidentified_lut.contains(key) )
+        if( unidentified_lut.contains(key) )
         {
-            unidentified_lut[key] = unidentified_buckets.size();
-            unidentified_buckets.push_back(KeySet_T());
-            unidentified_buckets.back().insert(key);
+            // Nothing to be done here.
             return false;
         }
         
-        // We have no problem with duplicate keys. MacLeod keys are made to represent many diagrams at once.
+        unidentified_lut[key] = unidentified_buckets.size();
+        unidentified_buckets.push_back(KeySet_T());
+        unidentified_buckets.back().insert(key);
+        
         return false;
     }
     
     
     template<bool cleanse_lutQ>
-    void DeleteUnidentifiedBucket( Size_T idx )
+    void DeleteUnidentifiedBucket( Size_T uid )
     {
         if constexpr ( debugQ )
         {
-            Msgr::logprint("DeleteUnidentifiedBucket", "<", to_ct_string(cleanse_lutQ), ">(", idx, ")");
+            Msgr::logprint("DeleteUnidentifiedBucket", "<", to_ct_string(cleanse_lutQ), ">(", uid, ")");
         }
         
         if constexpr ( cleanse_lutQ )
         {
-            for( const Key_T & key : unidentified_buckets[idx] )
+            for( const Key_T & key : unidentified_buckets[uid] )
             {
                 unidentified_lut.erase(key);
             }
         }
         
-        const Size_T p = idx + Id_T(1);
+        const Size_T p = uid + Id_T(1);
         
         if( p == unidentified_buckets.size() )
         {
@@ -136,30 +146,32 @@ public:
         }
         else if( p < unidentified_buckets.size() )
         {
-            unidentified_buckets[idx] = KeySet_T();
+            unidentified_buckets[uid] = KeySet_T();
         }
     }
     
-    void MergeIntoIdentifiedBucket( Size_T idx, Id_T id )
+    void MergeIntoIdentifiedBucket( Size_T uid, Id_T id )
     {
+        // TODO: Let it act on all chiral siblings: there are buckets `uid_10`, `uid_11`, `uid_01` that are also identified now.
+        
         if constexpr ( debugQ )
         {
-            Msgr::logprint("MergeIntoIdentifiedBucket","(", idx, ",", id, ")");
+            Msgr::logprint("MergeIntoIdentifiedBucket","(", uid, ",", id, ")");
         }
 
         if constexpr ( debugQ )
         {
-            logvalprint("unidentified_buckets[idx].size()",unidentified_buckets[idx].size());
+            logvalprint("unidentified_buckets[uid].size()",unidentified_buckets[uid].size());
             logvalprint("identified_buckets[id].size()",identified_buckets[id].size());
         }
         
         mref<KeySet_T> bucket = identified_buckets[id];
         
-        for( const Key_T & key : unidentified_buckets[idx] )
+        for( const Key_T & key : unidentified_buckets[uid] )
         {
             if constexpr ( debugQ )
             {
-                logvalprint("key in unidentified_buckets[idx]",key);
+                logvalprint("key in unidentified_buckets[uid]",key);
                 logvalprint("unidentified_lut[key]",unidentified_lut[key]);
             }
             bucket.insert(key);
@@ -168,25 +180,25 @@ public:
         
         if constexpr ( debugQ )
         {
-            Msgr::logprint("DeleteBucket","<true>(", idx, ");");
+            Msgr::logprint("DeleteBucket","<true>(", uid, ");");
         }
         
-        DeleteUnidentifiedBucket<true>(idx);
+        DeleteUnidentifiedBucket<true>(uid);
     }
     
-    Size_T MergeIntoUnidentifiedBucket( Size_T idx_0, Size_T idx_1 )
+    Size_T MergeIntoUnidentifiedBucket( Size_T uid_0, Size_T uid_1 )
     {
         if constexpr ( debugQ )
         {
-            Msgr::logprint("MergeIntoUnidentifiedBucket", "(", idx_0, ",", idx_1, ")");
+            Msgr::logprint("MergeIntoUnidentifiedBucket", "(", uid_0, ",", uid_1, ")");
         }
         
         // We always merge into the smaller id.
         // We return the id of the persisting bucket.
         
-        if( idx_0 == idx_1 ) { return idx_0; }
+        if( uid_0 == uid_1 ) { return uid_0; }
         
-        auto [i_0,i_1] = MinMax(idx_0,idx_1);
+        auto [i_0,i_1] = MinMax(uid_0,uid_1);
         
         if constexpr ( debugQ )
         {
@@ -223,7 +235,7 @@ public:
             logprint("DeleteUnidentifiedBucket<false>(i_1);");
         }
         
-        // We do not want to erase the lut-entries that belong to this bucket because we have already set them to th correct values.
+        // We do not want to erase the lut-entries that belong to this bucket because we have already set them to the correct values.
         DeleteUnidentifiedBucket<false>(i_1);
         
         return i_0;
@@ -231,28 +243,4 @@ public:
     
 #include "Subklutter/GenerateUnidentified.hpp"
     
-    
-    bool Compute(
-        mref<Reapr_T> reapr,
-        const Size_T max_iter,
-        const Size_T embedding_trials,
-        const Size_T rotation_trials
-    )
-    {
-        Size_T iter = 0;
-        
-        while( (iter < max_iter) && (UnidentifiedKeyCount() > Size_T(0)) )
-        {
-            Flag_T flag = GenerateUnidentified(reapr, embedding_trials, rotation_trials);
-            
-            if( flag == Flag_T::Failure )
-            {
-                return false;
-            }
-            ++iter;
-        }
-        
-        return (UnidentifiedKeyCount() == Size_T(0));
-    }
-    
-};
+}; // struct Subklutter

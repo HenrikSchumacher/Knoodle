@@ -716,6 +716,7 @@ int main(int argc, char* argv[])
                                 for (bool reverseQ : {false, true})
                                 {
                                     PD_T v = pd.CachelessCopy();
+                                    v.Unlock();
                                     v.ChiralityTransform(mirrorQ, reverseQ);
                                     auto [vc, vid] = klut->FindID(v);
                                     (void)vc;

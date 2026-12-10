@@ -175,26 +175,26 @@ namespace Knoodle
         
         friend std::string ToString( cref<Settings_T> args )
         {
-            return std::string("{ ")
-                    +   ".bend_method = " + ToString(args.bend_method)
-                    + ", .use_dual_simplexQ = " + ToString(args.use_dual_simplexQ)
-                    + ", .randomize_bends = " + ToString(args.randomize_bends)
-                    + ", .redistribute_bendsQ = " + ToString(args.redistribute_bendsQ)
-                    + ", .turn_regularizeQ = " + ToString(args.turn_regularizeQ)
-                    + ", .soften_virtual_edgesQ = " + ToString(args.soften_virtual_edgesQ)
-                    + ", .randomize_virtual_edgesQ = " + ToString(args.randomize_virtual_edgesQ)
-                    + ", .saturate_regionsQ = " + ToString(args.saturate_regionsQ)
-                    + ", .saturate_exterior_regionQ = " + ToString(args.saturate_exterior_regionQ)
-                    + ", .filter_saturating_edgesQ = " + ToString(args.filter_saturating_edgesQ)
-//                    + ", .parallelizeQ = " + ToString(args.parallelizeQ)
-                    + ", .compaction_method = " + ToString(args.compaction_method)
-                    + ", .x_grid_size = " + ToString(args.x_grid_size)
-                    + ", .y_grid_size = " + ToString(args.y_grid_size)
-                    + ", .x_gap_size = " + ToString(args.x_gap_size)
-                    + ", .y_gap_size = " + ToString(args.y_gap_size)
-                    + ", .x_rounding_radius = " + ToString(args.x_rounding_radius)
-                    + ", .y_rounding_radius = " + ToString(args.y_rounding_radius)
-            + " }";
+            return OutString::FromMisc(
+                  "{ .bend_method = ", ToString(args.bend_method)
+                , ", .use_dual_simplexQ = ", args.use_dual_simplexQ
+                , ", .randomize_bends = ", args.randomize_bends
+                , ", .redistribute_bendsQ = ", args.redistribute_bendsQ
+                , ", .turn_regularizeQ = ", args.turn_regularizeQ
+                , ", .soften_virtual_edgesQ = ", args.soften_virtual_edgesQ
+                , ", .randomize_virtual_edgesQ = ", args.randomize_virtual_edgesQ
+                , ", .saturate_regionsQ = ", args.saturate_regionsQ
+                , ", .saturate_exterior_regionQ = ", args.saturate_exterior_regionQ
+                , ", .filter_saturating_edgesQ = ", args.filter_saturating_edgesQ
+//                , ", .parallelizeQ = ", args.parallelizeQ
+                , ", .compaction_method = ", args.compaction_method
+                , ", .x_grid_size = ", args.x_grid_size
+                , ", .y_grid_size = ", args.y_grid_size
+                , ", .x_gap_size = ", args.x_gap_size
+                , ", .y_gap_size = ", args.y_gap_size
+                , ", .x_rounding_radius = ", args.x_rounding_radius
+                , ", .y_rounding_radius = ", args.y_rounding_radius
+                , " }");
         }
         
         using DiGraph_T             = MultiDiGraph<Int,Int>;

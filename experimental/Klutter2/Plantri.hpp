@@ -5,6 +5,11 @@ Path_T PlantriPDCodeFile() const
     return working_directory / ("PlantriPDCodes_" + StringWithLeadingZeroes(crossing_count,Size_T(2)) + ".txt");
 }
 
+Path_T PlantriKeyFile() const
+{
+    return target_directory / ("PlantriKeys_" + StringWithLeadingZeroes(crossing_count,Size_T(2)) + ".txt");
+}
+
 //template<IntQ ExtInt>
 void LoadPlantriPDCodes()
 {
@@ -28,7 +33,7 @@ void LoadPlantriPDCodes()
         return;
     }
     
-    Tensor3<Int,Int> input;
+    Tensor1<Key_T,Size_T> input;
     Size_T input_count = 0;
     
     {
@@ -52,7 +57,9 @@ void LoadPlantriPDCodes()
         }
         
         // s.LineCount() upper bound on (number of inputs) * crossing_count;
-        input = Tensor3<Int,Int>( s.LineCount() / static_cast<Size_T>(crossing_count), crossing_count, Int{4} );
+//        input = Tensor3<Int,Int>( s.LineCount() / static_cast<Size_T>(crossing_count), crossing_count, Int{4} );
+        
+        input = Tensor1<Key_T,Size_T>( s.LineCount() / static_cast<Size_T>(crossing_count) );
 
         Tensor2<Int,Int> pd_code ( crossing_count, Int{4} );
         
@@ -69,7 +76,13 @@ void LoadPlantriPDCodes()
                 );
                 return;
             }
-            pd_code.Write(input.data(input_count));
+            
+            input[input_count] = Klut_T::SplitKey(
+                PD_T::template FromPDCode<{.signQ = false,.colorQ = false}>(
+                    pd_code.data(), crossing_count, false, false
+                )
+            ).first;
+            
             ++input_count;
             
             if( s.EmptyQ() ) { break; }
@@ -78,7 +91,15 @@ void LoadPlantriPDCodes()
         }
         input_timer.Toc();
         
-        Msgr::logprint("LoadPlantriPDCodes", "Reading inputs done. Time elapsed = ", std::format("{:.2f}", input_timer.Duration()), ".");
+        Msgr::logprint("LoadPlantriPDCodes", "Reading inputs done. Number of input diagrams = ", input_count, ". Time elapsed = ", std::format("{:.2f}", input_timer.Duration()), ".");
+        
+        
+        if constexpr ( export_PlantriKeysQ )
+        {
+            Klut_T::KeysToFile(
+                PlantriKeyFile(), input.data(), input_count, static_cast<Size_T>(crossing_count)
+            );
+        }
         
         if( s.FailedQ() )
         {
@@ -88,7 +109,18 @@ void LoadPlantriPDCodes()
         }
     }
     
-    using SurvivorKey_T  = std::pair<Key_T,Invariant_T>;
+    if constexpr ( !sieveQ )
+    {
+        Msgr::wprint("LoadPlantriPDCodes", "Aborting before sieving because `sieveQ` was set to `0`.");
+        return;
+    }
+    
+    Msgr::logprint("LoadPlantriPDCodes", "Coarse sieving...");
+    print("  Coarse sieving...");
+    TimeInterval sieving_timer;
+    sieving_timer.Tic();
+    
+    using SurvivorKey_T  = std::pair<Key_T,Inv_T>;
     using SurvivorHash_T = Tools::Hash<SurvivorKey_T>;
     using SurvivorSet_T  = SetContainer<SurvivorKey_T,SurvivorHash_T>;
     
@@ -105,12 +137,7 @@ void LoadPlantriPDCodes()
     );
     
     // We run through all plantri pd codes and assign all possible combinations of handednesses to the crossings. Then we run a mild simplifier (without Reapr) to sieve out some diagrams that are certainly not pass reduced.
-    // We have to do a compromise here because this is the most expensive part of Klutter: We want few survivors, but we canno
-    
-    Msgr::logprint("LoadPlantriPDCodes", "Coarse sieving...");
-    print("  Coarse sieving...");
-    TimeInterval sieving_timer;
-    sieving_timer.Tic();
+    // We have to do a compromise here because this is the most expensive part of Klutter: We want few survivors, but we cannot afford running Reapr.
     
     print("    progress = ",
         std::format("{:6.2f}",double(0)),
@@ -136,21 +163,21 @@ void LoadPlantriPDCodes()
                 Size_T job_end   = JobPointer(input_count, thread_count, thread + 1);
                 
                 const UInt64 i_max = (UInt64{1} << crossing_count );
-                typename PD_T::CrossingStateContainer_T C_state (crossing_count);
+                
+                typename PD_T::CrossingStateContainer_T C_state ( crossing_count );
                 
                 Size_T job_counter = 0;
                 
-                // DEBUGGING
-//                for( Size_T job = job_begin; job < job_begin + 2; ++job )
+                PD_T pd_0 ( crossing_count ) ;
+                pd_0.Unlock();
                 
+//                 DEBUGGING
+//                for( Size_T job = job_begin; job < job_begin + 2; ++job )
                 for( Size_T job = job_begin; job < job_end; ++job )
                 {
                     Size_T p = perm.GetPermutation()[job];
                     
-                    // TODO: It might be a bit easier on the allocator to _read_ into an existing instance of `PD_T`.
-                    PD_T pd_0 = PD_T::template FromPDCode<{.signQ = false,.colorQ = false}>(
-                        input.data(p), crossing_count, false, false
-                    );
+                    Klut_T::ReadKey(pd_0,input[p]);
                     
                     if( pd_0.LinkComponentCount() > Int{1}) { continue; }
                     
@@ -170,12 +197,21 @@ void LoadPlantriPDCodes()
                             pd_0.Arcs().data(),
                             pd_0.ArcStates().data()
                         );
+                        pd.Unlock();
                         
                         {
                             PDC_T pdc( pd.CachelessCopy() );
                             
                             // We only accept pass-reduced diagrams. But we don't run Reapr.
-                            pdc.Simplify(reapr, {.embedding_trials = 0});
+                            //An instance of Reapr is sent only to prevent Simplify from creating its own instance (which will happen even if it the instance is not employed).
+                            pdc.Simplify(reapr,
+                                {
+                                    .compress_initialQ = false,
+                                    .local_opt_level   = 0,
+                                    .compressQ         = false,
+                                    .embedding_trials  = 0
+                                }
+                            );
                             
                             // TODO: Make sure that pdc does not contain any spurious invalid diagrams.
                             
@@ -188,35 +224,28 @@ void LoadPlantriPDCodes()
                         
                         // We collect the chirality transforms of the _original_ diagram, not the simplified one. (They should be the same, anyway.) So we don't need pdc anymore.
                         
-                        Invariant_T invariant;
+                        Inv_T inv;
                         
                         if constexpr ( Classifier_T::chirality_agnosticQ )
                         {
-                            invariant = classifier(pd);
+                            inv = classifier(pd);
                         }
                         
-                        auto record_survivor = [&invariant,&classifier,&survivors](
-                            cref<PD_T> pd_
-                        )
+                        auto record_survivor = [&inv,&classifier,&survivors]( cref<PD_T> pd_ )
                         {
                             if constexpr ( Classifier_T::chirality_agnosticQ )
                             {
                                 (void)classifier;
-
-//                                Invariant_T inv = classifier(pd_);
-//                                
-//                                if( inv != invariant )
-//                                {
-//                                    Msgr::eprint("LoadPlantriPDCodes","Classifier is not really agnostoc!");
-//                                }
                             }
                             else
                             {
-                                invariant = classifier(pd_);
+                                inv = classifier(pd_);
                             }
-                            survivors.insert({ToKey(pd_),invariant});
+                            survivors.insert({Klut_T::ToKey(pd_),inv});
                         };
                         
+                        // TODO: How often do we find a key here that we already know?
+                        // TODO: If it happens sufficiently often, it might be worthwhile to push all the 4 diagrams below to a list if identified survivors.
                         
                         // Handle transform {0,0} of original diagram.
                         record_survivor(pd);
@@ -243,9 +272,9 @@ void LoadPlantriPDCodes()
                         
                         if( thread == Size_T{0} )
                         {
-                            Size_T job_count = thread_job_counters(thread,Size_T{0});
+                            Size_T job_count = 0;
                             
-                            for( Size_T t = 1; t < thread_count; ++t )
+                            for( Size_T t = 0; t < thread_count; ++t )
                             {
                                 job_count += thread_job_counters(t,Size_T{0});
                             }
@@ -309,14 +338,14 @@ void LoadPlantriPDCodes()
     TimeInterval filling_timer;
     filling_timer.Tic();
     
-    // Now the survivors are distributed to the `Subklutter`.
+    // Now the survivors are distributed to the `Subklutter`s.
     for( Size_T thread = 0; thread < thread_count; ++thread )
     {
-        for( auto & [key,invariant] : thread_survivors[thread] )
+        for( auto & [key,inv] : thread_survivors[thread] )
         {
-            if( I_S.contains(invariant) )
+            if( I_S.contains(inv) )
             {
-                subklutters[I_S[invariant]].InsertUnidentifiedKey(key);
+                subklutters[I_S[inv]].InsertUnidentifiedKey(key);
             }
         }
     }

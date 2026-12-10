@@ -3,19 +3,19 @@ public:
 template<IntQ T = UInt>
 Tensor1<T,Int> LongMacLeodCode() const
 {
-    constexpr auto tag = MethodName("LongMacLeodCode<") + TypeName<T> + ">";
+    constexpr auto tag = ct_string("LongMacLeodCode<") + TypeName<T> + ">";
     
-    TOOLS_PTIMER(timer,tag);
+    TOOLS_PTIMER(timer,MethodName(tag));
     
     if( LinkComponentCount() > Int(1) )
     {
-        eprint(tag, ": This diagram has several link components. And, you know, there can be only one.>");
+        Msgr::eprint(tag, "his diagram has several link components. And, you know, there can be only one.>");
         return Tensor1<T,Int>();
     }
     
     if( !ValidQ() )
     {
-        wprint(tag, ": Trying to compute long MacLeod code of invalid diagram. Returning empty vector.");
+        Msgr::wprint(tag, "Trying to compute long MacLeod code of invalid diagram. Returning empty vector.");
         return Tensor1<T,Int>();
     }
     
@@ -23,32 +23,151 @@ Tensor1<T,Int> LongMacLeodCode() const
     
     Tensor1<T,Int> code( arc_count );
     
-    this->WriteLongMacLeodCode<T>(code.data());
+    this->WriteLongMacLeodCode(code.data());
     
     return code;
 }
 
-template<IntQ T>
+//template<bool countQ = false, IntQ T>
+//void WriteLongMacLeodCode( mptr<T> code ) const
+//{
+//    constexpr auto tag = ct_string("WriteLongMacLeodCode") + "<" + to_ct_string(countQ) + TypeName<T> + ">";
+//    
+//    TOOLS_PTIMER(timer,MethodName(tag));
+//    
+//    if( LinkComponentCount() > Int(1) )
+//    {
+//        Msgr::eprint(tag, "Not defined for links with multiple components. Aborting.");
+//        
+//        return;
+//    }
+//    
+//    if( !ValidQ() )
+//    {
+//        Msgr::wprint(tag, "Trying to compute long MacLeod code of invalid diagram. Returning empty vector.");
+//        return;
+//    }
+//    
+//    this->template CheckMacLeodReturnType<T>();
+//
+//    const T m = static_cast<T>(ArcCount());
+//
+//    Tensor1<Int,Int> workspace_buffer( CrossingCount() );
+//    mptr<Int> workspace = workspace_buffer.data();
+//    
+//    this->template Traverse<true,false>(
+//        [workspace,code,m,this](
+//            const Int arc, const Int arc_pos, const Int  lc,
+//            const Int c_0, const Int c_0_pos, const bool c_0_visitedQ,
+//            const Int c_1, const Int c_1_pos, const bool c_1_visitedQ
+//        )
+//        {
+//            (void)arc;
+//            (void)lc;
+//            (void)c_0;
+//            (void)c_1;
+//            (void)c_1_pos;
+//            (void)c_1_visitedQ;
+//            
+//            if( !c_0_visitedQ )
+//            {
+//                // Remember that arc_pos visited c_0_pos.
+//                workspace[c_0_pos] = arc_pos;
+//                
+//                code[arc_pos] =static_cast<T>(
+//                    (static_cast<T>(ArcOverQ(arc,Tail)) << T(1))
+//                    | static_cast<T>(ArcRightHandedQ(arc,Tail))
+//                );
+//            }
+//            else
+//            {
+//                const T a = static_cast<T>(workspace[c_0_pos]);
+//                const T b = static_cast<T>(arc_pos);
+//                   
+//                const T a_leap = b - a;
+//                const T b_leap = (m + a) - b;
+//                
+//                code[a] |= (a_leap << T(2));
+//                
+//                code[b] = static_cast<T>(
+//                          (static_cast<T>(ArcOverQ(arc,Tail)) << T(1))
+//                        | static_cast<T>(ArcRightHandedQ(arc,Tail))
+//                        | static_cast<T>(b_leap << T(2))
+//                );
+//            }
+//        }
+//    );
+//    
+//    // Now `code` contains the unrotated code.
+//    
+//    // Next, we are looking for the rotation that makes the code lexicographically maximal.
+//        
+//    Size_T counter = 0;
+//    
+//    auto greaterQ = [&counter,code,m]( T s, T t )
+//    {
+//        for( T i = 0; i < m; ++ i)
+//        {
+//            if constexpr ( countQ )
+//            {
+//                ++counter;
+//            }
+//            else
+//            {
+//                (void)counter;
+//            }
+//            
+//            const T s_i = (s + i < m) ? (s + i) : (s + i - m);
+//            const T t_i = (t + i < m) ? (t + i) : (t + i - m);
+//            
+//            const T g_s_i = code[s_i];
+//            const T g_t_i = code[t_i];
+//            
+//            if( g_s_i != g_t_i ) { return (g_s_i > g_t_i); }
+//        }
+//        
+//        return false;
+//    };
+//    
+//    T s = 0;
+//    
+//    for( T t = 0; t < m; ++t )
+//    {
+//        if( greaterQ(t,s) ) { s = t; }
+//    }
+//    
+//    if constexpr ( countQ )
+//    {
+//        this->template SetCache<false>("MacLeodComparisonCount", counter );
+//    }
+//    
+//    rotate_buffer<Side::Left>(code,s,m);
+//}
+
+
+template<bool countQ = false, IntQ T>
 void WriteLongMacLeodCode( mptr<T> code ) const
 {
-    constexpr auto tag = MethodName("WriteLongMacLeodCode") + "<" + TypeName<T> + ">";
+    constexpr bool mod_out_180Q = true;
     
-    TOOLS_PTIMER(timer,tag);
-    
+    constexpr auto tag = ct_string("WriteLongMacLeodCode") + "<" + to_ct_string(countQ) + TypeName<T> + ">";
+
+    TOOLS_PTIMER(timer,MethodName(tag));
+
     if( LinkComponentCount() > Int(1) )
     {
-        eprint(tag, ": Not defined for links with multiple components. Aborting.");
-        
+        Msgr::eprint(tag, "Not defined for links with multiple components. Aborting.");
+
         return;
     }
     
     if( !ValidQ() )
     {
-        wprint(tag, ": Trying to compute long MacLeod code of invalid diagram. Returning empty vector.");
+        Msgr::wprint(tag, "Trying to compute long MacLeod code of invalid diagram. Returning empty vector.");
         return;
     }
     
-    this-> template CheckMacLeodReturnType<T>();
+    this->template CheckMacLeodReturnType<T>();
 
     const T m = static_cast<T>(ArcCount());
 
@@ -74,8 +193,10 @@ void WriteLongMacLeodCode( mptr<T> code ) const
                 // Remember that arc_pos visited c_0_pos.
                 workspace[c_0_pos] = arc_pos;
                 
-                code[arc_pos] = (static_cast<T>(ArcOverQ(arc,Tail)) << T(1))
-                              |  static_cast<T>(ArcRightHandedQ(arc,Tail));
+                code[arc_pos] =static_cast<T>(
+                    (static_cast<T>(ArcOverQ(arc,Tail)) << T{1})
+                    | static_cast<T>(ArcRightHandedQ(arc,Tail))
+                );
             }
             else
             {
@@ -85,60 +206,97 @@ void WriteLongMacLeodCode( mptr<T> code ) const
                 const T a_leap = b - a;
                 const T b_leap = (m + a) - b;
                 
-                code[a] |= (a_leap << T(2));
+                code[a] |= (a_leap << T{2});
                 
-                code[b] = (static_cast<T>(ArcOverQ(arc,Tail)) << T(1))
-                        |  static_cast<T>(ArcRightHandedQ(arc,Tail))
-                        | (b_leap << T(2));
+                code[b] = static_cast<T>(
+                        (static_cast<T>(ArcOverQ(arc,Tail)) << T{1})
+                        | static_cast<T>(ArcRightHandedQ(arc,Tail))
+                        | static_cast<T>(b_leap << T{2})
+                );
             }
         }
     );
     
-    // Now `code` contains the unrotated  code.
+    // Now `code` contains the unrotated code.
     
     // Next, we are looking for the rotation that makes the code lexicographically maximal.
         
-    Size_T counter = 0;
+    [[maybe_unused]] Size_T counter = 0;
     
     auto greaterQ = [&counter,code,m]( T s, T t )
     {
+        // s and t are two key shifts encoding cyclic permutations.
+        // We compare with respect to lexicographical ordering.
+        
+        // When `mod_out_180Q == true`, the want also to mod out the 180-degree rotation of the whole diagram about the y-axis (when all crossing are rotated so that all the arcs point into the direction of y-axis.
+        // Then, for each key, we want to compare also the version with all the entries' over/under bits toggled.
+        // We look for the greatest code, so we toggle all over/under bits of a rotated key sequence so that the first entry's over/under bus equals 1.
+        
+        // Not that xor-ing with with 0-bit does not change anything.
+        const T s_toggler = COND(
+            mod_out_180Q,
+            // If over/under bit is set to `1`, then toggler is `2`; otherwise `0`.
+            static_cast<T>(static_cast<T>(code[s] & T{2}) ^ T{2}),
+            T{0}
+        );
+        const T t_toggler = COND(
+            mod_out_180Q,
+            // If bit a position 1 is set to `1`, then toggler is `2`; otherwise `0`.
+            static_cast<T>(static_cast<T>(code[t] & T{2}) ^ T{2}),
+            T{0}
+        );
+        
         for( T i = 0; i < m; ++ i)
         {
-            ++counter;
+            if constexpr ( countQ ) { ++counter; } else { (void)counter; }
             
             const T s_i = (s + i < m) ? (s + i) : (s + i - m);
             const T t_i = (t + i < m) ? (t + i) : (t + i - m);
             
-            const T g_s_i = code[s_i];
-            const T g_t_i = code[t_i];
+            // Flip bit at position p = 1, if necessary
+            const T g_s_i = code[s_i] ^ s_toggler;
+            const T g_t_i = code[t_i] ^ t_toggler;
             
             if( g_s_i != g_t_i ) { return (g_s_i > g_t_i); }
-                
-//            if( g_s_i > g_t_i ) { return true;  }
-//            if( g_s_i < g_t_i ) { return false; }
         }
         
         return false;
     };
     
     T s = 0;
-    
+
+    // This is the main loop. We try all cyclic permutations. `s` and `t` are shifts.
     for( T t = 0; t < m; ++t )
     {
         if( greaterQ(t,s) ) { s = t; }
     }
     
-    this->template SetCache<false>("MacLeodComparisonCount", counter );
-    
+    // Rotate to minimal configuration.
     rotate_buffer<Side::Left>(code,s,m);
+    
+    // Toggle over/under bit so that the leading entries over/under bit is set to 1.
+    if constexpr ( mod_out_180Q )
+    {
+        // If bit a position 1 is set to `1`, then toggler is `2`; otherwise `0`.
+        const T toggler = static_cast<T>(static_cast<T>(code[0] & T{2}) ^ T{2});
+        
+        for( T t = 0; t < m; ++t ) { code[t] ^= toggler; }
+    }
+    
+    if constexpr ( countQ )
+    {
+        this->template SetCache<false>("MacLeodComparisonCount", counter);
+    }
 }
+
+public:
 
 Size_T MacLeodComparisonCount()
 {
     if( !this->InCacheQ("MacLeodComparisonCount") )
     {
 #ifdef PD_ALLOCATE_SCRATCH
-        WriteLongMacLeodCode( reinterpret_cast<UInt *>(A_scratch.data()) );
+        this->WriteLongMacLeodCode<true>( reinterpret_cast<UInt *>(A_scratch.data()) );
 #else
         Tensor1<UInt,Int> dummy ( max_arc_count );
         WriteLongMacLeodCode( dummy.data() );

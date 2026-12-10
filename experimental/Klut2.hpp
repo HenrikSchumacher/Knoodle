@@ -2,7 +2,7 @@
 
 namespace Knoodle
 {
-    // TODO: Klut should not have any write routines that may alter its database; otherwise, the user might accidentally invalidate everything. Hence, Klutter must call directly into Klut::Lut_T and Klut::NameList_T.
+    // TODO: Klut should not have any write routines that may alter its database; otherwise, the user might accidentally invalidate everything. Hence, Klutter must call directly into Klut_T::Lut_T and Klut_T::NameList_T.
     
     
     /*!@brief A class to hold a prime knot table.*/
@@ -16,25 +16,32 @@ namespace Knoodle
         
         static constexpr bool chirality_compressQ = chirality_compressQ_;
         
+        using Int     = Int32;
+        using PDC_T   = PlanarDiagramComplex<Int>;
+        using PD_T    = PDC_T::PD_T;
+        
         // We have one byte per crossing.
         // We need to store a number in [0,...,n[ per crossing.
         // And we need two extra bits for over/under and left/right-handed.
-        using CodeInt = UInt8;
-        
+        using CodeInt  = UInt8;
+        using BitVec_T = UInt16;
         static constexpr Size_T max_crossing_count = 16;
+        static constexpr Size_T max_arc_count = 2 * max_crossing_count;
         
         
         // There are 1388705 knots with 16 crossings.
         // So, an UInt32 should suffice for enumerating them.
         
         /*!@brief An integral type to store IDs for all knot classes in the lookup table.*/
-//        using Id_T = UInt32;
-        using Id_T = Size_T;    // TODO: Find optimal type for this!
+        using Id_T = UInt32;
         
+        using KnotSymbol_T     = KnotSymbol<Id_T>;
+        using KnotSymbolList_T = Tensor1<KnotSymbol_T,Size_T>;
         
         /*!@brief Integral type for indexing. Must be large enough to address all bytes in LookupTree.*/
-//        using Int    = UInt32;
-        using Int = Size_T;    // TODO: Find optimal type for this!
+//        using Int  = UInt64;
+        using Ptr_T = Size_T;    // TODO: Find optimal type for this!
+        
         
         static constexpr Size_T block_size = 32;
         
@@ -49,14 +56,14 @@ namespace Knoodle
         static constexpr std::endian external_endian = std::endian::little;
         
         /*!@brief The type for the keys in the lookup table. It is a compressed encoding of a MacLeod code.*/
-//        using Key_T       = ByteSequence<max_crossing_count>; // keys have length of 16 bytes
-        using Key_T       = IntegerKey<UInt128>; // keys have length of 16 bytes
-//        using Hash_T      = Tools::Hash<Key_T>;
-//        using KeySet_T    = SetContainer<Key_T,Hash_T>;
-        using Lut_T       = LookupTree<Key_T,Id_T,Int,external_endian>;
-        using Flag_T      = Lut_T::ErrorFlag_T;
-        using NameList_T  = StringList<Id_T>;
-        using Path_T      = std::filesystem::path;
+//        using Key_T        = ByteSequence<max_crossing_count>; // keys have length of 16 bytes
+        using Key_T        = IntegerKey<UInt128>; // keys have length of 16 bytes
+        
+        using Lut_T        = LookupTree<Key_T,Id_T,Ptr_T,external_endian>;
+        using Flag_T       = Lut_T::ErrorFlag_T;
+//        using NameList_T   = StringList<Id_T>;
+        using Path_T       = std::filesystem::path;
+        
 
         /*!@brief A key reserved for an invalid key.*/
         static constexpr Key_T InvalidKey = Key_T{};
@@ -97,7 +104,7 @@ namespace Knoodle
 
             for( Size_T c = 3; c <= c_count; ++c )
             {
-                subtables[c] = Subtable(c, TableFile(c), KnotNameFile(c));
+                subtables[c] = Subtable(c, TableFile(c), KnotSymbolFile(c));
             }
         }
         
@@ -125,21 +132,21 @@ namespace Knoodle
             return dir / ("Klut_Table_" + StringWithLeadingZeroes(crossing_count,Size_T{2}) + ".txt");
         }
         
-        /*!@brief Return the path to the file that contains the table for all prime knots of exactly `crossing_count` crossings.*/
+        /*!@brief Return the path to the file that contains the key-to-id lookup table for all prime knots of exactly `crossing_count` crossings.*/
         Path_T TableFile( Size_T crossing_count ) const
         {
             return TableFile(data_directory,crossing_count);
         }
 
-        static Path_T KnotNameFile( cref<Path_T> dir, Size_T crossing_count )
+        static Path_T KnotSymbolFile( cref<Path_T> dir, Size_T crossing_count )
         {
-            return dir / ("Klut_KnotNames_" + StringWithLeadingZeroes(crossing_count,Size_T{2}) + ".txt");
+            return dir / ("Klut_KnotSymbols_" + StringWithLeadingZeroes(crossing_count,Size_T{2}) + ".txt");
         }
         
-        /*!@brief Return the path to the file that contains the names for all prime knots of exactly `crossing_count` crossings.*/
-        Path_T KnotNameFile( Size_T crossing_count ) const
+        /*!@brief Return the path to the file that contains the symbols for all prime knots of exactly `crossing_count` crossings.*/
+        Path_T KnotSymbolFile( Size_T crossing_count ) const
         {
-            return KnotNameFile(data_directory,crossing_count);
+            return KnotSymbolFile(data_directory,crossing_count);
         }
         
         const Subtable & operator[]( Size_T i ) const
@@ -186,11 +193,7 @@ namespace Knoodle
     public:
         
 #include "Klut2/Key.hpp"
-#include "Klut2/FindId.hpp"
-#include "Klut2/FindName.hpp"
-        
-// Should be deligated to Subtable classes.
-//#include "Klut2/Export.hpp"
+#include "Klut2/Find.hpp"
         
     public:
         

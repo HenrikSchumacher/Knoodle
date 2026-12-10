@@ -6,26 +6,38 @@ namespace Knoodle
 {
     /*! The purpose of this class is to generate the data underlying Klut. */
     
-    template<IntQ Int_ = Int32, bool chirality_compressQ_ = true>
+    template<bool chirality_compressQ_ = true>
     class Klutter2 final
     {
     public:
     
+        static constexpr bool import_KnotInfoQ         = 1;
+        static constexpr bool export_KnotInfo_verboseQ = 1;
+        
+        static constexpr bool import_PlantriQ          = 1;
+        static constexpr bool export_PlantriKeysQ      = 1;
+        
+        static constexpr bool sieveQ                   = 1;
+        static constexpr bool refineQ                  = 1;
+        static constexpr bool export_VerboseTableQ     = 1;
+        static constexpr bool export_TableQ            = 1;
+        
         // The type `Int` is used only in `PlanarDiagramComplex` and related things. Since we only generate diagrams with very few crossings, a rather small type will suffice here. But in the end, this type does not matter much.
-        using Int             = Int_;
         
         static constexpr bool chirality_compressQ = chirality_compressQ_;
         
         using Class_T         = Klutter2;
         using Klut_T          = Klut2<chirality_compressQ>;
-        using PDC_T           = PlanarDiagramComplex<Int>;
+        using Int             = Klut_T::Int;
+        using KnotSymbol_T    = Klut_T::KnotSymbol_T;
+        using PDC_T           = Klut_T::PDC_T;
         using PD_T            = PDC_T::PD_T;
         using Reapr_T         = PDC_T::Reapr_T;
         using LinkEmbedding_T = Reapr_T::LinkEmbedding_T;
         using Energy_T        = Reapr_T::Energy_T;
         using Compaction_T    = PDC_T::OrthoDraw_T::CompactionMethod_T;
         using BendMethod_T    = PDC_T::OrthoDraw_T::BendMethod_T;
-
+        
         static constexpr Size_T max_crossing_count = Klut_T::max_crossing_count;
         
         using CodeInt = Klut_T::CodeInt;
@@ -37,13 +49,15 @@ namespace Knoodle
         static constexpr bool debugQ = false;
 //        static constexpr bool debugQ = true;
         
-        using Key_T       = Klut_T::Key_T;
-        using Hash_T      = Tools::Hash<Key_T>;
-        using KeySet_T    = SetContainer<Key_T,Hash_T>;
-        using Lut_T       = AssociativeContainer<Key_T,Id_T,Hash_T>;
-        using Path_T      = Klut_T::Path_T;
+        using Key_T            = Klut_T::Key_T;
+        using Hash_T           = Tools::Hash<Key_T>;
+        using KeySet_T         = SetContainer<Key_T,Hash_T>;
+        using Lut_T            = AssociativeContainer<Key_T,Id_T,Hash_T>;
+        using Path_T           = Klut_T::Path_T;
         
-        using NameList_T  = Klut_T::NameList_T;
+        using KnotSymbolList_T = Klut_T::KnotSymbolList_T;
+        
+//        using NameList_T  = Klut_T::NameList_T;
         
         static constexpr Size_T KeyLength  = Key_T::ByteCount();
         static constexpr Key_T  InvalidKey = Klut_T::InvalidKey;
@@ -58,12 +72,19 @@ namespace Knoodle
             Failure                = -1
         };
         
+        struct KlutterSettings_T
+        {
+            Size_T c_min = 3;
+            Size_T c_max = 3;
+            Size_T thread_count     = 1;
+            Size_T embedding_trials = 20;
+            Size_T rotation_trials  = 20;
+            Size_T max_iter         = 100;
+        };
+        
         // We use the classifier for parallelization.
         // Diagrams with the same value under Classifier land in the same Subklutter, and distinct Subklutters can be run in parallel.
         
-
-        
-
 //#include "Klutter2/DummyClassifier.hpp"
 //#include "Klutter2/Alexander2.hpp"
 #include "Klutter2/KnotDeterminant.hpp"
@@ -72,7 +93,7 @@ namespace Knoodle
 //        using Classifier_T = Alexander2;
         using Classifier_T = KnotDeterminant;
 
-        using Invariant_T  = Classifier_T::Result_T;
+        using Inv_T = Classifier_T::Result_T;
 
         
 #include "Klutter2/Subklutter.hpp"
@@ -89,7 +110,7 @@ namespace Knoodle
         
         static consteval auto ClassName()
         {
-            return ct_string("Klutter2<") + TypeName<Int> + "," + to_ct_string(chirality_compressQ) + ">";
+            return ct_string("Klutter2<") + to_ct_string(chirality_compressQ) + ">";
         }
         
     private:
@@ -99,7 +120,7 @@ namespace Knoodle
         Int    crossing_count = 0;
         Size_T thread_count = 1;
         
-        Reapr_T::Settings_T reapr_settings {
+        static constexpr Reapr_T::Settings_T reapr_settings {
             .permute_randomQ     = true,
             .energy              = Energy_T::TV_MCF_Simplex,
             .ortho_draw_settings = {
@@ -111,13 +132,14 @@ namespace Knoodle
             },
             .scaling             = 3.
         };
+
         
         std::vector<Reapr_T> reaprs;
         std::vector<Subklutter> subklutters;
-        NameList_T knot_names;
+        KnotSymbolList_T symbols;
         
         // This maps values computed by `Classifier_T` to the the `Subklutter` that is responsible for all diagrams with that value.
-        AssociativeContainer<Invariant_T,Size_T> I_S;
+        AssociativeContainer<Inv_T,Size_T> I_S;
         
         Size_T max_name_size = 0;
         
@@ -166,7 +188,7 @@ namespace Knoodle
 
         Size_T KnotTypeCount() const
         {
-            return knot_names.StringCount();
+            return symbols.Size();
         }
         
         Size_T CodeSize() const
@@ -194,9 +216,9 @@ namespace Knoodle
             return plantri_loadedQ;
         }
         
-        std::vector<Invariant_T> InvariantsToSubklutters_Keys() const
+        std::vector<Inv_T> InvariantsToSubklutters_Keys() const
         {
-            std::vector<Invariant_T> a( I_S.size() );
+            std::vector<Inv_T> a( I_S.size() );
             
             Size_T i = 0;
             
@@ -302,9 +324,9 @@ namespace Knoodle
         
     public:
         
-#include "Klutter2/Key.hpp"
 #include "Klutter2/KnotInfo.hpp"
 #include "Klutter2/Plantri.hpp"
+#include "Klutter2/Refine.hpp"
 #include "Klutter2/Export.hpp"
 #include "Klutter2/CreateTables.hpp"
 
@@ -337,10 +359,11 @@ namespace Knoodle
                 {
                     TimeInterval thread_timer;
                     thread_timer.Tic();
-                    
-                    mref<Reapr_T> reapr = reaprs[thread];
+
                     // TODO: Message passing.
-                    (void)subklutters[idx].GenerateUnidentified(reapr, embedding_trials, rotation_trials);
+                    (void)subklutters[idx].GenerateUnidentified(
+                        reaprs[thread], embedding_trials, rotation_trials
+                    );
                     
                     thread_timer.Toc();
                     thread_time(thread,0) += thread_timer.Duration();

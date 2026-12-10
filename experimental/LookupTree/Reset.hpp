@@ -85,5 +85,7 @@ int Reset( I_0 key_count_, I_1 max_block_size_ = default_block_size )
     block_ptr = Tensor1<Ptr_T  ,Size_T>(block_count + Size_T{1});
     values    = Tensor1<Value_T,Size_T>(key_count);
     
+    if( tinyQ ) { block_ptr.SetZero(); }
+    
     return 0;
 }

@@ -6,13 +6,13 @@ void CheckMacLeodReturnType() const
 {
     if( std::cmp_greater( Size_T(crossing_count) * Size_T(4) + Size_T(3) , std::numeric_limits<T>::max() ) )
     {
-        error(ClassName()+"::CheckMacLeodReturnType<"+TypeName<T>+">: Requested type " + TypeName<T> + " cannot store MacLeod code for this diagram.");
+        Msgr::error("CheckMacLeodReturnType<" + TypeName<T> + ">", "Requested type " , TypeName<T>, " cannot store MacLeod code for this diagram.");
     }
 }
 
 template<IntQ S, IntQ T = UInt>
 static void LongMacLeodCode_to_MacLeodCode(
-    cptr<S> l_mac_leod, mptr<T> s_mac_leod, Int c_count
+    cptr<S> l_mac_leod, mptr<T> s_mac_leod, IntQ auto c_count
 )
 {
     TOOLS_PTIMER(timer,MethodName("LongMacLeodCode_to_MacLeodCode")
@@ -21,15 +21,15 @@ static void LongMacLeodCode_to_MacLeodCode(
         + ">");
     
     const T n = static_cast<T>(c_count);
-    const T m = T(2) * n;
+    const T m = static_cast<T>(T{2} * n);
     
     T j = 0; // where to write in s_mac_leod
     
     for( T a = 0; a < m; ++a )
     {
         T code = int_cast<T>(l_mac_leod[a]);
-        T leap = (code >> 2);
-        if( a + leap < m )
+        T leap = static_cast<T>(code >> 2);
+        if( std::cmp_less(a + leap, m) )
         {
             s_mac_leod[j] = code;
             ++j;
@@ -48,7 +48,7 @@ static void MacLeodCode_to_LongMacLeodCode(
         + ">");
     
     const T n = static_cast<T>(c_count);
-    const T m = T(2) * n;
+    const T m = static_cast<T>(T{2} * n);
     
     constexpr T undefined = 0;
     
@@ -61,14 +61,14 @@ static void MacLeodCode_to_LongMacLeodCode(
     {
         // Move to next empty position.
         while( l_mac_leod[a] != undefined ) { ++a; }
-            
+        
         const T    a_code   = static_cast<T>(s_mac_leod[j]); // TODO: Use int_cast?
-        const T    a_leap   = (a_code >> 2);
-        const bool a_overQ  = (a_code & T(2));
-        const bool a_rightQ = (a_code & T(1));
+        const T    a_leap   = static_cast<T>(a_code >> 2);
+        const bool a_overQ  = (a_code & T{2});
+        const bool a_rightQ = (a_code & T{1});
 
-        const T    b        = a + a_leap;
-        const T    b_leap   = m - a_leap;
+        const T    b        = static_cast<T>(a + a_leap);
+        const T    b_leap   = static_cast<T>(m - a_leap);
         const bool b_overQ  = !a_overQ;
         const bool b_rightQ = a_rightQ;
         const T    b_code   = static_cast<T>((b_leap << 2) | (T(b_overQ) << 2) | T(b_rightQ));
@@ -81,14 +81,14 @@ static void MacLeodCode_to_LongMacLeodCode(
 
 
 /*!@brief Write MacLeod code to buffer. */
-template<IntQ T = UInt>
+template<IntQ T>
 void WriteMacLeodCode( mptr<T> s_mac_leod ) const
 {
     [[maybe_unused]] constexpr auto tag = ct_string("WriteMacLeodCode<") + TypeName<T> + ">";
     
     TOOLS_PTIMER(timer,MethodName(tag));
     
-    if( LinkComponentCount() > Int(1) )
+    if( LinkComponentCount() > Int{1} )
     {
         Msgr::eprint(tag, "Not defined for links with multiple components. Aborting.");
         return;

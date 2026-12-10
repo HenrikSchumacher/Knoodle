@@ -1,21 +1,12 @@
 public:
 
-struct CreateTablesArgs_T
-{
-    Size_T c_min = 3;
-    Size_T c_max = 3;
-    Size_T thread_count = 1;
-    Size_T embedding_trials = 20;
-    Size_T rotation_trials  = 20;
-    Size_T max_iter         = 100;
-};
-
 static int CreateTables(
     cref<std::filesystem::path> klutter_path,
     cref<std::filesystem::path> klut_path,
-    cref<CreateTablesArgs_T> args = CreateTablesArgs_T{}
+    cref<KlutterSettings_T> args = KlutterSettings_T{}
 )
 {
+    
     print("\n\nRunning ", ClassName(), " for crossing_count from ", args.c_min, " to ", args.c_max, ".");
     logprint("\n\nRunning ", ClassName(), " for crossing_count from ", args.c_min, " to ", args.c_max, ".");
     
@@ -41,82 +32,38 @@ static int CreateTables(
         
         Class_T klutter ( klutter_path, klut_path, c, args.thread_count );
         
+        if constexpr ( !import_KnotInfoQ )
+        {
+            Msgr::wprint("CreateTables", "Aborting before running `LoadKnotInfo` because `import_PlantriQ` was set to `0`.");
+            continue;
+        }
+        
         klutter.LoadKnotInfo();
+        
+        if constexpr ( !import_PlantriQ )
+        {
+            Msgr::wprint("CreateTables", "Aborting before running `LoadPlantriPDCodes` because `import_PlantriQ` was set to `0`.");
+            continue;
+        }
+        
         klutter.LoadPlantriPDCodes();
         
+        if constexpr ( !sieveQ )
+        {
+            continue;
+        }
+        
         TOOLS_LOGDUMP(klutter.SubklutterCount());
         TOOLS_LOGDUMP(klutter.KnotTypeCount());
         TOOLS_LOGDUMP(klutter.IdentifiedKeyCount());
         
-        Size_T iter = 0;
-        Size_T unidentified_key_count = klutter.UnidentifiedKeyCount();
-        TOOLS_LOGDUMP(unidentified_key_count);
-        
-        Msgr::logprint("CreateTables", "Refinement...");
-        print("  Refinement...");
-        
-        TimeInterval refinement_timer;
-        
-        refinement_timer.Tic();
-        
-        while( iter < args.max_iter )
+        if constexpr ( !refineQ )
         {
-            if( unidentified_key_count == Size_T{0} )
-            {
-                break;
-            }
-            
-            refinement_timer.Toc();
-            print(
-                "    iter = ", iter,
-                "; time elapsed = ",
-                std::format("{:.2f}", refinement_timer.Duration()),
-                " s."
-            );
-            
-            
-            ++iter;
-            TOOLS_LOGDUMP(iter);
-            klutter.GenerateUnidentified(args.embedding_trials,args.rotation_trials);
-            unidentified_key_count = klutter.UnidentifiedKeyCount();
-            TOOLS_LOGDUMP(unidentified_key_count);
+            Msgr::wprint("CreateTables", "Aborting before refinement because `refineQ` was set to `0`.");
+            continue;
         }
         
-        refinement_timer.Toc();
-        print(
-              "    iter = ", iter,
-            "; time elapsed = ",
-            std::format("{:.2f}", refinement_timer.Duration()),
-            " s."
-        );
-        
-        Msgr::logprint("CreateTables", "Refinement done. Time elapsed: ", std::format("{:.2f}", refinement_timer.Duration()), " s .");
-        
-        TOOLS_LOGDUMP(klutter.KeyCount());
-        TOOLS_LOGDUMP(klutter.KnotTypeCount());
-        TOOLS_LOGDUMP(klutter.SubklutterCount());
-        TOOLS_LOGDUMP(klutter.IdentifiedKeyCount());
-        TOOLS_LOGDUMP(klutter.UnidentifiedKeyCount());
-        TOOLS_LOGDUMP(klutter.SubklutterKeyCounts());
-        TOOLS_LOGDUMP(klutter.InvariantsToSubklutters_Keys());
-        TOOLS_LOGDUMP(klutter.InvariantsToSubklutters_Values());
-
-        
-        // DEBUGGING
-        // Export table in human-readable form and no matter whether succeeded or not.
-        klutter.ExportVerboseTable();
-        
-        if( klutter.SucceededQ() )
-        {
-            logprint("Klutter succeeded after ", iter, " iterations.");
-            
-            klutter.ExportKnotNames();
-            klutter.ExportTable();
-        }
-        else
-        {
-            Msgr::eprint("CreateTables", "Klutter failed after ", iter, " iterations.");
-        }
+        klutter.Refine( args );
         
     } // for( Size_T c = args.c_min; c <= args.c_max; ++c )
     
@@ -137,7 +84,7 @@ static int CreateTables(
     {
         TOOLS_LOGDUMP(c);
         TOOLS_LOGDUMP(klut.TableFile(c));
-        TOOLS_LOGDUMP(klut.KnotNameFile(c));
+        TOOLS_LOGDUMP(klut.KnotSymbolFile(c));
         TOOLS_LOGDUMP(klut[c].FailedQ());
         TOOLS_LOGDUMP(klut[c].LoadedQ());
         TOOLS_LOGDUMP(klut[c].CrossingCount());

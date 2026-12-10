@@ -36,13 +36,12 @@ static Class_T FromInString( mref<Tools::InString> s )
     
     const auto name = ClassName();
     
-    s.SkipChars(&name[0],name.size());
+    s.SkipChars(&name[0],name.strlen());
     if( s.FailedQ() )
     {
         Msgr::eprint("FromInString", "InString does not start with \"", name, "\". Maybe there is a type mismatch.", msg);
         return InvalidLookupTree();
     }
-
     
     Size_T key_count_ = 0;
     Size_T block_count_ = 0;
@@ -50,16 +49,36 @@ static Class_T FromInString( mref<Tools::InString> s )
     Size_T buffer_size_ = 0;
     
     s.SkipChars("\nbegin");
-    s.SkipChars("\nkey_count ").Take(key_count_);
-    s.SkipChars("\nblock_count ").Take(block_count_);
-    s.SkipChars("\nblock_size ").Take(block_size_);
-    s.SkipChars("\nbuffer_size ").Take(buffer_size_);
-    
     if( s.FailedQ() )
     {
-        Msgr::eprint("FromInString", "Failed to read key_count, block_count, block_size, and buffer_size.", msg);
+        Msgr::eprint("FromInString", "Failed to skip chars of \"begin\"", msg);
         return InvalidLookupTree();
     }
+    s.SkipChars("\nkey_count ").Take(key_count_);
+    if( s.FailedQ() )
+    {
+        Msgr::eprint("FromInString", "Failed to read key_count.", msg);
+        return InvalidLookupTree();
+    }
+    s.SkipChars("\nblock_count ").Take(block_count_);
+    if( s.FailedQ() )
+    {
+        Msgr::eprint("FromInString", "Failed to read block_count.", msg);
+        return InvalidLookupTree();
+    }
+    s.SkipChars("\nblock_size ").Take(block_size_);
+    if( s.FailedQ() )
+    {
+        Msgr::eprint("FromInString", "Failed to read block_size.", msg);
+        return InvalidLookupTree();
+    }
+    s.SkipChars("\nbuffer_size ").Take(buffer_size_);
+    if( s.FailedQ() )
+    {
+        Msgr::eprint("FromInString", "Failed to read buffer_size.", msg);
+        return InvalidLookupTree();
+    }
+
     
     LookupTree lut;
     int info = lut.Reset(key_count_,block_size_);

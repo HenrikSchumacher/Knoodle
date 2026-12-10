@@ -2,7 +2,6 @@
 
 namespace Tools
 {
-
     std::string ToString( std::endian e )
     {
         if ( e == std::endian::little )
