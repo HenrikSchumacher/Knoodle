@@ -31,7 +31,7 @@ struct SimplifyPasses_TArgs
 
 friend std::string ToString( cref<SimplifyPasses_TArgs> targs )
 {
-    return OutString( "{ restart_after_successQ = ", targs.restart_after_successQ
+    return OutString::FromMisc( "{ restart_after_successQ = ", targs.restart_after_successQ
          , ", restart_after_failureQ = ", targs.restart_after_failureQ
          , ", restart_walk_backQ = ", targs.restart_walk_backQ
          , ", interleave_over_underQ = ", targs.interleave_over_underQ
