@@ -141,6 +141,7 @@ static LinkEmbedding_T FromInString( mref<Tools::InString> s )
         }
         
         std::array<Real,3> x = {};
+        s.SkipWhiteSpace(); // We are quite forgiving here.
         s.Take(x[0]);
         s.SkipWhiteSpace(); // We are quite forgiving here.
         s.Take(x[1]);
