@@ -160,6 +160,7 @@ seeds, every family and size, with Reapr on at knoodlesimplify level 6's trial c
 | harness | `test/simplify_study.cpp` → `make -C test simplify_study` | four modes, below. `simplify_study_plain` is the same program without UMFPACK (no `--fingerprint`). Both are `kind=bench` rows in `test/manifest.tsv`: built, never run by the tiers. |
 | cluster driver | `test/cluster/study.sh`, `test/cluster/study_task.sbatch` | builds everything into `$STUDY_OUT/bin`, then runs a task file as a SLURM array (one task per line), or on the laptop with `study.sh local`. Uses the same private `cluster.conf` as `sweep.sh`. `submit TASKS NAME AFTER` chains runs. |
 | planner | `test/cluster/study_plan.py` | writes the task files and configuration files for a run: the pilot, or `--scale smoke` for the laptop. |
+| report | `test/cluster/study_report.py` | merges a run's TSVs (with size and depth columns) and writes `report.md` and per-configuration summaries. Compares file by file against the default (common random numbers), with 95% t-intervals over the files; checks every input's fingerprints; marks partial groups. Exit 1 on a fingerprint disagreement. Standard library only. |
 
 Harness modes (full usage in the file's header comment):
 
@@ -205,7 +206,7 @@ test/simplify_study project --out-dir pd --seed 2 --family equilateral eq.xyz > 
 test/simplify_study time --configs configs.txt --seed 2 --family equilateral --fingerprint pd/*.pd > time.tsv
 ```
 
-On sapelo2 (JHC; I can't reach it):
+On sapelo2 (over JHC's SSH ControlMaster login, with his OK for each submission):
 
 ```sh
 test/cluster/study.sh config                  # check the resolved settings
@@ -213,6 +214,7 @@ test/cluster/study.sh build                   # simplify_study, loops_splay_ours
 python3 test/cluster/study_plan.py --out $STUDY_OUT/plan_pilot [--fingerprint]
 sh $STUDY_OUT/plan_pilot/SUBMIT               # three arrays, each starting when the last has ended
 test/cluster/study.sh status pilot_stageA
+python3 test/cluster/study_report.py --out $STUDY_OUT --run pilot   # -> $STUDY_OUT/pilot_report/report.md
 ```
 
 `study.sh` needs, in the private `cluster.conf`: `MODULES` for a recent clang, `DISCO` (the
@@ -234,7 +236,7 @@ For PolyFold, `$STUDY_BIN/polyfold -n N -d 1 -b 10N -s N -N K -P 1 -o pf` writes
 It is seeded only if given **both** `--pcg-state S` and `--pcg-increment` (an odd constant);
 `--pcg-state` alone leaves the increment random.
 
-### The pilot (written 2026-12-09, not yet run)
+### The pilot (submitted 2026-12-10: jobs 50935532–4)
 
 `python3 test/cluster/study_plan.py --out DIR` writes it: three task files run in order, plus the
 configuration files and a `SUBMIT` script. `--scale smoke` is the same plan with every size shrunk;
@@ -317,8 +319,9 @@ These are a handful of diagrams, so they are directions, not results.
   `.err` file records its node and command.
 - **Generation:** the corpus is generated there too, written once and reused by every
   configuration.
-- **Access:** I can't reach sapelo2 from here. JHC submits the jobs and brings the TSVs back, or
-  tells me how to reach it.
+- **Access:** since 2026-12-09, `ssh sapelo2` over a ControlMaster connection that JHC opens
+  himself (password and Duo). Submitting spends the `jhclab` allocation, so each submission waits
+  for his OK.
 - **Pilot first:** 2 sizes × 3 families × a few configurations. It replaces the guessed costs (at 1M
   input crossings, roughly 10–60 s per Simplify run with Reapr off, times three relabelings). It also
   sizes Stage B, which depends on how many stuck diagrams there are and how big they are. The L = 64
