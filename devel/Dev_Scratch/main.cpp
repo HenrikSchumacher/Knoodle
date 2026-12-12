@@ -87,7 +87,7 @@ int main()
             print("\"",s.View(),"\"");
             break;
         }
-
+        
         print("Run s.Take(c);");
         s.Take(c);
         if( s.FailedQ() )
@@ -111,6 +111,12 @@ int main()
     {
         print( coset, " -> ", bool(ToUnderlying(coset) & ToUnderlying(Chiral::Group::e)) );
     }
+    
+    print(to_ct_string(UInt8{0}));
+    print(to_ct_string(UInt8{1}));
+    print(to_ct_string(UInt8{2}));
+    print(to_ct_string(UInt8{3}));
+    print(to_ct_string(UInt8{4}));
 //
 //    
 //    std::string str2 = OutString::FromMisc( Knoodle::Chiral::Cosets );
