@@ -41,7 +41,6 @@ bool WriteToFile( cref<std::filesystem::path> file, const bool colorQ = true ) c
     return true;
 }
 
-
 /*!@brief Export to `OutString`.*/
 friend OutString & operator<<( OutString & s, const Class_T & c )
 {
@@ -59,7 +58,6 @@ friend std::basic_ostream<C,T> & operator<<(
     s << c;
     return stream << s;
 }
-
 
 /*!@brief Write the vertex coordinates of the link to `OutString` `s`. The vertex coordinates of each link component are written in `x y z` lines in the order they appear in the link component. Link components are separated by blank lines.
  *
