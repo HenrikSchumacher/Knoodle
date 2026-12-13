@@ -25,6 +25,7 @@ struct Simplify_Args_T
     Int                 z_grid_size              = 0;
     
     BendMethod_T        bend_method              = BendMethod_T::Bends_MCF;
+    Layout_T            layout                   = Layout_T::Orthogonal;
     int                 randomize_bends          = 0;
     bool                randomize_virtual_edgesQ = false;
     Compaction_T        compaction_method        = Compaction_T::Length_MCF;

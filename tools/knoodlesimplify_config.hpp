@@ -169,7 +169,7 @@ void PrintUsage()
     Log("  --randomize-virtual-edges / --no-randomize-virtual-edges");
     Log("                              Randomize virtual edges in OrthoDraw");
     Log("  --compaction-method=M       unknown, topological-numbering, topological-ordering,");
-    Log("                                length-mcf (default), length-clp, area-length-clp");
+    Log("                                length-mcf (default), length-mcf-simplex, length-mcf-relaxiv, length-clp, area-length-clp");
     Log("  --canonicalize / --no-canonicalize   Canonicalize after simplification");
     Log("");
     Log("Input formats:");
@@ -467,16 +467,21 @@ std::optional<Config> ParseArguments(int argc, char* argv[])
         {
             const std::string_view v = arg.substr(20);
             if      (TokenIs(v, "unknown"))               config.compaction_method = PDC_T::Compaction_T::Unknown;
+            else if (TokenIs(v, "topo-number"))           config.compaction_method = PDC_T::Compaction_T::TopologicalNumbering;
             else if (TokenIs(v, "topological-numbering")) config.compaction_method = PDC_T::Compaction_T::TopologicalNumbering;
+            else if (TokenIs(v, "topo-order"))            config.compaction_method = PDC_T::Compaction_T::TopologicalOrdering;
             else if (TokenIs(v, "topological-ordering"))  config.compaction_method = PDC_T::Compaction_T::TopologicalOrdering;
             else if (TokenIs(v, "length-mcf"))            config.compaction_method = PDC_T::Compaction_T::Length_MCF;
+            else if (TokenIs(v, "length-mcf-simplex"))    config.compaction_method = PDC_T::Compaction_T::Length_MCF_Simplex;
+            else if (TokenIs(v, "length-mcf-relaxiv"))    config.compaction_method = PDC_T::Compaction_T::Length_MCF_RelaxIV;
             else if (TokenIs(v, "length-clp"))            config.compaction_method = PDC_T::Compaction_T::Length_CLP;
+            else if (TokenIs(v, "area-clp"))              config.compaction_method = PDC_T::Compaction_T::AreaAndLength_CLP;
             else if (TokenIs(v, "area-length-clp"))       config.compaction_method = PDC_T::Compaction_T::AreaAndLength_CLP;
             else
             {
                 LogError("Unknown compaction-method: '" + std::string(arg.substr(20)) + "'");
                 LogError("Valid options: unknown, topological-numbering, topological-ordering, "
-                         "length-mcf, length-clp, area-length-clp");
+                         "length-mcf, length-mcf-simplex, length-mcf-relaxiv, length-clp, area-clp");
                 return std::nullopt;
             }
         }

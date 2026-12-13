@@ -66,11 +66,8 @@ Tiny::VectorList_AoS<3,Int,Int> FindAllIntersections(
 {
     std::vector<std::array<Int,3>> agg;
 
-    // TODO: Better use TraverseAllRegions!
     
-    
-    // If we soften the virtual edges, then we should walk along the regions of the turn-nonregularized regions. Otherwise we risk detecting some intersections. (And the Manhattan distance won't work on the virtual edges are they might be diagonal.)
-    cref<RaggedList<Int,Int>> R_dE = RegionDedges(settings.soften_virtual_edgesQ);
+    cref<RaggedList<Int,Int>> R_dE = RegionDedges(false);
     
     const Int r_count = R_dE.SublistCount();
     
@@ -150,12 +147,6 @@ void FindIntersections(
         {
             Int j = (i + delta < n) ? (i + delta) : (i + delta - n);
             const Int de_j = R_dE.Elements()[region_begin + j];
-            
-            if( settings.soften_virtual_edgesQ && DedgeVirtualQ(de_j) )
-            {
-                print("!");
-                continue;
-            }
             
             auto [e_j,d_j] = FromDarc(de_j);
             

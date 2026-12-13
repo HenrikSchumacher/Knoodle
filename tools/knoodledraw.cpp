@@ -315,18 +315,16 @@ void PrintUsage()
     std::cerr << "                              and do not apply to --embedding.\n";
     std::cerr << "\n";
     std::cerr << "Algorithm options:\n";
-    std::cerr << "  --bend-method=METHOD        mcf (default), clp\n";
+    std::cerr << "  --bend-method=METHOD        mcf (default), clp, mcf-simplex, mcf-relaxiv\n";
     std::cerr << "  --compaction=METHOD         topo-number, topo-order, length-mcf (default),\n";
-    std::cerr << "                              length-clp, area-clp\n";
+    std::cerr << "                              length-mcf-simplex, length-mcf-relaxiv\n";
+    std::cerr << "                              length-clp, area-length-clp\n";
     std::cerr << "  --randomize-bends=N         [experimental] Randomization rounds (default: 0)\n";
     std::cerr << "  --exterior-face=N           Face to lay out as the unbounded exterior region\n";
     std::cerr << "                              (0-based; default: auto, the largest face)\n";
     std::cerr << "\n";
-    std::cerr << "Boolean tuning (each also has a --no- form, e.g. --no-turn-regularize):\n";
+    std::cerr << "Boolean tuning (each also has a --no- form, e.g. --no-dual-simplex):\n";
     std::cerr << "  --redistribute-bends (on)   Redistribute bends after optimization\n";
-    std::cerr << "  --turn-regularize (on)      Regularize turns\n";
-    std::cerr << "  --saturate-regions (on)     Saturate regions\n";
-    std::cerr << "  --saturate-exterior (on)    Saturate exterior region\n";
     std::cerr << "  --filter-saturating-edges (on) Filter saturating edges\n";
     std::cerr << "  --randomize-virtual-edges (off) Randomize virtual edges\n";
     std::cerr << "  --dual-simplex (off)        Use dual simplex method\n";
@@ -470,9 +468,6 @@ constexpr std::string_view kKnownFlags[] = {
     "--seed",
     "--quiet",
     "--redistribute-bends",       "--no-redistribute-bends",
-    "--turn-regularize",          "--no-turn-regularize",
-    "--saturate-regions",         "--no-saturate-regions",
-    "--saturate-exterior",        "--no-saturate-exterior",
     "--filter-saturating-edges",  "--no-filter-saturating-edges",
     "--randomize-virtual-edges",  "--no-randomize-virtual-edges",
     "--dual-simplex",             "--no-dual-simplex",
@@ -667,10 +662,14 @@ std::optional<Config> ParseArguments(int argc, char* argv[])
                 config.bend_method = OrthoDraw_T::BendMethod_T::Bends_MCF;
             else if (TokenIs(val, "clp"))
                 config.bend_method = OrthoDraw_T::BendMethod_T::Bends_CLP;
+            else if (TokenIs(val, "mcf-simplex"))
+                config.bend_method = OrthoDraw_T::BendMethod_T::Bends_MCF_Simplex;
+            else if (TokenIs(val, "mcf-relaxiv"))
+                config.bend_method = OrthoDraw_T::BendMethod_T::Bends_MCF_RelaxIV;
             else
             {
                 std::cerr << "Error: Unknown bend method: " << val << "\n";
-                std::cerr << "  Valid methods: mcf, clp\n";
+                std::cerr << "  Valid methods: mcf, clp, mcf-simplex, mcf-relaxiv\n";
                 return std::nullopt;
             }
         }
@@ -697,18 +696,29 @@ std::optional<Config> ParseArguments(int argc, char* argv[])
             std::string val(arg.substr(13));
             if (TokenIs(val, "topo-number"))
                 config.compaction_method = OrthoDraw_T::CompactionMethod_T::TopologicalNumbering;
+            if (TokenIs(val, "topological-numbering"))
+                config.compaction_method = OrthoDraw_T::CompactionMethod_T::TopologicalNumbering;
             else if (TokenIs(val, "topo-order"))
+                config.compaction_method = OrthoDraw_T::CompactionMethod_T::TopologicalOrdering;
+            else if (TokenIs(val, "topological-ordering"))
                 config.compaction_method = OrthoDraw_T::CompactionMethod_T::TopologicalOrdering;
             else if (TokenIs(val, "length-mcf"))
                 config.compaction_method = OrthoDraw_T::CompactionMethod_T::Length_MCF;
+            else if (TokenIs(val, "length-mcf-simplex"))
+                config.compaction_method = OrthoDraw_T::CompactionMethod_T::Length_MCF_Simplex;
+            else if (TokenIs(val, "length-mcf-relaxiv"))
+                config.compaction_method = OrthoDraw_T::CompactionMethod_T::Length_MCF_RelaxIV;
             else if (TokenIs(val, "length-clp"))
                 config.compaction_method = OrthoDraw_T::CompactionMethod_T::Length_CLP;
+            else if (TokenIs(val, "area-length-clp"))
+                config.compaction_method = OrthoDraw_T::CompactionMethod_T::AreaAndLength_CLP;
             else if (TokenIs(val, "area-clp"))
                 config.compaction_method = OrthoDraw_T::CompactionMethod_T::AreaAndLength_CLP;
             else
             {
                 std::cerr << "Error: Unknown compaction method: " << val << "\n";
-                std::cerr << "  Valid methods: topo-number, topo-order, length-mcf, length-clp, area-clp\n";
+                std::cerr << "  Valid methods: topo-number, topo-order, length-mcf,\n";
+                std::cerr << "  length-mcf-simplex, length-mcf-relaxiv, length-clp, area-length-clp\n";
                 return std::nullopt;
             }
         }
@@ -2618,7 +2628,8 @@ OrthoDraw_T::Settings_T BuildSettings(const Config& config)
 
         if (preset == "fast")
         {
-            s.compaction_method    = OrthoDraw_T::CompactionMethod_T::TopologicalOrdering;
+// Henrik speaking: TopologicalNumbering is as fast as TopologicalOrdering and usually produces better results.
+            s.compaction_method    = OrthoDraw_T::CompactionMethod_T::TopologicalNumbering;
             s.redistribute_bendsQ  = false;
         }
         // "best", "debug", "default": no changes from library defaults
@@ -2671,7 +2682,6 @@ bool ValidateCLPSettings(const OrthoDraw_T::Settings_T& settings)
  * @brief Validate that settings don't combine options known to produce
  *        incorrect drawings. Returns true if valid.
  */
-[[deprecated("Obsolete as settings.saturate_regionsQ is gone.")]]
 bool ValidateSettingsCombinations(const OrthoDraw_T::Settings_T& settings)
 {
     (void)settings;

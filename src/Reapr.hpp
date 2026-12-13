@@ -73,9 +73,9 @@ namespace Knoodle
                 case Energy_T::Bending:        return "Bending";
                 case Energy_T::Height:         return "Height";
                 case Energy_T::TV_CLP:         return "TV_CLP";
+                case Energy_T::TV_MCF:         return "TV_MCF";
                 case Energy_T::TV_MCF_Simplex: return "TV_MCF_Simplex";
                 case Energy_T::TV_MCF_RelaxIV: return "TV_MCF_RelaxIV";
-                case Energy_T::TV_MCF:         return "TV_MCF";
                 default:                       return "Unknown";
             }
         }

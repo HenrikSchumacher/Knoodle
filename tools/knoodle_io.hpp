@@ -1133,16 +1133,7 @@ bool ParseNumericLine(const std::string& line,
 
 [[maybe_unused]] std::string EnergyName(Energy_T e)
 {
-    switch (e)
-    {
-        case Energy_T::TV:        return "TV";
-        case Energy_T::Dirichlet: return "Dirichlet";
-        case Energy_T::Bending:   return "Bending";
-        case Energy_T::Height:    return "Height";
-        case Energy_T::TV_CLP:    return "TV_CLP";
-        case Energy_T::TV_MCF:    return "TV_MCF";
-        default:                  return "Unknown";
-    }
+    return ToString(e);
 }
 
 [[maybe_unused]] std::string ValidEnergies()
@@ -1156,7 +1147,9 @@ bool ParseNumericLine(const std::string& line,
 #ifdef KNOODLE_USE_CLP
     + "TV_CLP, "
 #endif
-    + "TV_MCF";
+    + "TV_MCF"
+    + "TV_MCF_Simplex"
+    + "TV_MCF_RelaxIV";
 }
 
 /**
@@ -1188,12 +1181,14 @@ bool ParseNumericLine(const std::string& line,
  */
 [[maybe_unused]] std::optional<Energy_T> ParseEnergy(std::string_view value)
 {
-    if (TokenIs(value, "tv"))        { return Energy_T::TV;        }
-    if (TokenIs(value, "dirichlet")) { return Energy_T::Dirichlet; }
-    if (TokenIs(value, "bending"))   { return Energy_T::Bending;   }
-    if (TokenIs(value, "height"))    { return Energy_T::Height;    }
-    if (TokenIs(value, "tv_clp"))    { return Energy_T::TV_CLP;    }
-    if (TokenIs(value, "tv_mcf"))    { return Energy_T::TV_MCF;    }
+    if (TokenIs(value, "tv"))             { return Energy_T::TV;             }
+    if (TokenIs(value, "dirichlet"))      { return Energy_T::Dirichlet;      }
+    if (TokenIs(value, "bending"))        { return Energy_T::Bending;        }
+    if (TokenIs(value, "height"))         { return Energy_T::Height;         }
+    if (TokenIs(value, "tv_clp"))         { return Energy_T::TV_CLP;         }
+    if (TokenIs(value, "tv_mcf"))         { return Energy_T::TV_MCF;         }
+    if (TokenIs(value, "tv_mcf_simplex")) { return Energy_T::TV_MCF_Simplex; }
+    if (TokenIs(value, "tv_mcf_relaxiv")) { return Energy_T::TV_MCF_RelaxIV; }
     return std::nullopt;
 }
 

@@ -326,6 +326,8 @@ PDC_T::Compaction_T ParseCompaction(const std::string& s, bool& ok)
     using C = PDC_T::Compaction_T;
     ok = true;
     if (s == "length-mcf" || s == "mcf" || s == "default")    return C::Length_MCF;
+    if (s == "length-mcf-simplex")                            return C::Length_MCF_Simplex;
+    if (s == "length-mcf-relaxiv")                            return C::Length_MCF_RelaxIV;
     if (s == "topo" || s == "topological-numbering")          return C::TopologicalNumbering;
     if (s == "topo-ordering" || s == "topological-ordering")  return C::TopologicalOrdering;
     if (s == "length-clp" || s == "clp")                      return C::Length_CLP;
@@ -339,11 +341,13 @@ const char* CompactionName(PDC_T::Compaction_T c)
     using C = PDC_T::Compaction_T;
     switch (c)
     {
-        case C::TopologicalNumbering: return "topo";
+        case C::TopologicalNumbering: return "topo-numering";
         case C::TopologicalOrdering:  return "topo-ordering";
         case C::Length_MCF:           return "length-mcf";
+        case C::Length_MCF_Simplex:   return "length-mcf-simplex";
+        case C::Length_MCF_RelaxIV:   return "length-mcf-relaxiv";
         case C::Length_CLP:           return "length-clp";
-        case C::AreaAndLength_CLP:    return "area-clp";
+        case C::AreaAndLength_CLP:    return "area-length-clp";
         default:                      return "unknown";
     }
 }

@@ -98,7 +98,7 @@ friend std::string ToString( Layout_T x )
         case Layout_T::Orthogonal:  return "Orthogonal";
         case Layout_T::Rectangular: return "Rectangular";
         case Layout_T::NorthEast:   return "NorthEast";
-        default:                     return "Unknown";
+        default:                    return "Unknown";
     }
 }
 
