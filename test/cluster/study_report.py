@@ -19,7 +19,8 @@ and writes into DIR (default $STUDY_OUT/NAME_report):
     stageB_summary.tsv      one row per (family, size, depth, configuration)
     report.md               the tables to read (also printed)
 
-A run with tasks still going is reported as partial, not as an error.
+A run with tasks still going is reported, with those groups marked incomplete;
+so is a task that exited nonzero (137: killed, usually for memory).
 
 How it compares (docs/simplify-defaults-study.md, sections 3, 4 and 7, Q1):
 
@@ -431,7 +432,9 @@ def status_lines(name, phase):
         s += f"; not finished: {', '.join(map(str, running))}"
     lines = [s + "."]
     for k, v in sorted(failed.items()):
-        lines.append(f"  - task {k} exited {v}: `{phase.last_err_line(k)}`")
+        why = " (killed by SIGKILL: usually out of memory, or the time limit)" if v == 137 else ""
+        err = phase.last_err_line(k)
+        lines.append(f"  - task {k} exited {v}{why}" + (f": `{err}`" if err else ""))
     return lines
 
 
@@ -472,7 +475,7 @@ def main(argv):
           "How the comparisons work is in the script's header.", "", "## Status", ""]
     md += status_lines("generate", gen) + status_lines("Stage A", sa) + status_lines("Stage B", sb)
 
-    # Groups whose task has not finished are partial; Stage B groups with no rows had no stuck diagrams.
+    # Groups whose task has not finished or exited nonzero are incomplete; finished Stage B groups with no rows had no stuck diagrams.
     partial = set()
     empty_b = []
     for phase, is_b in ((sa, False), (sb, True)):
@@ -481,7 +484,7 @@ def main(argv):
             if g is None:
                 continue
             family, size, depth, _ = g
-            if not phase.finished(n):
+            if not phase.finished(n) or phase.status[n] != 0:
                 partial.add((family, size, depth if is_b else "A"))
             elif is_b and not any(r["task"] == n for r in phase.rows):
                 empty_b.append((family, size, depth))
@@ -535,7 +538,8 @@ def main(argv):
                              key=lambda s: depth_key(s["config"]))
         if pass_rows:
             files = max(s["files"] for s in pass_rows)
-            note = " (partial: its task has not finished)" if (family, size, "A") in partial else ""
+            note = (" (incomplete: a task has not finished or did not exit 0)"
+                    if (family, size, "A") in partial else "")
             md += [f"**Stage A, pass phase (Reapr off)**{note}: {files} files × "
                    f"{max(s['runs'] for s in pass_rows) // max(files, 1)} relabelings. Ratios and changes are "
                    f"against `{a.baseline}`, with 95% intervals over the files. ★ = fastest of the same-or-fewer "
@@ -583,7 +587,7 @@ def main(argv):
             if h not in (None, math.inf):
                 lo, hi = max(0.0, s["p_diagram_mean"] - h), min(1.0, s["p_diagram_mean"] + h)
                 ptxt += f" ({lo:.2f}–{hi:.2f})"
-            trows.append([depth_label(d) + (" (partial)" if (family, size, d) in partial else ""),
+            trows.append([depth_label(d) + (" (incomplete)" if (family, size, d) in partial else ""),
                           s["diagrams"], s["embeddings"], fmt_n(s["in_crossings_median"])]
                          + [f"{s[f'p{R}']:.2f}" for R in rs_list]
                          + [ptxt, fmt_s(s["t_embedding"]),
