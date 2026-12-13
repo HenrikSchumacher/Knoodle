@@ -38,6 +38,7 @@ namespace Knoodle
         
         static constexpr Parallel_T parQ = Sequential;
         
+        using Class_T             = Reapr;
         using PD_T                = PlanarDiagram<Int>;
         using Point_T             = Tiny::Vector<3,Real,Int>;
         using Matrix_T            = Tiny::Matrix<3,3,Real,Int>;
@@ -49,28 +50,33 @@ namespace Knoodle
         using PRNG_T              = Knoodle::PRNG_T;
         using Flag_T              = Scalar::Flag;
         
+        
         /*!@brief The objective function that is optimized to find the height values (i.e., the z-coordinates) of the graph embedding. */
         enum class Energy_T : Int8
         {
-            TV        = 0 /**< Total variation, i.e., sum of absolute values of jump heights; use default algorithm */
-            , Dirichlet = 1 /**< Discrete Dirichlet energy, i.e., sum of squared of jump heights. */
-            , Bending   = 2 /**< Discrete bending energy, i.e., sum of squared second finite differences of heights. */
-            , Height    = 3 /**< Total height of diagram. */
-            , TV_CLP    = 4 /**< Total variation, i.e., sum of absolute values of jump heights; use CLP for optimization. */
-            , TV_MCF    = 5  /**< Total variation, i.e., sum of absolute values of jump heights; use MCFClass for optimization. */
+            TV              = 0 /**< Total variation, i.e., sum of absolute values of jump heights; use default algorithm */
+            , Dirichlet      = 1 /**< Discrete Dirichlet energy, i.e., sum of squared of jump heights. */
+            , Bending        = 2 /**< Discrete bending energy, i.e., sum of squared second finite differences of heights. */
+            , Height         = 3 /**< Total height of diagram. */
+            , TV_CLP         = 4 /**< Total variation, i.e., sum of absolute values of jump heights; use CLP for optimization. */
+            , TV_MCF = 5  /**< Total variation, i.e., sum of absolute values of jump heights; use default MCF solver for optimization. */
+            , TV_MCF_Simplex = 6  /**< Total variation, i.e., sum of absolute values of jump heights; use MCFSimplex for optimization. */
+            , TV_MCF_RelaxIV = 7  /**< Total variation, i.e., sum of absolute values of jump heights; use RelaxIV for optimization. */
         };
         
         friend std::string ToString( Energy_T e )
         {
             switch(e)
             {
-                case Energy_T::TV:        return "TV";
-                case Energy_T::Dirichlet: return "Dirichlet";
-                case Energy_T::Bending:   return "Bending";
-                case Energy_T::Height:    return "Height";
-                case Energy_T::TV_CLP:    return "TV_CLP";
-                case Energy_T::TV_MCF:    return "TV_MCF";
-                default:                  return "Unknown";
+                case Energy_T::TV:             return "TV";
+                case Energy_T::Dirichlet:      return "Dirichlet";
+                case Energy_T::Bending:        return "Bending";
+                case Energy_T::Height:         return "Height";
+                case Energy_T::TV_CLP:         return "TV_CLP";
+                case Energy_T::TV_MCF_Simplex: return "TV_MCF_Simplex";
+                case Energy_T::TV_MCF_RelaxIV: return "TV_MCF_RelaxIV";
+                case Energy_T::TV_MCF:         return "TV_MCF";
+                default:                       return "Unknown";
             }
         }
         
@@ -295,6 +301,8 @@ namespace Knoodle
             }
         }
         
+    public:
+        
         /*!@brief Compute the z-coordinates of the graph embedding and return them in a linear buffer.  */
         Tensor1<Real,Int> Levels( cref<PD_T> pd )
         {
@@ -302,28 +310,38 @@ namespace Knoodle
             {
                 case Energy_T::TV:
                 {
-                    return LevelsLP_MCF(pd);
+                    return Levels_MCF_Default(pd);
                 }
                 case Energy_T::TV_CLP:
                 {
 #ifdef KNOODLE_USE_CLP
                     return LevelsLP_CLP(pd);
 #else
-                    wprint(ClassName() + "(): Energy_T::TV_CLP is only supported if compiled with Coin-or CLP support, which is deactivated. Using default (Energy_T::TV) instead. (No worries, it solves the same problem, but faster.)");
-                    return LevelsLP_MCF(pd);
+                    Msgr::wprint("Levels", "Energy_T::TV_CLP is only supported if compiled with Coin-or CLP support, which is deactivated. Using default (Energy_T::TV) instead. (No worries, it solves the same problem, but faster.)");
+                    
+                    return Levels_MCF_Default(pd);
 #endif // KNOODLE_USE_CLP
+                }
+                case Energy_T::TV_MCF_Simplex:
+                {
+                    return this->template LevelsLP_MCF<MCF::MCFSimplex>(pd);
+                }
+                case Energy_T::TV_MCF_RelaxIV:
+                {
+                    return this->template LevelsLP_MCF<MCF::RelaxIV>(pd);
                 }
                 case Energy_T::TV_MCF:
                 {
-                    return LevelsLP_MCF(pd);
+                    return Levels_MCF_Default(pd);
                 }
                 case Energy_T::Bending:
                 {
 #ifdef KNOODLE_USE_UMFPACK
                     return LevelsQP_SSN(pd);
 #else
-                    wprint(ClassName() + "(): Energy_T::Bending is only supported if compiled with UMFPACK support, which is deactivated. Using default (Energy_T::TV) instead.");
-                    return LevelsLP_MCF(pd);
+                    Msgr::wprint("Levels", "Energy_T::Bending is only supported if compiled with UMFPACK support, which is deactivated. Using default (Energy_T::TV) instead.");
+                    
+                    return Levels_MCF_Default(pd);
 #endif // KNOODLE_USE_UMFPACK
                 }
                 case Energy_T::Dirichlet:
@@ -331,8 +349,9 @@ namespace Knoodle
 #ifdef KNOODLE_USE_UMFPACK
                     return LevelsQP_SSN(pd);
 #else
-                    wprint(ClassName() + "(): Energy_T::Dirichlet is only supported if compiled with UMFPACK support, which is deactivated. Using default (Energy_T::TV) instead.");
-                    return LevelsLP_MCF(pd);
+                    Msgr::wprint("Levels", "Energy_T::Dirichlet is only supported if compiled with UMFPACK support, which is deactivated. Using default (Energy_T::TV) instead.");
+                    
+                    return Levels_MCF_Default(pd);
 #endif // KNOODLE_USE_UMFPACK
                 }
                 case Energy_T::Height:
@@ -341,23 +360,26 @@ namespace Knoodle
                 }
                 default:
                 {
-                    wprint(ClassName() + "(): Unknown or unsupported energy flag " + ToString(settings.energy) + ". Using default (Energy_T::TV) instead.");
-                    return LevelsLP_MCF(pd);
+                    Msgr::wprint("Levels", "Unknown or unsupported energy flag ", ToString(settings.energy), ". Using default (Energy_T::TV) instead.");
+                    
+                    return Levels_MCF_Default(pd);
                 }
             }
         }
         
-        
     public:
         
-        static constexpr std::string MethodName( const std::string & tag )
+        using Msgr = Tools::Messenger<Class_T>;
+
+        template<typename A>
+        static consteval auto MethodName( const A & tag )
         {
-            return ClassName() + "::" + tag;
+            return Msgr::MethodName(tag);
         }
         
-        static constexpr std::string ClassName()
+        static consteval auto ClassName()
         {
-            return std::string("Reapr")
+            return ct_string("Reapr")
             + "<" + TypeName<Real>
             + "," + TypeName<Int>
             + ">";

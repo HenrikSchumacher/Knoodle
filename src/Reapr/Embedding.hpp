@@ -17,7 +17,7 @@ LinkEmbedding_T Embedding( cref<PD_T> pd, Matrix_T && A )
     
     if( pd.DiagramComponentCount() > Int(1) )
     {
-        eprint(MethodName("Embedding") + ": input diagram has " + ToString(pd.DiagramComponentCount()) + " > 1 diagram components. Split it first.");
+        Msgr::eprint("Embedding", "input diagram has ", pd.DiagramComponentCount(), " > 1 diagram components. Split it first.");
         return LinkEmbedding_T();
     }
     
@@ -163,5 +163,5 @@ std::tuple<Tensor1<Int,Int>,Tensor1<Int,Int>,Tensor1<Point_T,Int>> Embedding_Ver
     
     auto [comp_ptr,x] = V_agg.Disband();
     
-    return {std::move(comp_ptr),std::move(comp_color),std::move(x)};
+    return {comp_ptr,comp_color,x};
 }
