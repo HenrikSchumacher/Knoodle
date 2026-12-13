@@ -71,16 +71,15 @@ int LoadPlanarDiagram(
         case Layout_T::Orthogonal: break;
         case Layout_T::Rectangular:
         {
-            turn_regularizeQ = false;
+            // We must not switch off turn-regularization; topological ordering cannot mend this.
+            // But with turn-regularization on, this is not really going to be a reactangular diagram: some line segments are glued together by virtual edges; and in then these segments cannot be on distinct x- or y-coordinates.
+//            turn_regularizeQ = false;
             settings.compaction_method = CompactionMethod_T::TopologicalOrdering;
             MakeRectangular(pd,reinterpret_cast<Dir_T *>(V_scratch.data()),A_bends.data());
             break;
         }
         case Layout_T::NorthEast:
         {
-            
-            turn_regularizeQ = false;
-            settings.compaction_method = CompactionMethod_T::TopologicalOrdering;
             MakeNorthEast(pd,reinterpret_cast<Dir_T *>(V_scratch.data()),A_bends.data());
             break;
         }

@@ -53,6 +53,7 @@ friend std::string ToString( cref<Simplify_Args_T> args )
         , ", energy = ", args.energy
 
         , ", bend_method = ", ToString(args.bend_method)
+        , ", layout = ", ToString(args.layout)
         , ", randomize_bends = ", args.randomize_bends
         , ", randomize_virtual_edgesQ = ", args.randomize_virtual_edgesQ
         , ", compaction_method = ", ToString(args.compaction_method)
@@ -71,6 +72,7 @@ Size_T Simplify( cref<Simplify_Args_T> args = Simplify_Args_T() )
         .energy              = args.energy,
         .ortho_draw_settings = {
             .bend_method              = args.bend_method,
+            .layout                   = args.layout,
             .randomize_bends          = args.randomize_bends,
             .randomize_virtual_edgesQ = args.randomize_virtual_edgesQ,
             .compaction_method        = args.compaction_method
@@ -216,11 +218,6 @@ Size_T Simplify_impl( mref<Reapr_T> reapr, cref<Simplify_Args_T> args )
 #ifdef PD_COUNTERS
     S.ResetCounters();
 #endif
-    
-//    // DEBUGGING
-//    TOOLS_DUMP(args.bend_method);
-//    TOOLS_DUMP(args.compaction_method);
-//    TOOLS_DUMP(args.energy);
     
 //    // We have to store this value here, because the result of MaxMaxCrossingCount changes if we change pd_list (which we will do frequently).
 //    const Int pdc_max_crossing_count = MaxMaxCrossingCount();

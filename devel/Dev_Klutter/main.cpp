@@ -70,7 +70,7 @@ int main()
             .thread_count     =  8,
             .embedding_trials = 20,
             .rotation_trials  = 20,
-            .max_iter         = 100
+            .max_iter         = 10
         }
     );
     

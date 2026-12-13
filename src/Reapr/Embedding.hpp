@@ -37,6 +37,9 @@ LinkEmbedding_T Embedding_impl( cref<PD_T> pd, Matrix_T && A )
 {
     TOOLS_PTIMER(timer,MethodName("Embedding_impl"));
     
+    // DEBUGGING
+    TOOLS_DUMP(settings);
+    
     OrthoDraw_T H ( pd, PD_T::Uninitialized, settings.ortho_draw_settings );
     Tensor1<Real,Int> L = Levels(pd);
     
