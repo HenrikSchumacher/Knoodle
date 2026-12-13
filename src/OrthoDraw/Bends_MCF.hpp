@@ -5,6 +5,14 @@ auto Bends_MCF_Default( cref<PD_T> pd, const IntQ auto ext_region)
     return this->Bends_MCF<MCF::MCFSimplex>(pd,ext_region);
 }
 
+/*!@brief Computes a vector `bends` whose entries are signed integers. For each arc `a` the entry `bends[a]` is the number of 90-degree bends for that arc. Positive numbers mean bends to the left; positive numbers mean bend to the right. The l^1 norm of `bends` subject to the constraints that for each face `f` the sum of bends along bounday arcs of `d` and of the number of corners of `f` have to sum to 4, which corresponds to winding number 1. These constraints are linear, so that this is a linearly constraint and l^1 optimization problem. It is reformulated as linear programming problem and solved with a simplex-based method to obtain a basis solution `bend`. By the structure of this problem, all entries of `bends` are guaranteed to be integers.
+ *  This approach is similar to Tamassia, On embedding a graph in the grid with the minimum number of bends. Siam J. Comput. 16 (1987) http://dx.doi.org/10.1137/0216030. The main difference is that we can assume that each vertex in the graph underlying the planar diagram has valence 4. Moreover, we do not use the elaborate formulation as min cost flow problem, which would allow us to use a potentially faster network solver. Instead, we use a CLP, a generic solver for linear problems.
+ *
+ * @param pd Planar diagram whose bends we want to compute.
+ *
+ * @param ext_region Specify which face shall be treated as exterior region. If `ext_region < 0` or `ext_region > pd.FaceCount()`, then a face with maximum number of arcs is chosen.
+ */
+
 template<typename Solver_T>
 Tensor1<Turn_T,Int> Bends_MCF(
     cref<PD_T> pd, const IntQ auto ext_region = -1
@@ -39,16 +47,8 @@ Tensor1<Turn_T,Int> Bends_MCF(
 
     cptr<Int> dA_F = pd.ArcFaces().data();
     
-//    auto A_idx = Bends_ArcIndices(pd);
-
     const I n = Bends_ConCount<I>(pd);
     const I m = Bends_VarCount<I>(pd);
-    
-    
-//    TOOLS_LOGDUMP(pd.ArcCount());
-//    TOOLS_LOGDUMP(pd.MaxArcCount());
-//    TOOLS_LOGDUMP(n);
-//    TOOLS_LOGDUMP(m);
     
     Tensor1<I,I> tails     (m);
     Tensor1<I,I> heads     (m);
@@ -65,9 +65,6 @@ Tensor1<Turn_T,Int> Bends_MCF(
         const I f_0  = static_cast<I>( dA_F[pd.ToDarc(a,Tail)] );
         // left  face of a
         const I f_1  = static_cast<I>( dA_F[pd.ToDarc(a,Head)] );
-        
-//        const Int tail = PD_T::ToDarc(a_counter,Tail);
-//        const Int head = PD_T::ToDarc(a_counter,Head);
 
         const I di_0 = static_cast<I>( PD_T::ToDarc(a_counter,Tail) );
         const I di_1 = static_cast<I>( PD_T::ToDarc(a_counter,Head) );
@@ -85,14 +82,6 @@ Tensor1<Turn_T,Int> Bends_MCF(
     auto costs      = Bends_ObjectiveVector<R,I>(pd);
     auto capacities = Bends_UpperBoundsOnVariables<R,I>(pd);
     auto demands    = Bends_EqualityConstraintVector<R,I>(pd,ext_region_);
-    
-//    TOOLS_LOGDUMP(tails.MinMax());
-//    TOOLS_LOGDUMP(heads.MinMax());
-//    TOOLS_LOGDUMP(tails);
-//    TOOLS_LOGDUMP(heads);
-//    TOOLS_LOGDUMP(costs);
-//    TOOLS_LOGDUMP(capacities);
-//    TOOLS_LOGDUMP(demands);
     
     Solver_T mcf (n,m);
 
@@ -137,15 +126,9 @@ Tensor1<Turn_T,Int> Bends_MCF(
         {
             const Turn_T bend = Turn_T(0);
             
-//            min_bend = Min(min_bend,bend);
-//            max_bend = Max(max_bend,bend);
-            
             bends[a] = bend;
         }
     }
-    
-//    TOOLS_LOGDUMP(min_bend);
-//    TOOLS_LOGDUMP(max_bend);
 
     return bends;
 }

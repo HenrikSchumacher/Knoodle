@@ -122,39 +122,15 @@ void FindIntersections(
         const Int de_i = R_dE.Elements()[region_begin + i];
         auto [e_i,d_i] = FromDarc(de_i);
         
-        if( settings.soften_virtual_edgesQ && DedgeVirtualQ(de_i) )
-        {
-            print("!");
-            continue;
-        }
-        
         Int da = Uninitialized;
         Int db = Uninitialized;
         
-//        TOOLS_DUMP(i);
-//        TOOLS_DUMP(de_i);
-//        TOOLS_DUMP(e_i);
-        
         for( Int delta = Int(2); delta < n - Int(1); ++delta )
         {
-//            print("forward run");
-//            TOOLS_DUMP(delta);
-//            TOOLS_DUMP(i + delta);
             Int j = (i + delta < n) ? (i + delta) : (i + delta - n);
             const Int de_j = R_dE.Elements()[region_begin + j];
             
-            if( settings.soften_virtual_edgesQ && DedgeVirtualQ(de_j) )
-            {
-                print("!");
-                continue;
-            }
-            
             auto [e_j,d_j] = FromDarc(de_j);
-            
-//            TOOLS_DUMP(j);
-//            TOOLS_DUMP(de_j);
-//            TOOLS_DUMP(e_j);
-//            TOOLS_DUMP(ModDistance(n,i,j));
             
             const Int dist = EdgeEdgeManhattanDistance(coords,e_i,e_j);
             
@@ -167,18 +143,11 @@ void FindIntersections(
         
         if( da == Uninitialized )
         {
-//            print(">>>>>>>>>>>> forward run found no intersection for de_i = " + ToString(de_i));
             continue;
         }
         
-//        print(">>>>>>>>>>>> forward run found intersection for de_i = " + ToString(de_i) + " at da = " + ToString(da));
-        
         for( Int delta = n - Int(1); delta --> Int(2); )
         {
-//            print("backward run");
-//            TOOLS_DUMP(delta);
-//            TOOLS_DUMP(i + delta);
-            
             Int j = (i + delta < n) ? (i + delta) : (i + delta - n);
             const Int de_j = R_dE.Elements()[region_begin + j];
             
@@ -189,12 +158,6 @@ void FindIntersections(
             }
             
             auto [e_j,d_j] = FromDarc(de_j);
-            
-//            TOOLS_DUMP(delta);
-//            TOOLS_DUMP(j);
-//            TOOLS_DUMP(de_j);
-//            TOOLS_DUMP(e_j);
-//            TOOLS_DUMP(ModDistance(n,i,j));
             
             const Int dist = EdgeEdgeManhattanDistance(coords,e_i,e_j);
             

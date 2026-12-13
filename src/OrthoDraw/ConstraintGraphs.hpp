@@ -32,14 +32,9 @@ void ComputeConstraintGraphs() const
     Tensor1<Int,Int> V_DvV ( V_count, Uninitialized );
     
     
-    auto invalid_dedgeQ = [this]( const Int de )
+    auto invalid_dedgeQ = []( const Int de )
     {
-        return  (de == Uninitialized)
-                ||
-                (   this->settings.soften_virtual_edgesQ
-                    &&
-                    this->DedgeVirtualQ(de)
-                );
+        return  (de == Uninitialized);
     };
 
     
@@ -132,9 +127,7 @@ void ComputeConstraintGraphs() const
         if( !DedgeActiveQ(de_0) || !DedgeActiveQ(de_1) ) { continue; }
         
         const bool virtualQ = DedgeVirtualQ(de_0) || DedgeVirtualQ(de_1);
-        
-        if ( settings.soften_virtual_edgesQ && virtualQ ) { continue; }
-        
+
         const Int c_0 = dE_V[de_0];
         const Int c_1 = dE_V[de_1];
         
@@ -234,7 +227,6 @@ void ComputeConstraintGraphs() const
     
     
     // Collecting the saturating edges of Gl. They have zero costs.
-    if ( settings.saturate_regionsQ )
     {
         const EdgeContainer_T Gl_edges = this->template SaturatingEdges<0>();
         
@@ -262,7 +254,6 @@ void ComputeConstraintGraphs() const
     }
     
     // Collecting the saturating edges of Gr. They have zero costs.
-    if ( settings.saturate_regionsQ )
     {
         const EdgeContainer_T Gr_edges = this->template SaturatingEdges<1>();
         
@@ -280,9 +271,9 @@ void ComputeConstraintGraphs() const
             
             if constexpr ( verboseQ )
             {
-                print("saturating DvE {s_0,s_1} = { " + ToString(V_DvV[v_0]) + "," + ToString(V_DvV[v_1]) + " } from {c_0,c_1} = { " + ToString(v_0) + "," + ToString(v_1) +  " }");
+                print("saturating DvE {s_0,s_1} = { ", V_DvV[v_0], ",", V_DvV[v_1], " } from {c_0,c_1} = { ", v_0, ",", v_1, " }");
                 
-                print("saturating DhE {s_0,s_1} = { " + ToString(V_DhV[v_0]) + "," + ToString(V_DhV[v_1]) + " } from {c_0,c_1} = { " + ToString(v_0) + "," + ToString(v_1) +  " }");
+                print("saturating DhE {s_0,s_1} = { ",V_DhV[v_0], ",", V_DhV[v_1], " } from {c_0,c_1} = { ", v_0, ",", v_1, " }");
             }
         }
     }
@@ -499,140 +490,3 @@ cref<RaggedList<Int,Int>> HorizontalSegmentVertices() const
     if( !this->InCacheQ("DhV_V") ) { ComputeConstraintGraphs(); }
     return this->GetCache<RaggedList<Int,Int>>("DhV_V");
 }
-
-//// TODO: Potential candidate for erasure.
-//cref<EdgeContainer_T> DvVBottomTop() const
-//{
-//    if( !this->InCacheQ("DvV_bottomtop_DhV") ) { ComputeConstraintGraphs(); }
-//    return this->GetCache<EdgeContainer_T>("DvV_bottomtop_DhV");
-//}
-//
-//// TODO: Potential candidate for erasure.
-//cref<EdgeContainer_T> DhVLeftRight() const
-//{
-//    if( !this->InCacheQ("DhV_leftright_DvV") ) { ComputeConstraintGraphs(); }
-//    return this->GetCache<EdgeContainer_T>("DhV_leftright_DvV");
-//}
-//
-//
-//private:
-//
-//// Not what I need, I guess. This cycles around faces of the PD with the virtual edges added.
-//// But we need to cycle around faces in Dv and Dh to create the flow networks.
-//void ComputeRegionVHSegments() const
-//{
-//    TOOLS_PTIMER(timer,MethodName("ComputeRegionVHSegments"));
-//    
-//    const bool soften_virtual_edgesQ = settings.soften_virtual_edgesQ;
-//    
-//    Int f_count = RegionCount(soften_virtual_edgesQ);
-//    
-//    RaggedList<Int,Int> F_DvV ( f_count, E_V.Dim(0) );
-//    RaggedList<Int,Int> F_DhV ( f_count, E_V.Dim(0) );
-//    
-//    auto & E_DvV = EdgeToDvVertex();
-//    auto & E_DhV = EdgeToDhVertex();
-//    
-//    TraverseAllRegions(
-//        []( const Int f ){ (void)f; },
-//        [&E_DvV,&E_DhV,&F_DvV,&F_DhV,this](
-//            const Int f, const Int k, const Int de
-//        )
-//        {
-//            (void)f;
-//            (void)k;
-//            
-//            auto [e,d] = FromDedge(de);
-//            
-//            if( (E_dir[e] == North) || (E_dir[e] == South) )
-//            {
-//                F_DvV.Push( E_DvV[e] );
-//            }
-//            else
-//            {
-//                F_DhV.Push( E_DhV[e] );
-//            }
-//        },
-//        [&F_DvV,&F_DhV]( const Int f )
-//        {
-//            (void)f;
-//            F_DvV.FinishSublist();
-//            F_DhV.FinishSublist();
-//        },
-//        soften_virtual_edgesQ
-//    );
-//    
-//    this->SetCache( "F_DvV", std::move(F_DvV) );
-//    this->SetCache( "F_DhV", std::move(F_DhV) );
-//}
-//
-//
-//public:
-//
-//
-//// Not what I need, I guess as this does not respect saturating edges.
-//// TODO: Potential candidate for erasure.
-//cref<RaggedList<Int,Int>> RegionDvVertices() const
-//{
-//    if( !this->InCacheQ("F_DvV") ) { ComputeRegionVHSegments(); }
-//    
-//    return this->GetCache<RaggedList<Int,Int>>("F_DvV");
-//}
-//
-//// Not what I need, I guess as this does not respect saturating edges.
-//// TODO: Potential candidate for erasure.
-//cref<RaggedList<Int,Int>> RegionDhVertices() const
-//{
-//    if( !this->InCacheQ("F_DhV") ) { ComputeRegionVHSegments(); }
-//    
-//    return this->GetCache<RaggedList<Int,Int>>("F_DhV");
-//}
-//
-//// Not what I need, I guess as this does not respect saturating edges.
-//// TODO: Potential candidate for erasure.
-//cref<RaggedList<Int,Int>> RegionSegments() const
-//{
-//    if( !this->InCacheQ("RegionSegments") )
-//    {
-//        const bool soften_virtual_edgesQ = settings.soften_virtual_edgesQ;
-//        
-//        RaggedList<Int,Int> F_segments ( RegionCount(soften_virtual_edgesQ), E_V.Dim(0) );
-//        
-//        auto & E_DvV = EdgeToDvVertex();
-//        auto & E_DhV = EdgeToDhVertex();
-//        
-//        const Int h = Dv().VertexCoordinates();
-//        
-//        TraverseAllRegions(
-//            []( const Int f ){ (void)f; },
-//            [&E_DvV,&E_DhV,&F_segments,h,this](
-//                const Int f, const Int k, const Int de
-//            )
-//            {
-//                (void)f;
-//                (void)k;
-//                
-//                auto [e,d] = FromDedge(de);
-//                
-//                if( (E_dir[e] == North) || (E_dir[e] == South) )
-//                {
-//                    F_segments.Push( E_DvV[e] );
-//                }
-//                else
-//                {
-//                    F_segments.Push( E_DhV[e] + h );
-//                }
-//            },
-//            [&F_segments]( const Int f )
-//            {
-//                (void)f;
-//                F_segments.FinishSublist();
-//            },
-//            soften_virtual_edgesQ
-//        );
-//        
-//        this->SetCache( "RegionSegments", std::move(F_segments) );
-//    }
-//    
-//    return this->GetCache<RaggedList<Int,Int>>("RegionSegments");
-//}

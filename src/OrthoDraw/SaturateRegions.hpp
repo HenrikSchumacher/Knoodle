@@ -7,26 +7,6 @@
 
 public:
 
-bool SaturateRegionsQ() const
-{
-    return settings.saturate_regionsQ;
-}
-
-void SetSaturateRegionsQ( const bool val )
-{
-    settings.saturate_regionsQ = val;
-}
-
-bool SaturateExteriorRegionQ() const
-{
-    return settings.saturate_exterior_regionQ;
-}
-
-void SetSaturateExteriorRegionQ( const bool val )
-{
-    settings.saturate_exterior_regionQ = val;
-}
-
 enum class Switch_T : UInt8
 {
     None = 0,
@@ -457,10 +437,8 @@ void SaturateRegions() const
                 ++r_n;
             }
         },
-        [&exteriorQ,&r_size,&r_n,&r_dE,&r_S,&edge_agg,this]( const Int r )
+        [&r_size,&r_n,&r_dE,&r_S,&edge_agg,this]( const Int r )
         {
-            if( !settings.saturate_exterior_regionQ && exteriorQ ){ return; }
-            
             // No saturating edges are needed in sufficiently small regions.
             // BEWARE: This might exploit something specific to knot-diagrams!
             if( settings.filter_saturating_edgesQ )

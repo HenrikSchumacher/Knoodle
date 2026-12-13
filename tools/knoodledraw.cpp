@@ -102,7 +102,8 @@ struct Config
     std::optional<Int>      embed_y_grid_size;
 
     // Algorithm selection
-    std::optional<OrthoDraw_T::BendMethod_T>      bend_method;
+    std::optional<OrthoDraw_T::BendMethod_T>       bend_method;
+    std::optional<OrthoDraw_T::Layout_T>           layout;
     std::optional<OrthoDraw_T::CompactionMethod_T> compaction_method;
 
     // Integer options
@@ -115,9 +116,6 @@ struct Config
 
     // Boolean options (nullopt = use default/preset)
     std::optional<bool> redistribute_bends;
-    std::optional<bool> turn_regularize;
-    std::optional<bool> saturate_regions;
-    std::optional<bool> saturate_exterior;
     std::optional<bool> filter_saturating_edges;
     std::optional<bool> randomize_virtual_edges;
     std::optional<bool> dual_simplex;
@@ -676,6 +674,23 @@ std::optional<Config> ParseArguments(int argc, char* argv[])
                 return std::nullopt;
             }
         }
+        // Layout
+        else if (arg.starts_with("--layout="))
+        {
+            std::string val(arg.substr(9));
+            if (TokenIs(val, "orthogonal"))
+                config.layout = OrthoDraw_T::Layout_T::Orthogonal;
+            else if (TokenIs(val, "rectangular"))
+                config.layout = OrthoDraw_T::Layout_T::Rectangular;
+            else if (TokenIs(val, "north-east"))
+                config.layout = OrthoDraw_T::Layout_T::NorthEast;
+            else
+            {
+                std::cerr << "Error: Unknown layout: " << val << "\n";
+                std::cerr << "  Valid layouts: orthogonal, rectangular, north-east\n";
+                return std::nullopt;
+            }
+        }
         // Compaction method
         else if (arg.starts_with("--compaction="))
         {
@@ -811,12 +826,6 @@ std::optional<Config> ParseArguments(int argc, char* argv[])
 
             if ((m = MatchBoolFlag(arg, "redistribute-bends")) != 0)
             { config.redistribute_bends = (m > 0); matched = true; }
-            else if ((m = MatchBoolFlag(arg, "turn-regularize")) != 0)
-            { config.turn_regularize = (m > 0); matched = true; }
-            else if ((m = MatchBoolFlag(arg, "saturate-regions")) != 0)
-            { config.saturate_regions = (m > 0); matched = true; }
-            else if ((m = MatchBoolFlag(arg, "saturate-exterior")) != 0)
-            { config.saturate_exterior = (m > 0); matched = true; }
             else if ((m = MatchBoolFlag(arg, "filter-saturating-edges")) != 0)
             { config.filter_saturating_edges = (m > 0); matched = true; }
             else if ((m = MatchBoolFlag(arg, "randomize-virtual-edges")) != 0)
@@ -2599,6 +2608,7 @@ OrthoDraw_T::Settings_T BuildSettings(const Config& config)
 {
     OrthoDraw_T::Settings_T s{};
 
+// Henrik speaking: soften_virtual_edgesQ is now even removed.
     // Layer 1: Library defaults (soften_virtual_edgesQ left at library default)
 
     // Layer 2: Quality preset
@@ -2610,21 +2620,18 @@ OrthoDraw_T::Settings_T BuildSettings(const Config& config)
         {
             s.compaction_method    = OrthoDraw_T::CompactionMethod_T::TopologicalOrdering;
             s.redistribute_bendsQ  = false;
-            s.turn_regularizeQ     = false;
         }
         // "best", "debug", "default": no changes from library defaults
     }
 
     // Layer 3: Individual overrides
     if (config.bend_method)              s.bend_method              = *config.bend_method;
+    if (config.layout)                   s.layout                   = *config.layout;
     if (config.compaction_method)        s.compaction_method        = *config.compaction_method;
     if (config.randomize_bends)          s.randomize_bends          = *config.randomize_bends;
     if (config.x_rounding_radius)        s.x_rounding_radius        = *config.x_rounding_radius;
     if (config.y_rounding_radius)        s.y_rounding_radius        = *config.y_rounding_radius;
     if (config.redistribute_bends)       s.redistribute_bendsQ      = *config.redistribute_bends;
-    if (config.turn_regularize)          s.turn_regularizeQ         = *config.turn_regularize;
-    if (config.saturate_regions)         s.saturate_regionsQ        = *config.saturate_regions;
-    if (config.saturate_exterior)        s.saturate_exterior_regionQ = *config.saturate_exterior;
     if (config.filter_saturating_edges)  s.filter_saturating_edgesQ = *config.filter_saturating_edges;
     if (config.randomize_virtual_edges)  s.randomize_virtual_edgesQ = *config.randomize_virtual_edges;
     if (config.dual_simplex)             s.use_dual_simplexQ        = *config.dual_simplex;
@@ -2664,19 +2671,10 @@ bool ValidateCLPSettings(const OrthoDraw_T::Settings_T& settings)
  * @brief Validate that settings don't combine options known to produce
  *        incorrect drawings. Returns true if valid.
  */
+[[deprecated("Obsolete as settings.saturate_regionsQ is gone.")]]
 bool ValidateSettingsCombinations(const OrthoDraw_T::Settings_T& settings)
 {
-    if (!settings.redistribute_bendsQ && !settings.saturate_regionsQ)
-    {
-        std::cerr
-            << "Error: --no-redistribute-bends and --no-saturate-regions cannot be used together.\n"
-            << "Without bend redistribution, the MCF solver's raw bend placement can route\n"
-            << "non-adjacent edges close together. Without region saturation, the constraint\n"
-            << "graph lacks the spacing constraints to keep those edges apart during compaction,\n"
-            << "which produces false visual crossings in the output.\n"
-            << "Re-enable at least one of these options.\n";
-        return false;
-    }
+    (void)settings;
     return true;
 }
 

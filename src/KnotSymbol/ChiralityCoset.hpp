@@ -32,7 +32,7 @@ namespace Knoodle
         
     } // namespace Chiral
     
-    /*!@brief A rudimentary routine to extract a coset for a string. For large scale input better use FromChars<Chiral::Coset>()::opertaor()`.*/
+    /*!@brief A rudimentary routine to extract a coset for a string. For large scale input better use `FromChars<Chiral::Coset>()::opertaor()`.*/
     constexpr Chiral::Coset StringToCoset( std::string_view s )
     {
         using Chiral::Coset;
@@ -208,7 +208,7 @@ namespace Knoodle
 
 namespace Tools
 {
-    /*!@brief A rudimentary routine to convert a coset for to std::string. For large scale export better use ToChars<Chiral::Coset>()::operator()`.*/
+    /*!@brief A rudimentary routine to convert a coset for to std::string. For large scale export better use `ToChars<Chiral::Coset>()::operator()`.*/
     std::string ToString( Knoodle::Chiral::Coset type )
     {
         using Knoodle::Chiral::Coset;

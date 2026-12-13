@@ -1,6 +1,75 @@
+private:
+
+/*!@brief This computes `A_bends`, a vector that holds the number of bends for each arc (positive for turns to the left, negative for turns to the right).*/
+void ComputeBends( cref<PD_T> pd )
+{
+    // TODO: I have to filter out inactive crossings and inactive arcs!
+    switch( settings.bend_method )
+    {
+        case BendMethod_T::Bends_MCF:
+        {
+            A_bends = this->Bends_MCF_Default(pd,exterior_face);
+            break;
+        }
+        case BendMethod_T::Bends_MCF_Simplex:
+        {
+            A_bends = this->Bends_MCF<MCF::MCFSimplex>(pd,exterior_face);
+            break;
+        }
+        case BendMethod_T::Bends_MCF_RelaxIV:
+        {
+            A_bends = this->Bends_MCF<MCF::RelaxIV>(pd,exterior_face);
+            break;
+        }
+#ifdef KNOODLE_USE_CLP
+        case BendMethod_T::Bends_CLP:
+        {
+            A_bends = Bends_CLP(pd,exterior_face);
+            break;
+        }
+#endif // KNOODLE_USE_CLP
+        default:
+        {
+            Msgr::wprint("ComputeBends", "Unknown bend minimization method ", ToString(settings.bend_method), ". Using default (BendMethod_T::Bends_MCF_Simplex).");
+            
+            A_bends = Bends_MCF_Default(pd,exterior_face);
+            break;
+        }
+    }
+    
+    if( A_bends.Size() <= Int{0} )
+    {
+        Msgr::eprint("ComputeBends", "Bend optimization failed. Aborting.");
+        return;
+    }
+    
+    if( settings.randomize_bends > 0 )
+    {
+        RandomizeBends(pd,A_bends.data(),settings.randomize_bends);
+    }
+    else
+    {
+        if ( settings.redistribute_bendsQ )
+        {
+            RedistributeBends(pd,A_bends.data());
+        }
+    }
+    
+    bend_count = 0;
+    // Prepare vertices and edges.
+    for( Int a = 0; a < pd.ArcCount(); ++a )
+    {
+        if( !pd.ArcActiveQ(a) ) { continue; }
+        
+        bend_count += Abs(A_bends[a]);
+    }
+}
+
+
 void RedistributeBends(
     cref<PD_T> pd,
-    mref<Tensor1<Turn_T,Int>> bends,
+//    mref<Tensor1<Turn_T,Int>> bends,
+    mptr<Turn_T> bends,
     Int iter = Int(0)
 )
 {
@@ -45,14 +114,9 @@ void RedistributeBends(
 
             if( total_bends_after == total_bends_before)
             {
-                ++bends[C(Out,Left )]; ++bends[C(Out,Right)];
-                --bends[C(In ,Left )]; --bends[C(In ,Right)];
-                
-//                TurnMatrix_T Bnew = {
-//                    { bends[C(Out,Left)], bends[C(Out,Right)] },
-//                    { bends[C(In ,Left)], bends[C(In ,Right)] },
-//                };
-                
+//                ++bends[C(Out,Left )]; ++bends[C(Out,Right)];
+//                --bends[C(In ,Left )]; --bends[C(In ,Right)];
+                RotateCrossing(C,Turn_T{-1},bends);
                 ++counter;
                 continue;
             }
@@ -66,14 +130,9 @@ void RedistributeBends(
             
             if( total_bends_after == total_bends_before)
             {
-                --bends[C(Out,Left )]; --bends[C(Out,Right)];
-                ++bends[C(In ,Left )]; ++bends[C(In ,Right)];
-                
-//                TurnMatrix_T Bnew = {
-//                    { bends[C(Out,Left)], bends[C(Out,Right)] },
-//                    { bends[C(In ,Left)], bends[C(In ,Right)] },
-//                };
-
+//                --bends[C(Out,Left )]; --bends[C(Out,Right)];
+//                ++bends[C(In ,Left )]; ++bends[C(In ,Right)];
+                RotateCrossing(C,Turn_T{1},bends);
                 ++counter;
                 continue;
             }
@@ -90,14 +149,9 @@ void RedistributeBends(
             
             if( total_bends_after == total_bends_before)
             {
-                --bends[C(Out,Left )]; --bends[C(Out,Right)];
-                ++bends[C(In ,Left )]; ++bends[C(In ,Right)];
-                
-//                TurnMatrix_T Bnew = {
-//                    { bends[C(Out,Left)], bends[C(Out,Right)] },
-//                    { bends[C(In ,Left)], bends[C(In ,Right)] },
-//                };
-                
+//                --bends[C(Out,Left )]; --bends[C(Out,Right)];
+//                ++bends[C(In ,Left )]; ++bends[C(In ,Right)];
+                RotateCrossing(C,Turn_T{1},bends);
                 ++counter;
                 continue;
             }
@@ -111,14 +165,9 @@ void RedistributeBends(
             
             if( total_bends_after == total_bends_before)
             {
-                ++bends[C(Out,Left )]; ++bends[C(Out,Right)];
-                --bends[C(In ,Left )]; --bends[C(In ,Right)];
-                
-//                TurnMatrix_T Bnew = {
-//                    { bends[C(Out,Left)], bends[C(Out,Right)] },
-//                    { bends[C(In ,Left)], bends[C(In ,Right)] },
-//                };
-                
+//                ++bends[C(Out,Left )]; ++bends[C(Out,Right)];
+//                --bends[C(In ,Left )]; --bends[C(In ,Right)];
+                RotateCrossing(C,Turn_T{-1},bends);
                 ++counter;
                 continue;
             }
@@ -133,51 +182,47 @@ void RedistributeBends(
 
 void RandomizeBends(
     cref<PD_T> pd,
-    mref<Tensor1<Turn_T,Int>> bends,
+    mptr<Turn_T> bends,
     int iter_count
 )
 {
     TOOLS_PTIMER(timer,MethodName("RandomizeBends"));
     
-    RandomizeBends_impl(pd,bends,iter_count);
-}
-
-private:
-
-void RandomizeBends_impl(
-    cref<PD_T> pd,
-    mref<Tensor1<Turn_T,Int>> bends,
-    int iter_count
-)
-{
-    using CrossingMatrix_T = PD_T::C_Arcs_T;
-    
     // We use an `int` here and not Turn_T because has some specific requirements on the type. E.g., Int8 is not allowed. (But Turn_T will typically be a 32- or 64-bit integer.
-    std::uniform_int_distribution<int> dice( -1, 1 );
+//    std::uniform_int_distribution<int> dice( -1, 1 );
+    
+    std::bernoulli_distribution dice;
     
     const Int c_count = pd.MaxCrossingCount();
     
     for( Int c = 0; c < c_count; ++c )
     {
         if( !pd.CrossingActiveQ(c) ) { continue; }
-        
-        CrossingMatrix_T C = pd.CopyCrossing(c);
-        
+
         int x = 0;
-        
         // Quite a waste of random bits...
         for( int iter = 0; iter < iter_count; ++iter )
         {
             x += static_cast<Turn_T>(dice(random_engine));
         }
+        
         Turn_T y = static_cast<Turn_T>(x);
-        bends[C(Out,Left )] -= y;
-        bends[C(Out,Right)] -= y;
-        bends[C(In ,Left )] += y;
-        bends[C(In ,Right)] += y;
+        
+        RotateCrossing(pd.CopyCrossing(c),y,bends);
+//        bends[C(Out,Left )] -= y;
+//        bends[C(Out,Right)] -= y;
+//        bends[C(In ,Left )] += y;
+//        bends[C(In ,Right)] += y;
     }
 }
 
+
+/*!@brief Rotate crossing counter-clockwise by `k` times 90 degrees.*/
+static void RotateCrossing( cref<typename PD_T::C_Arcs_T> C, Turn_T k, mptr<Turn_T> bends )
+{
+    bends[C(Out,Left )] -= k; bends[C(Out,Right)] -= k;
+    bends[C(In ,Left )] += k; bends[C(In ,Right)] += k;
+}
 
 public:
 
@@ -301,29 +346,3 @@ static I Bends_ConCount( cref<PD_T> pd )
 {
     return static_cast<I>(pd.FaceCount());
 }
-
-//static Tiny::VectorList_AoS<2,Int,Int> Bends_ArcIndices( cref<PD_T> pd )
-//{
-//    const Int a_count = pd.MaxArcCount();
-//    
-//    Tiny::VectorList_AoS<2,Int,Int> A_idx ( a_count );
-//    
-//    Int a_counter = 0;
-//
-//    for( Int a = 0; a < a_count; ++a )
-//    {
-//        if( pd.ArcActiveQ(a) )
-//        {
-//            A_idx(a,0) = PD_T::ToDarc(a_counter,Tail);
-//            A_idx(a,1) = PD_T::ToDarc(a_counter,Head);
-//            ++a_counter;
-//        }
-//        else
-//        {
-//            A_idx(a,0) = PD_T::Uninitialized;
-//            A_idx(a,1) = PD_T::Uninitialized;
-//        }
-//    }
-//    
-//    return A_idx;
-//}

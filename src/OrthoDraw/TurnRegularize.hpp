@@ -389,14 +389,11 @@ bool TurnRegularizeRegion( const Int de_ptr )
     // - da_1 is constrained by db_0 and e
     // - db_1 is constrained by db_0 and e
 
-    // TODO: Do we have to switch this off if settings.soften_virtual_edgesQ?
-    if( !settings.soften_virtual_edgesQ )
-    {
-        MarkDedgeAsConstrained(da_0);
-        MarkDedgeAsConstrained(da_1);
-        MarkDedgeAsConstrained(db_0);
-        MarkDedgeAsConstrained(db_1);
-    }
+    // TODO: What is this good for?
+    MarkDedgeAsConstrained(da_0);
+    MarkDedgeAsConstrained(da_1);
+    MarkDedgeAsConstrained(db_0);
+    MarkDedgeAsConstrained(db_1);
     
     
     // Create new edge.
