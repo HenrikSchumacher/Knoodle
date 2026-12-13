@@ -110,9 +110,10 @@ embedding at a time, with seeded randomness. For each configuration estimate:
 - the crossings removed when it does make progress.
 
 The factors are z spacing (7 levels), `permute_randomQ` (2), `randomize_bends` (0, 1, 2, 4),
-`randomize_virtual_edgesQ` (2), `energy` (TV, TV_MCF, Dirichlet, Bending, Height) and
-`compaction_method` (TopologicalNumbering, TopologicalOrdering, Length_MCF). The full factorial is
-1,680 configurations, so:
+`randomize_virtual_edgesQ` (2), `energy` (TV, TV_MCF, Dirichlet, Bending) and
+`compaction_method` (TopologicalNumbering, TopologicalOrdering, Length_MCF). The Height energy was
+dropped after the pilot (JHC, 2026-12-13; see the pilot section). The full factorial is 1,344
+configurations, so:
 
 1. **B1:** one factor at a time around today's settings, plus Klutter's (about 20 configurations).
 2. **B2:** a random sample of about 150 configurations from the whole space, to find interactions.
@@ -277,6 +278,45 @@ generous and cheap (under a minute at L = 52).
 So the guess above (10–60 s per Reapr-off run at 1M) was pessimistic. The long tasks are the box
 Reapr-budget tasks at L = 52: budget 8 may take hours. The default `STUDY_TIME` of 12 hours
 should cover them, but the pilot will tell.
+
+**The pilot's five box L = 52 Stage B tasks ran out of memory (2026-12-10).** All other tasks exited
+0. Stage B tasks 6–10 were killed at 16 GB after 2.5–4.3 hours, each during the `bending` rows of
+its first file. The PolyFold Stage B tasks had no input: PolyFold diagrams are never stuck after
+Stage A.
+
+- **Cause:** `Tensors::UMFPACK::NumericFactorization()` did not free the previous factorization,
+  and `FreeNumeric()` was private. Reapr's Bending and Dirichlet energies (`LevelsQP_SSN`) refactor
+  on every Newton iteration, so each leaked factorization stays until the process ends. The same
+  leak made Stage A's memory grow with `--fingerprint`, because `test/link_alexander.hpp` refactored
+  one object for every evaluation point. Filed as HenrikSchumacher/Tensors#5.
+- **Not the cluster:** the memory test job 50953825 ran Stage B's `today` configuration under glibc,
+  a lower mmap threshold, jemalloc and tcmalloc; the peaks were 115–154 MB in every case.
+- **Fixes:** for the rerun, the cluster checkout carries a one-line local patch to
+  `submodules/Tensors/UMFPACK.hpp` (`this->FreeNumeric();` at the top of
+  `NumericFactorization()`), saved as `$STUDY_OUT/bin/tensors-umfpack.patch`.
+  `$STUDY_OUT/bin/VERSIONS` records it. The pilot's own binaries are kept in
+  `$STUDY_OUT/bin_pilot_283f7a4f/`. Henrik has since fixed the leak upstream (Tensors `8224f7c`,
+  2026-12-12), Knoodle `main` pins the fix since `38aea32a`, and this branch merged `main` on
+  2026-12-13 (`fabbf4d7`). Refactoring one UMFPACK object six times now leaks nothing (macOS
+  `leaks`; 60 leaks and 32 MB before). So the next cluster build drops the local patch, and
+  `test/link_alexander.hpp` keeps refactoring one object: a fresh object per point was tried
+  locally as a workaround and dropped.
+- **Rerun:** the same five task lines (seed 1002) as their own run, `pilot_stageB_L52`, at 32 GB
+  (job 50955897, submitted 2026-12-10).
+  On the laptop, patched Bending ran one config's 12 embeddings (3 relabelings × 4) of the
+  36k-crossing depth-0 diagram in 24 minutes. Its peak was 10.2 GB, and memory did not grow from
+  one embedding to the next.
+- **Rerun result (2026-12-13):** all five tasks exited 0 with all 684 rows, in 23–45 hours, at
+  most 2.3 GB each (sacct). They are now tasks 6–10 of `pilot_stageB`. The killed originals are in
+  `pilot_stageB/killed_16G/`, and `pilot_stageB/RERUN_NOTE` says so. The pilot report is
+  `$STUDY_OUT/pilot_report`: every task of all three phases exited 0, and the Alexander
+  fingerprints agree on all 39 inputs.
+
+**Height is dropped from the study (JHC, 2026-12-13).** In the pilot it was never distinguishably
+better than today's settings. Its expected time to progress was 40–150 times today's on the
+stuck box L = 52 diagrams and 5–52 times on equilateral n = 410,000. At 25–61 minutes per
+embedding, it took 68% of the 181 CPU-hours of box L = 52 Stage B. JHC does not expect Henrik
+to keep supporting it. From now on `study_plan.py` writes 18 B1 configurations instead of 19.
 
 ### What the smoke tests found (laptop, 2026-12-09)
 

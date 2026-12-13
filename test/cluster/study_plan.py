@@ -90,7 +90,12 @@ def depth_config(k):
 
 
 def stage_b_configs():
-    """Stage B1: today's Reapr settings, then one factor changed at a time, plus Klutter's."""
+    """Stage B1: today's Reapr settings, then one factor changed at a time, plus Klutter's.
+
+    No energy=Height: dropped after the pilot (JHC, 2026-12-13). It was never distinguishably
+    better than today's settings and took 68% of the box L = 52 Stage B compute; see
+    docs/simplify-defaults-study.md.
+    """
     return [
         "# Stage B1: one factor at a time around today's Reapr settings.",
         "today",
@@ -108,7 +113,6 @@ def stage_b_configs():
         "tv_mcf energy=TV_MCF",
         "dirichlet energy=Dirichlet",
         "bending energy=Bending",
-        "height energy=Height",
         "topo_numbering compaction_method=TopologicalNumbering",
         "topo_ordering compaction_method=TopologicalOrdering",
         "klutter scaling=3 compaction_method=TopologicalNumbering",
