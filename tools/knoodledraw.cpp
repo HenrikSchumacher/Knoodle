@@ -102,7 +102,8 @@ struct Config
     std::optional<Int>      embed_y_grid_size;
 
     // Algorithm selection
-    std::optional<OrthoDraw_T::BendMethod_T>      bend_method;
+    std::optional<OrthoDraw_T::BendMethod_T>       bend_method;
+    std::optional<OrthoDraw_T::Layout_T>           layout;
     std::optional<OrthoDraw_T::CompactionMethod_T> compaction_method;
 
     // Integer options
@@ -315,6 +316,7 @@ void PrintUsage()
     std::cerr << "\n";
     std::cerr << "Algorithm options:\n";
     std::cerr << "  --bend-method=METHOD        mcf (default), clp\n";
+    std::cerr << "  --layout=METHOD             orthogonal (default), rectangular, north-east\n";
     std::cerr << "  --compaction=METHOD         topo-number, topo-order, length-mcf (default),\n";
     std::cerr << "                              length-clp, area-clp\n";
     std::cerr << "  --randomize-bends=N         [experimental] Randomization rounds (default: 0)\n";
@@ -456,6 +458,7 @@ constexpr std::string_view kKnownFlags[] = {
     "--reapr-scaling",
     "--z-grid-size",
     "--bend-method",
+    "--layout",
     "--compaction",
     "--randomize-bends",
     "--exterior-face",
@@ -664,6 +667,23 @@ std::optional<Config> ParseArguments(int argc, char* argv[])
             {
                 std::cerr << "Error: Unknown bend method: " << val << "\n";
                 std::cerr << "  Valid methods: mcf, clp\n";
+                return std::nullopt;
+            }
+        }
+        // Layout
+        else if (arg.starts_with("--layout="))
+        {
+            std::string val(arg.substr(9));
+            if (TokenIs(val, "orthogonal"))
+                config.layout = OrthoDraw_T::Layout_T::Orthogonal;
+            else if (TokenIs(val, "rectangular"))
+                config.layout = OrthoDraw_T::Layout_T::Rectangular;
+            else if (TokenIs(val, "north-east"))
+                config.layout = OrthoDraw_T::Layout_T::NorthEast;
+            else
+            {
+                std::cerr << "Error: Unknown layout: " << val << "\n";
+                std::cerr << "  Valid methods: orthogonal, rectangular, north-east\n";
                 return std::nullopt;
             }
         }
@@ -2607,6 +2627,7 @@ OrthoDraw_T::Settings_T BuildSettings(const Config& config)
 
     // Layer 3: Individual overrides
     if (config.bend_method)              s.bend_method              = *config.bend_method;
+    if (config.layout)                   s.layout                   = *config.layout;
     if (config.compaction_method)        s.compaction_method        = *config.compaction_method;
     if (config.randomize_bends)          s.randomize_bends          = *config.randomize_bends;
     if (config.x_rounding_radius)        s.x_rounding_radius        = *config.x_rounding_radius;
@@ -2643,7 +2664,6 @@ bool ValidateCLPSettings(const OrthoDraw_T::Settings_T& settings)
         return false;
     }
 #endif
-    (void)settings;
     return true;
 }
 
