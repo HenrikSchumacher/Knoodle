@@ -316,6 +316,7 @@ void PrintUsage()
     std::cerr << "\n";
     std::cerr << "Algorithm options:\n";
     std::cerr << "  --bend-method=METHOD        mcf (default), clp, mcf-simplex, mcf-relaxiv\n";
+    std::cerr << "  --layout=METHOD             orthogonal (default), rectangular, north-east\n";
     std::cerr << "  --compaction=METHOD         topo-number, topo-order, length-mcf (default),\n";
     std::cerr << "                              length-mcf-simplex, length-mcf-relaxiv\n";
     std::cerr << "                              length-clp, area-length-clp\n";
@@ -458,6 +459,7 @@ constexpr std::string_view kKnownFlags[] = {
     "--reapr-scaling",
     "--z-grid-size",
     "--bend-method",
+    "--layout",
     "--compaction",
     "--randomize-bends",
     "--exterior-face",
