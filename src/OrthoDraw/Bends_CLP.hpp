@@ -10,11 +10,7 @@ public:
 
 // TODO: I have to filter out inactive crossings and inactive arcs!
 
-template<IntQ ExtInt2>
-Tensor1<Turn_T,Int> Bends_CLP(
-    cref<PD_T> pd,
-    const ExtInt2 ext_region = -1
-)
+Tensor1<Turn_T,Int> Bends_CLP( cref<PD_T> pd, const IntQ auto ext_region = -1 )
 {
     TOOLS_MAKE_FP_STRICT();
 
@@ -28,14 +24,14 @@ Tensor1<Turn_T,Int> Bends_CLP(
         
         if( std::cmp_greater( max_idx, std::numeric_limits<COIN_Int>::max() ) )
         {
-            eprint(MethodName("Bends_CLP")+": Too many arcs to fit into type " + TypeName<COIN_Int> + ".");
+            Msgr::eprint("Bends_CLP", "Too many arcs to fit into type ", TypeName<COIN_Int>, ".");
             
             return Tensor1<Turn_T,Int>();
         }
         
         if( std::cmp_greater( nnz, std::numeric_limits<COIN_LInt>::max() ) )
         {
-            eprint(MethodName("Bends_CLP")+": System matrix has more nonzeroes than can be counted by type `CoinBigIndex` ( a.k.a. " + TypeName<COIN_LInt> + "  ).");
+            Msgr::eprint("Bends_CLP", "System matrix has more nonzeroes than can be counted by type `CoinBigIndex` ( a.k.a. ", TypeName<COIN_LInt>, "  ).");
             
             return Tensor1<Turn_T,Int>();
         }

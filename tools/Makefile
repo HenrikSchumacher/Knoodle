@@ -68,10 +68,11 @@ endif
 
 CPPFLAGS = -I$(HOMEBREW_PREFIX)/include \
            -I$(HOMEBREW_PREFIX)/include/suitesparse \
-           -I./../submodules/Min-Cost-Flow-Class/OPTUtils \
-           -I./../submodules/Min-Cost-Flow-Class/MCFClass \
-           -I./../submodules/Min-Cost-Flow-Class/MCFSimplex \
-           -I./../submodules/Tensors
+           -I../submodules/Min-Cost-Flow-Class/OPTUtils \
+           -I../submodules/Min-Cost-Flow-Class/MCFClass \
+           -I../submodules/Min-Cost-Flow-Class/MCFSimplex \
+		   -I../submodules/Min-Cost-Flow-Class/RelaxIV \
+           -I../submodules/Tensors
 LDFLAGS = -L$(HOMEBREW_PREFIX)/lib -lumfpack
 
 # boost.unordered flat maps for Reapr/OrthoDraw containers + the Simplify object

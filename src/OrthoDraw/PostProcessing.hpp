@@ -1,5 +1,6 @@
 public:
 
+// Used for debugging from Mathematica.
 Aggregator<Int,Int> SegmentsInfluencedByVirtualEdges()
 {
     Aggregator<Int,Int> agg ( Int(2) * virtual_edge_count );

@@ -3,7 +3,8 @@
 // Make sure to put the following files onto the search path:
 //      "./submodules/Min-Cost-Flow-Class/OPTUtils/",
 //      "./submodules/Min-Cost-Flow-Class/MCFClass/",
-//      "./submodules/Min-Cost-Flow-Class/MCFSimplex/
+//      "./submodules/Min-Cost-Flow-Class/MCFSimplex",
+//      "./submodules/Min-Cost-Flow-Class/RelaxIV"
 
 
 #ifndef KNOODLE_HPP

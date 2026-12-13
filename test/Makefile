@@ -79,10 +79,11 @@ CXXFLAGS = -Wall -Wextra -Wno-ignored-qualifiers -std=c++20 -O3 $(ARCHFLAGS) -pt
 # Knoodle core include paths (mirror tools/Makefile). The Homebrew include dir
 # is only added when HOMEBREW_PREFIX is set (macOS); on Linux/cluster the
 # submodule headers + the toolchain's own headers suffice for this light build.
-KNOODLE_INC = -I./../submodules/Min-Cost-Flow-Class/OPTUtils \
-              -I./../submodules/Min-Cost-Flow-Class/MCFClass \
-              -I./../submodules/Min-Cost-Flow-Class/MCFSimplex \
-              -I./../submodules/Tensors
+KNOODLE_INC = -I../submodules/Min-Cost-Flow-Class/OPTUtils \
+              -I../submodules/Min-Cost-Flow-Class/MCFClass \
+              -I../submodules/Min-Cost-Flow-Class/MCFSimplex \
+			  -I../submodules/Min-Cost-Flow-Class/RelaxIV \
+              -I../submodules/Tensors
 ifdef HOMEBREW_PREFIX
     KNOODLE_INC += -I$(HOMEBREW_PREFIX)/include
 endif

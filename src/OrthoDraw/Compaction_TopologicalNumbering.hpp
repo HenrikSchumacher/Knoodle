@@ -5,12 +5,12 @@ void ComputeVertexCoordinates_TopologicalNumbering()
     
     if( x.Size() <= Int(0) )
     {
-        eprint(MethodName("ComputeVertexCoordinates_TopologicalNumbering") + ": Graph Dv() is cyclic.");
+        Msgr::eprint("ComputeVertexCoordinates_TopologicalNumbering", "Graph Dv() is cyclic.");
     }
     
     if( y.Size() <= Int(0) )
     {
-        eprint(MethodName("ComputeVertexCoordinates_TopologicalNumbering") + ": Graph Dh() is cyclic.");
+        Msgr::eprint("ComputeVertexCoordinates_TopologicalNumbering", "Graph Dh() is cyclic.");
     }
     
     ComputeVertexCoordinates(x,y);

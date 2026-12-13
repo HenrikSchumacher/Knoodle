@@ -22,10 +22,11 @@ COMMON_FLAGS="                                              \
     $OPT_FLAGS                                              \
     -fenable-matrix                                         \
     -pthread                                                \
-    -I./../submodules/Min-Cost-Flow-Class/OPTUtils          \
-    -I./../submodules/Min-Cost-Flow-Class/MCFClass          \
-    -I./../submodules/Min-Cost-Flow-Class/MCFSimplex        \
-    -I./../submodules/Tensors"
+    -I../submodules/Min-Cost-Flow-Class/OPTUtils          \
+    -I../submodules/Min-Cost-Flow-Class/MCFClass          \
+    -I../submodules/Min-Cost-Flow-Class/MCFSimplex        \
+    -I../submodules/Min-Cost-Flow-Class/RelaxIV          \
+    -I../submodules/Tensors"
 
 echo "Building knoodlesimplify..."
 clang++ $COMMON_FLAGS -o knoodlesimplify knoodlesimplify.cpp

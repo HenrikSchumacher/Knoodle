@@ -30,7 +30,7 @@ bool CheckVertex( const Int v ) const
         {
             if constexpr( verboseQ )
             {
-                eprint(MethodName("AssertVertex<1>") +" " + VertexString(v) + " is not active.");
+                Msgr::eprint("AssertVertex<1>", " ", VertexString(v), " is not active.");
             }
             return false;
         }
@@ -44,7 +44,7 @@ bool CheckVertex( const Int v ) const
     {
         if constexpr( verboseQ )
         {
-            eprint(MethodName("AssertVertex<1>") +": vertex index " + ToString(v) + " is out of bounds.");
+            Msgr::eprint("AssertVertex<1>", ": vertex index ", v, " is out of bounds.");
         }
         return false;
     }
@@ -53,7 +53,7 @@ bool CheckVertex( const Int v ) const
     {
         if constexpr( verboseQ )
         {
-            eprint(MethodName("AssertVertex<" + ToString(required_activity)+">") + ": " + VertexString(v) + " is not " + ( required_activity ? "active" : "inactive") + ".");
+            Msgr::eprint("AssertVertex<" + to_ct_string(required_activity)+ ">", VertexString(v), " is not ", std::string( required_activity ? "active" : "inactive"), ".");
         }
         return false;
     }
