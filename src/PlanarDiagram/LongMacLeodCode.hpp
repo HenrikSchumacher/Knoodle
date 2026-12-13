@@ -148,7 +148,7 @@ Tensor1<T,Int> LongMacLeodCode() const
 template<bool countQ = false, IntQ T>
 void WriteLongMacLeodCode( mptr<T> code ) const
 {
-    constexpr bool mod_out_180Q = true;
+    constexpr bool mod_out_180Q = false;
     
     constexpr auto tag = ct_string("WriteLongMacLeodCode") + "<" + to_ct_string(countQ) + TypeName<T> + ">";
 
