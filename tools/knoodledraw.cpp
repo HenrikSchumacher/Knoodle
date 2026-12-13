@@ -683,7 +683,7 @@ std::optional<Config> ParseArguments(int argc, char* argv[])
             else
             {
                 std::cerr << "Error: Unknown layout: " << val << "\n";
-                std::cerr << "  Valid methods: orthogonal, rectangular, north-east\n";
+                std::cerr << "  Valid layouts: orthogonal, rectangular, north-east\n";
                 return std::nullopt;
             }
         }
