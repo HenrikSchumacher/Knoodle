@@ -318,6 +318,349 @@ stuck box L = 52 diagrams and 5–52 times on equilateral n = 410,000. At 25–6
 embedding, it took 68% of the 181 CPU-hours of box L = 52 Stage B. JHC does not expect Henrik
 to keep supporting it. From now on `study_plan.py` writes 18 B1 configurations instead of 19.
 
+### Audit of `scaling` and `z_grid_size` (laptop, 2026-12-13)
+
+JHC doubted the pilot's `z_grid_size` results. This section checks the code, then the knot types.
+
+**The code.** `scaling` and `z_grid_size` are the same knob.
+- `Reapr::Embedding_VertexCoordinates` (`src/Reapr/Embedding.hpp`) sets z = scale × level. The scale is
+  `z_grid_size` if that is positive, and otherwise `scaling` × min(width, height) / (level range).
+  The only difference is the second setting's normalization by the diagram.
+- The common axis is the embedding's **aspect**: its z extent over the smaller of its x and y
+  extents. Under `scaling` the aspect equals the setting. Under `z_grid_size` = g it is
+  g × (level range) / min(width, height).
+- OrthoDraw's grid is 20, not 10 (`x_grid_size`, `y_grid_size` in `src/OrthoDraw.hpp`), and
+  neither Simplify nor `knoodlesimplify` changes it.
+- Measured aspects at `z_grid_size` 1: about 6×10⁻⁵ on the box L = 52 stuck diagrams, 0.002–0.003
+  on box L = 16, and 0.003–0.0125 on the small equilateral summands. So the pilot's g = 1, 2, 4
+  were 1,000–17,000 times flatter than today's settings, and g ≈ 500 (L = 16) to 17,000
+  (L = 52) would match them.
+
+**Knot type is safe for every positive scale.**
+- The level constraints (`src/Reapr/LevelsConstraintMatrix.hpp`) use the two outgoing arcs of
+  each crossing (positions 4c and 4c + 1). They make the over arc's level at least 1 above the
+  under arc's.
+- The embedding keeps each strand at its outgoing arc's level through the crossing, and jumps
+  levels at the middle of the arc. So any positive scale gives an isotopic polygon.
+- After the rotation, `LinkEmbedding_Int::ComputeEdgeCoordinates` scales by a power of 2 so that
+  the largest coordinate fills about 60 bits, rounds, and then uses exact integer predicates.
+- The rounding error is about 2⁻⁶⁰ of the largest coordinate, around 10⁻¹³ grid units at
+  L = 52. Strands are at least one unit apart even at `z_grid_size` 1.
+
+**The fingerprint test.**
+- `simplify_study reapr --fingerprint` now checks every simplified projection against the
+  input's Alexander fingerprint. Stage B also reports each embedding's `aspect`.
+- Swept settings: `scaling` 1, 0.3, 0.1, 0.03, 0.01, 0.001, and `z_grid_size` 1, 2, 4, 16, 64,
+  256, 1024, 4096, 16384.
+- Box L = 16 and both equilateral corpora had all five depths, 3 relabelings × 4 embeddings ×
+  25 rotations. Box L = 52 had 9 of the settings on its depth-0 and depth-8 files, with
+  1 relabeling × 2 embeddings × 10 rotations.
+- Result: **1,176,236 projections, no disagreement.**
+- Negative control: switching one random crossing changed the fingerprint in 866 of 885 cases.
+  All 19 misses are on equilateral summands of 8–11 crossings; on box L = 16 every switch was
+  caught.
+
+**What the pilot's `z_grid_size` numbers meant.**
+- Stage B counts any reduction as progress. On the box L = 52 depth-8 diagrams (13,000–16,000
+  crossings), very flat embeddings (aspect at most 0.01) found progress at once, but each
+  success removed only 12–66 crossings (medians). Today's settings found none in 60
+  projections.
+- On the depth-0 diagrams (35,000–39,000 crossings), `z_grid_size` 1 removed a median 407
+  crossings per success, against 6,417 for today's settings. Its rate was 66 crossings per
+  second, against 251 for today's, and 750 at aspect 0.06 (`z_grid_size` 1024). These are 3
+  files × 2 embeddings, so treat them as directions.
+- On the smaller corpora, expected time to progress relative to today's settings:
+  - **Very flat (aspect at most 0.01):** mostly lost on box L = 16 and equilateral n = 6,200
+    (up to 29 times slower). The exception is box L = 16 at depth 4, where aspect 0.01 was
+    0.6–0.7 times. They also lost at depth 0 of equilateral n = 410,000.
+  - At depths 1–8 of n = 410,000 the very flat settings beat today's (0.03–0.6 times), where
+    today's succeeded in only 1–8% of embeddings. They were no better than the moderate aspects.
+  - **Moderate (aspect 0.03–0.3):** 0.3–0.8 times on box L = 16 at depths 4 and 8, but mixed
+    at depths 1 and 2 (0.6–8 times). On equilateral n = 410,000 at depths 1–8, 0.02–0.5 times.
+  - **Very tall (aspect 6 and above):** lost on box L = 16 and equilateral n = 6,200 (1.1–8
+    times). On n = 410,000 they were mixed: from 0.24 times today's to no progress at all.
+  - Equilateral n = 6,200 at depths 4 and 8 never made progress under any setting.
+- Today's baseline is weak at the deep depths (few successes), so these ratios are noisy there.
+- So Stage B needs a size-aware objective: **crossings removed per second**, or the end-to-end
+  Stage C comparison, rather than time to any progress at all.
+- The scratch outputs are in the session scratchpad (`zaudit/`), not kept.
+
+**Side finding: the rotation sampler.**
+- `Reapr::RandomRotation` draws a uniform axis and an angle uniform on [0, π]. The uniform
+  measure on SO(3) has angle density (1 − cos θ)/π.
+- So the view direction lands within 10° of straight down 9.1% of the time, against 1.5% for
+  uniform rotations (simulation). This can't change knot type, but it changes which
+  projections get tried.
+
+**Reframing (JHC, 2026-12-13): this is a distribution on projection directions.**
+- Rotating the scaled embedding D_s E (D_s = diag(1, 1, s)) by R and projecting gives the same
+  oriented diagram as projecting E along w ∝ D_s⁻¹ R⁻¹ e_z. Only the view direction matters,
+  and oblique parallel projections add nothing.
+- So `scaling` and `z_grid_size` choose a distribution on view directions. With uniform
+  rotations it is the angular central Gaussian with covariance diag(1, 1, s⁻²), whose median
+  tilt from vertical is arctan(√3 s): today 60°, `scaling` 0.1 about 10°, `z_grid_size` 1 at
+  L = 52 about 0.006°.
+- Tilt acts like a step size. Near-vertical views make small, cheap changes, which still pay on
+  huge diagrams; small stuck diagrams need larger tilts.
+- JHC approved the experiment the same day: build every embedding at `scaling` 1, let the
+  harness sample the view direction, and check the equivalence first. Results below.
+
+### View-direction experiment (laptop, 2026-12-13)
+
+**The harness.**
+- `test/simplify_study.cpp` takes a configuration key `directions=`, which only the harness
+  reads. Its values:
+  - `reapr`: today's `Reapr::RandomRotation`; the default.
+  - `uniform`: uniform on the sphere.
+  - `acg:S`: what `scaling` = S gives with uniform rotations. Median tilt arctan(√3 S): S = 0.1
+    is about 10°, 0.01 about 1°.
+  - `logmix:LO:HI`: S log-uniform on [LO, HI], drawn for each projection.
+  - `widen:S0:F`: S = S0 · F^(k−1) for the k-th rotation of an embedding, capped at 1.
+- Stage B reports `view_scale`, the S of the projection that made progress.
+- The new mode `simplify_study equivalence` checks the claim behind all this.
+
+**The equivalence holds exactly.**
+- This was run on 66 stuck diagrams (box L = 16 and 52, equilateral n = 6,200 and 410,000) at
+  `scaling` 0.001, 0.01, 0.1 and 3, with OrthoDraw's randomization off.
+- The embedding at `scaling` s equals the one at `scaling` 1 in x and y. Its z is s times the
+  other's, to 2 × 10⁻¹⁶ relative.
+- All 5,100 projections gave the same long MacLeod code both ways: rotating the scaled embedding
+  by R, and viewing the unscaled one along D_s⁻¹ Rᵀ e_z.
+
+**The sweep.**
+- Embeddings were all at `scaling` 1, with Simplify's default OrthoDraw settings. Eleven
+  direction specs were tried:
+  - today and uniform;
+  - `acg` at 0.3, 0.1, 0.03, 0.01 and 0.001;
+  - two log-uniform mixtures and two widening schedules.
+- The corpora were the audit's (box L = 16 and equilateral n = 410,000 at every depth;
+  n = 6,200 at depths 0–2). Box L = 52 used 7 of the specs, on 3 files at depths 0 and 8.
+- 734,243 projections were fingerprinted, with 0 disagreements.
+- Crossings removed per second, as a multiple of today's:
+
+  | stuck corpus (median crossings) | uniform | acg 0.1 | acg 0.01 | logmix 0.001–1 | best fixed S |
+  |---|---|---|---|---|---|
+  | box L16, depth 1 (113) | 0.90 | 3.27 | 1.15 | 2.10 | 0.1 |
+  | box L16, depth 2 | 1.56 | 1.61 | 0.22 | 0.95 | 0.3 (2.21) |
+  | box L16, depth 4 | 1.28 | 2.45 | 2.43 | 2.23 | 0.1 |
+  | box L16, depth 8 | 0.82 | 1.41 | 0.81 | 1.85 | 0.1 |
+  | eq n6200, depth 1 (14) | 1.11 | 1.22 | 0.75 | 1.22 | 0.1 |
+  | eq n6200, depth 2 | 1.12 | 2.73 | 1.01 | 1.96 | 0.1 |
+  | eq n410000, depths 1–8, < 100 cx | 0.64 | 1.06 | 0.33 | 0.77 | 0.1 |
+  | eq n410000, depths 1–8, ≥ 100 cx (about 1,400) | 0.04 | 8.40 | 30.2 | 11.2 | 0.01 |
+  | box L52, depth 0 (36,004) | 1.12 | 0.91 | 0.84 | 1.51 | 0.1–1 |
+  | box L52, depth 8 (14,984) | 0 | 8.9 | 239 | 113 | 0.01 |
+
+- At depth 0, box L = 16 and n = 6,200 stayed within 0.8–1.2 times today for S ≥ 0.03.
+  Smaller S lost.
+- Rates at n = 410,000 depth 0 can't be compared: some progress there is a split into
+  summands with more crossings in total. Time to progress was 0.61–0.72 of today's for S from
+  0.01 to 0.1 and for the mixtures.
+
+**What it shows.**
+- **Uniform rotations are worse than today's sampler** on big diagrams: 0.04 times today's rate
+  at n = 410,000 ≥ 100 crossings, and none at L = 52 depth 8. Today's sampler puts extra weight
+  near vertical (see the side finding above), and that helps. Changing `RandomRotation` to the
+  uniform measure would make Simplify worse.
+- **The best fixed scale shrinks as the stuck diagram grows:**
+  - about 0.1 (10°) at roughly 15–150 crossings;
+  - 0.01–0.03 (1–3°) at about 1,400;
+  - 0.001–0.01 at about 15,000.
+  
+  That is a scale falling roughly like crossings^(−0.6), from three sizes only.
+- **Small stuck diagrams barely move** under any distribution. At n = 410,000 below 100
+  crossings, 33 of 1,344 embeddings made progress under today's sampler. Many of these may be
+  close to minimal.
+- **`acg` 0.1 is the safe single change:** never below 0.91 times today, and 1.06–9.5 times
+  today at depths 1 and up. It leaves a factor of 3.6–27 on the table for the biggest diagrams.
+- **The log-uniform mixture on [0.001, 1]** never fell below 0.77 times today. It was within a
+  factor of 3.4 of the best fixed scale everywhere, and best at L = 52 depth 0 and L = 16
+  depth 8. This fits the reframing: one distribution is serving several sizes at once.
+- **The widening schedule** (from 0.001, 1.5 times wider per rotation) was about even with the
+  mixture at depths 1 and up. It was worse at depth 0: 0.62 times today at L = 16.
+- **Noise:**
+  - Simplify's defaults (`randomize_bends` 2, `randomize_virtual_edgesQ` true) seed OrthoDraw
+    from `std::random_device`, so configurations don't share embeddings.
+  - Today's p at L = 16 depth 1 was 0.28 here and 0.34 in the audit sweep.
+  - Ratios within about 1.5 at small p are noise, and L = 52 rests on 6 embeddings.
+
+**Next:** share each embedding across all direction specs, and test a size-aware scale. JHC
+approved both the same day; results below.
+
+### Paired sweep: shared embeddings and size-aware scales (laptop, 2026-12-13)
+
+**The harness.**
+- `reapr --shared-embeddings` builds each embedding once and tries it under every
+  configuration. The configurations must differ only in `directions=`.
+- Each configuration gets an equally seeded generator. Every spec but `reapr` takes the same
+  draws per try (one uniform, then three Gaussians), so the specs differ only in how they turn
+  the same random numbers into directions. `uniform` and `acg:1` gave identical rows.
+- New specs:
+  - `size:C:A` sets S = min(1, C · n^(−A)), with n the crossings of the diagram being
+    re-embedded.
+  - `sizemix:C:A:W` is log-uniform on [S_n / W, S_n · W].
+- The view-direction generators use their own stem (`stem#views`). `Stream()`'s purpose field
+  has only two bits.
+- The command-line parser now refuses an option value that starts with `--`. A missing flag had
+  silently eaten `--fingerprint`.
+
+**The run.**
+- Twelve specs:
+  - today, uniform, and `acg` at 0.3, 0.1, 0.03, 0.01 and 0.001;
+  - logmix 0.001–1;
+  - `size` 1:0.5, 3:0.7 and 10:0.85;
+  - `sizemix` 3:0.7:10.
+- The three size rules give S ≈ 0.27–1 at 14 crossings, about 0.1 at 113, 0.02 at 1,400 and
+  0.003–0.008 at 15,000.
+- The small corpora were run as before, with 4 relabelings × 12 embeddings per file (4 times
+  the samples). Box L = 52 ran at all five depths, 3 files each, with 4 embeddings.
+- 3,156,501 projections were fingerprinted, with 0 disagreements.
+- The analysis (`analyze_crn.py`) resamples stuck diagrams with all their embeddings, giving 95%
+  bootstrap intervals for the ratio of crossings removed per second to today's. A split that
+  adds crossings counts as 0 removed.
+
+**Depths 1–8, by stuck size** (rate as a multiple of today's, with 95% interval):
+
+| crossings (stuck diagrams) | uniform | acg 0.1 | acg 0.01 | logmix | size 1:0.5 | size 3:0.7 |
+|---|---|---|---|---|---|---|
+| < 30 (68) | 1.00 | 1.00 | 0.41 | 0.72 | 1.01 | 1.00 |
+| 30–100 (90) | 1.02 | 1.56 [1.0, 1.9] | 0.77 | 1.33 | 1.46 [1.1, 1.7] | 1.45 [1.3, 1.6] |
+| 100–300 (30) | 0.74 | 2.6 [2.2, 3.1] | 1.7 | 2.0 | 2.65 [2.2, 3.1] | 2.61 [2.2, 3.1] |
+| 300–3,000 (8; 1 source knot) | 0.21 | 10 | 54 [28, 124] | 19 | 43 [25, 96] | 50 [29, 108] |
+| ≥ 3,000 (12; 3 source knots) | 0.16 | 11 | 47 [29, 133] | 32 | 45 [29, 113] | 44 [27, 113] |
+
+**At depth 0:**
+- The size rules gain 1.06–1.22 below 100 crossings, about 1.5 at 100–300 and about 6.8 on the
+  two n = 410,000 summands of 399 and 1,593 crossings.
+- On L = 52 depth 0 (36,000 crossings), `size` 1:0.5 gains 1.30, while 3:0.7 and 10:0.85 gain
+  1.11 and 1.01. Fixed S from 0.03 to 0.3 gain about 1.5 there. A diagram fresh out of the
+  first round takes larger tilts than a deeply stuck one of half its size.
+
+**What it shows.**
+- **No fixed scale serves every size.**
+  - `acg` 0.1 is about 5 times short of the best above 300 crossings.
+  - `acg` 0.01 loses to today below 100.
+- **A size rule does serve every size.**
+  - S = 1/√n (`size:1:0.5`) was at or above today in every corpus, depth and size band
+    (1.01–110 times).
+  - In every band it was within the interval of the best fixed scale, except L = 52 depth 0
+    (1.30 against 1.51 [1.37, 1.86] for `acg` 0.1).
+  - The three size rules can't be told apart at depths 1–8.
+  - So 1/√n is the simplest candidate: median tilt arctan(√(3/n)), about 9° at 113 crossings
+    and 0.8° at 15,000.
+- **Mixtures lose to the size rule:** logmix by 1.3–2.3 times above 100 crossings, and
+  `sizemix` by 20–37% (against `size` 3:0.7, its centre). A mixture spends draws at the wrong scales. This is JHC's
+  point-mass argument: once size is known, a point mass at the right scale wins.
+- **Uniform rotations stay worse than today's sampler:** 0.16–0.21 times above 300 crossings.
+- **Below 30 crossings nothing helps.** Only 44 of 3,264 embeddings made progress, so these are
+  probably close to minimal.
+- **Caveat: the large bands are thin.**
+  - The 300–3,000 band is two summands of one equilateral knot, and the ≥ 3,000 band is three
+    box knots, each at four depths.
+  - The bootstrap treats depth variants as independent, so those intervals are too narrow.
+  - The direction of the effect is not in doubt: today makes progress in 8 of 48 embeddings
+    at ≥ 3,000, the size rules in 48 of 48. Its size is not settled.
+
+**Next (proposed):**
+1. **Simplify's side.** By the equivalence, the minimal library change is `scaling` =
+   S(n) for each re-embedded diagram, keeping `Reapr::RandomRotation`. That is a different
+   distribution from `acg` under uniform rotations, so the harness should test it directly:
+   Reapr's rotation applied to the D_S-scaled embedding. JHC approved it the same day; results
+   in the next section.
+2. **The cluster run.** It would cover many more large stuck diagrams (all the box L = 52 and
+   equilateral n = 410,000 corpora) with `--shared-embeddings`. It needs JHC's OK.
+3. **End-to-end.** Stage C, the whole of Simplify with the size rule against today's
+   defaults.
+
+### Today's sampler with a per-diagram scaling (laptop, 2026-12-13)
+
+**The question.** The smallest library change keeps `Reapr::RandomRotation` and sets `scaling` =
+S(n) for each re-embedded diagram. That is not the distribution `size:C:A` tested, which uses
+uniform rotations. Does it keep the gain?
+
+**The harness.**
+- `reapr:S` applies R·D_S, with R from `Reapr::RandomRotation`. LinkEmbedding reads y = A·x for
+  any matrix A, so this is the embedding at `scaling` = S, rotated by R.
+  `reaprsize:C:A` uses S = min(1, C · n^(−A)).
+- The reapr specs draw their rotations exactly as `reapr` does, so they pair with today draw for
+  draw. On 6 box L = 16 files, `reapr:1` repeated today's 48 rows exactly, fingerprints included.
+- `equivalence` now also compares R·D_s on the `scaling` = 1 embedding with R on the
+  `scaling` = s embedding (column `same_R_Ds`). On the same 66 stuck diagrams as before, all
+  5,100 projections gave the same diagram.
+
+**The run.**
+- Eight specs, all on shared embeddings:
+  - today;
+  - today's sampler with `reaprsize` 1:0.5 and 3:0.7, and with fixed `reapr` 0.1 and 0.01;
+  - uniform rotations with `size` 1:0.5, and with fixed `acg` 0.1 and 0.01.
+- **A wider equilateral corpus.** The earlier local copy of n = 410,000 held the first 30 files
+  per depth, all from source knot 1. This run took every stuck diagram of 30 or more crossings
+  from the cluster's corpus: 375 files over the five depths, from all three source knots.
+  Box L = 16, n = 6,200 (now at all five depths) and box L = 52 ran as before.
+- 4,046,011 projections were fingerprinted, with 0 disagreements. The run took 18 minutes.
+- The analysis (`analyze_crn2.py`) adds a second interval that resamples whole source knots,
+  keeping all the summands and depths of one generated knot together. With few source knots in
+  a band, that is the honest interval.
+
+**Depths 1–8, by stuck size** (rate as a multiple of today's; 95% interval by source knot):
+
+| crossings (stuck diagrams; source knots) | today's sampler, S = 1/√n | today's sampler, S = 0.1 | uniform, S = 1/√n | uniform, S = 0.1 | uniform, S = 0.01 |
+|---|---|---|---|---|---|
+| < 30 (69; 9) | 0.87 [0.69, 0.93] | 0.77 | 1.06 [0.99, 1.15] | 1.01 | 0.36 |
+| 30–100 (254; 9) | 1.06 [0.73, 1.33] | 1.06 | 1.38 [1.04, 1.59] | 1.42 | 0.64 |
+| 100–300 (65; 11) | 2.29 [1.94, 2.55] | 2.20 | 3.18 [2.66, 3.65] | 3.00 | 2.58 |
+| 300–3,000 (17; 3) | 30 [14, 43] | 11 | 39 [20, 56] | 7.1 | 50 [26, 69] |
+| ≥ 3,000 (12; 3) | 39 [17, 1,030] | 20 | 48 [19, 1,030] | 11 | 47 |
+
+`reaprsize` 3:0.7 tracks 1:0.5 (0.89, 1.05, 2.29, 33, 40). Specs that were also in the earlier
+sweep move by up to 30%: `size` 1:0.5 at 100–300 went from 2.65 to 3.18, and `acg` 0.1 at
+300–3,000 from 10 to 7.1. This corpus has two more equilateral source knots.
+
+**Uniform with 1/√n against today's sampler with 1/√n**, paired directly:
+- depths 1–8: 1.23 [1.10, 1.61], 1.30 [1.19, 1.44], 1.39 [1.32, 1.47], 1.30 [1.21, 1.37] and
+  1.21 [1.01, 1.52], from the smallest band to the largest;
+- depth 0: 1.13, 1.23, 1.25 and 1.19, all with intervals above 1, and 0.97 [0.88, 1.12] on box
+  L = 52 (36,000 crossings).
+
+**What it shows.**
+- **The minimal change keeps most of the gain on big diagrams, but not on the rest.**
+  - It reaches 30 and 39 times today above 300 crossings, where uniform rotations with the same
+    rule reach 39 and 48.
+  - It gains nothing at 30–100 crossings and loses 13% below 30 at depths 1–8 (interval clear of
+    1). The uniform version gains 38% at 30–100.
+- **Uniform rotations with S = 1/√n beat it by 13–39% in every band.** The one exception is box
+  L = 52 at depth 0, a tie.
+- **So the change the evidence supports has two parts:** uniform view directions and `scaling` =
+  1/√n per diagram.
+  - Neither part works alone. Uniform rotations at S = 1 are about 5 times worse than today
+    on big diagrams (the two earlier sweeps). The size rule with today's sampler gives up the
+    gains below 300 crossings.
+  - Both parts are in Henrik's `src/`, and no default changes until the study is done.
+- **Why (likely, not measured directly):**
+  - Today's sampler puts 9% of its view directions within 10° of vertical, and 29% within 30°.
+    Uniform rotations put 1.5% and 13% there (200,000 simulated draws of `RandomRotation`).
+  - Squashing z by S tilts every view toward vertical: the tangent of the tilt is multiplied
+    by S. A view from straight above reproduces the stuck diagram.
+  - At S = 1 that extra weight near vertical is what lets today's sampler beat uniform
+    rotations. Under a small S it is wasted.
+- **The exponent may be too shallow between 300 and 3,000 crossings.**
+  - At depths 1–8, fixed S = 0.01 beats 1/√n there (S ≈ 0.027 at 1,400 crossings) by 1.28
+    [1.22, 1.37].
+  - They tie above 3,000, and 0.01 is slightly worse at depth 0 (0.97).
+  - The steeper rules `size` 3:0.7 and 10:0.85 belong in the cluster run.
+- **The large bands are still thin.**
+  - All six source knots with stuck diagrams over 300 crossings gain at least 2.8 times under
+    both 1/√n settings, so the direction is firm.
+  - The size of the gain is not. With three source knots, the knot-level interval above 3,000
+    reaches 1,000.
+
+**Next (proposed):**
+1. **The cluster run,** with `--shared-embeddings` over all the box L = 52 and equilateral
+   n = 410,000 stuck diagrams. Specs: today; uniform rotations with `size` 1:0.5, 3:0.7 and
+   10:0.85; `acg` 0.01; and `reaprsize` 1:0.5. It needs JHC's OK.
+2. **End-to-end.** Stage C: the whole of Simplify, uniform rotations with the size rule
+   against today's defaults.
+
 ### What the smoke tests found (laptop, 2026-12-09)
 
 These are a handful of diagrams, so they are directions, not results.

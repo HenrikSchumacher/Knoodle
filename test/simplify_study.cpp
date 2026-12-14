@@ -2,7 +2,7 @@
  * @file simplify_study.cpp
  * @brief The harness for the Simplify options study (docs/simplify-defaults-study.md).
  *
- * Four modes. Each prints one TSV row per measurement to stdout, with a header
+ * Five modes. Each prints one TSV row per measurement to stdout, with a header
  * line first; progress and problems go to stderr.
  *
  *   simplify_study gen-equilateral --edges N --count K --seed S
@@ -33,14 +33,36 @@
  *       Reapr chain (docs/simplify-defaults-study.md, section 5).
  *
  *   simplify_study reapr --configs CFG --seed S [--relabelings 3]
- *                        [--embeddings 4] [--rotations 25] [--family F] PDFILE...
+ *                        [--embeddings 4] [--rotations 25] [--family F]
+ *                        [--fingerprint] [--shared-embeddings] PDFILE...
  *       Stage B, on stuck diagrams. For each PD file, configuration,
  *       relabeling and embedding: build one Reapr embedding, then try up to
  *       --rotations random projections of it, simplifying each without Reapr,
  *       and stop at the first that makes progress. Reports the embedding time,
  *       which rotation made progress (0 if none) and the time the rotations
  *       took, so p(R) and the time to progress can be read off for every R up
- *       to --rotations.
+ *       to --rotations. Also reports the embedding's aspect (z extent over the
+ *       smaller of the x and y extents), the common axis of `scaling` and
+ *       `z_grid_size`. --fingerprint checks every simplified projection
+ *       against the input's Alexander fingerprint, reports how many it checked
+ *       and how many disagreed, and names each disagreement on stderr; its
+ *       time is left out of rotation_seconds. A configuration's `directions=`
+ *       key (below) sets how view directions are drawn; view_scale reports
+ *       the scale of the projection that made progress. With
+ *       --shared-embeddings, which needs configurations that differ only in
+ *       `directions=`, each embedding is built once and tried under every
+ *       configuration with the same random draws (common random numbers);
+ *       its embed_seconds is repeated on every configuration's row.
+ *
+ *   simplify_study equivalence --seed S [--scalings 0.001,0.01,0.1,3]
+ *                              [--rotations 20] PDFILE...
+ *       Checks the claim behind `directions=`. With OrthoDraw's randomness
+ *       off, the embedding at `scaling` = s must equal the one at `scaling` = 1
+ *       with z multiplied by s. Its projection after a random rotation R must
+ *       be the same oriented diagram (long MacLeod code) as the `scaling` = 1
+ *       embedding viewed along D_s⁻¹ Rᵀ e_z (same_diagram), and as the
+ *       `scaling` = 1 embedding transformed by R·D_s, which is what
+ *       directions=reapr:S does (same_R_Ds). Exits 1 if any fails.
  *
  * Configuration file: one configuration per line, `name key=value ...`, with
  * `#` comments. Unset keys keep the library defaults (Simplify_Args_T{}).
@@ -50,7 +72,11 @@
  * TV_CLP), compaction_method (TopologicalNumbering, TopologicalOrdering,
  * Length_MCF, Length_CLP, AreaAndLength_CLP), embedding_trials,
  * rotation_trials, disconnectQ, splitQ, rerouteQ, canonicalizeQ.
- * Booleans are 0/1 or false/true.
+ * Booleans are 0/1 or false/true. Stage B also takes `directions=` (reapr,
+ * reapr:S, reaprsize:C:A, uniform, acg:S, logmix:LO:HI, widen:S0:F, size:C:A,
+ * sizemix:C:A:W; see
+ * struct Directions), which only the harness reads: Simplify itself always
+ * uses Reapr::RandomRotation.
  *
  * Randomness. Every relabeling and every Reapr engine is seeded from --seed,
  * the PD file's name and the relabeling number, and NOT from the
@@ -88,6 +114,8 @@
 #include <sys/resource.h>
 
 #include <algorithm>
+#include <array>
+#include <cmath>
 #include <complex>
 #include <cstdint>
 #include <cstdio>
@@ -97,6 +125,7 @@
 #include <iostream>
 #include <map>
 #include <optional>
+#include <random>
 #include <sstream>
 #include <string>
 #include <string_view>
@@ -199,9 +228,9 @@ struct Options
 Options ParseCommandLine(int argc, char** argv)
 {
     // Options that are flags (take no value).
-    static const std::vector<std::string> kFlags = { "fingerprint" };
+    static const std::vector<std::string> kFlags = { "fingerprint", "shared-embeddings" };
 
-    if (argc < 2) { Die("usage: simplify_study {gen-equilateral|project|time|reapr} [options] [files]"); }
+    if (argc < 2) { Die("usage: simplify_study {gen-equilateral|project|time|reapr|equivalence} [options] [files]"); }
     Options o;
     o.mode = argv[1];
     for (int i = 2; i < argc; ++i)
@@ -212,6 +241,8 @@ Options ParseCommandLine(int argc, char** argv)
             std::string k = a.substr(2);
             if (std::find(kFlags.begin(), kFlags.end(), k) != kFlags.end()) { o.flags.push_back(k); continue; }
             if (i + 1 >= argc) { Die("--" + k + " needs a value"); }
+            // A value never starts with "--": that is a flag missing from kFlags.
+            if (std::string_view(argv[i + 1]).starts_with("--")) { Die("--" + k + " needs a value, not " + argv[i + 1]); }
             o.values[k] = argv[++i];
         }
         else
@@ -224,10 +255,99 @@ Options ParseCommandLine(int argc, char** argv)
 
 // ---- Configurations ---------------------------------------------------------
 
+// How Stage B picks each projection's view direction (the key `directions=`).
+//
+// A projection's diagram depends only on the view direction w, the unit vector
+// the rotation sends to e_z: turning the image plane changes nothing, and an
+// oblique parallel projection along w differs from the orthogonal one by an
+// affine map of the plane. Scaling the embedding by D_s = diag(1, 1, s) and
+// viewing along u gives the same oriented diagram as viewing the unscaled
+// embedding along D_s⁻¹u. So `scaling` and `z_grid_size` only choose a
+// distribution of view directions, and these specs choose one directly
+// (docs/simplify-defaults-study.md, "Audit of scaling and z_grid_size"):
+//
+//   reapr          Reapr::RandomRotation, today's sampler (the default)
+//   reapr:S        Reapr::RandomRotation R applied as R·D_S: exactly what
+//                  Reapr does with `scaling` = S (the embedding's z times S,
+//                  then rotated). reapr:1 repeats reapr draw for draw.
+//   reaprsize:C:A  reapr:S with S = min(1, C · n^(-A)), n as for size:C:A:
+//                  today's sampler with a per-diagram `scaling`
+//   uniform        uniform on the sphere (the same as acg:1)
+//   acg:S          w ∝ (g0, g1, g2 / S) for a standard Gaussian g: what
+//                  `scaling` = S gives with uniform rotations. Median tilt
+//                  from vertical: atan(√3 S).
+//   logmix:LO:HI   acg:S with S log-uniform on [LO, HI], drawn per projection
+//   widen:S0:F     acg:S with S = min(1, S0 · F^(k-1)) for the k-th rotation
+//                  of an embedding
+//   size:C:A       acg:S with S = min(1, C · n^(-A)), n the crossing count of
+//                  the diagram being re-embedded
+//   sizemix:C:A:W  acg:S with S log-uniform on [S_n / W, S_n · W] (capped at
+//                  1), S_n = C · n^(-A): a mixture centred on the size rule
+//
+// The view scale S multiplies whatever `scaling` the embedding already has, so
+// direction experiments leave `scaling` at 1.
+struct Directions
+{
+    enum class Kind { Reapr, ReaprScaled, ReaprSize, ACG, LogMix, Widen, Size, SizeMix };
+    Kind   kind   = Kind::Reapr;
+    double s      = 1;   // reapr:S, acg: S; widen: S0; reaprsize, size, sizemix: C
+    double lo     = 1;   // logmix
+    double hi     = 1;   // logmix
+    double factor = 1;   // widen: F; reaprsize, size, sizemix: A
+    double width  = 1;   // sizemix: W
+};
+
+std::optional<Directions> ParseDirections(std::string_view v)
+{
+    std::vector<std::string_view> f;
+    for (std::size_t start = 0;;)
+    {
+        const std::size_t colon = v.find(':', start);
+        f.push_back(v.substr(start, colon == std::string_view::npos ? std::string_view::npos : colon - start));
+        if (colon == std::string_view::npos) { break; }
+        start = colon + 1;
+    }
+    auto positive = [](std::string_view t, double& x) { return ParseNumber(t, x) && x > 0; };
+    Directions d;
+    if (f[0] == "reapr" && f.size() == 1) { return d; }
+    if (f[0] == "reapr" && f.size() == 2 && positive(f[1], d.s)) { d.kind = Directions::Kind::ReaprScaled; return d; }
+    if (f[0] == "reaprsize" && f.size() == 3 && positive(f[1], d.s) && ParseNumber(f[2], d.factor))
+    {
+        d.kind = Directions::Kind::ReaprSize;
+        return d;
+    }
+    if (f[0] == "uniform" && f.size() == 1) { d.kind = Directions::Kind::ACG; d.s = 1; return d; }
+    if (f[0] == "acg" && f.size() == 2 && positive(f[1], d.s)) { d.kind = Directions::Kind::ACG; return d; }
+    if (f[0] == "logmix" && f.size() == 3 && positive(f[1], d.lo) && positive(f[2], d.hi) && d.lo <= d.hi)
+    {
+        d.kind = Directions::Kind::LogMix;
+        return d;
+    }
+    if (f[0] == "widen" && f.size() == 3 && positive(f[1], d.s) && positive(f[2], d.factor))
+    {
+        d.kind = Directions::Kind::Widen;
+        return d;
+    }
+    if (f[0] == "size" && f.size() == 3 && positive(f[1], d.s) && ParseNumber(f[2], d.factor))
+    {
+        d.kind = Directions::Kind::Size;
+        return d;
+    }
+    if (f[0] == "sizemix" && f.size() == 4 && positive(f[1], d.s) && ParseNumber(f[2], d.factor)
+        && ParseNumber(f[3], d.width) && d.width >= 1)
+    {
+        d.kind = Directions::Kind::SizeMix;
+        return d;
+    }
+    return std::nullopt;
+}
+
 struct Config
 {
     std::string name;
     Args_T      args;
+    Directions  dirs;
+    std::vector<std::string> settings;   // the key=value words other than directions=, sorted
 };
 
 std::optional<Energy_T> ParseEnergy(std::string_view s)
@@ -315,16 +435,27 @@ std::vector<Config> ReadConfigs(const std::string& path)
         while (words >> kv)
         {
             const auto eq = kv.find('=');
-            if (eq == std::string::npos
-                || !SetKey(c.args, std::string_view(kv).substr(0, eq), std::string_view(kv).substr(eq + 1)))
+            const std::string_view key = std::string_view(kv).substr(0, eq == std::string::npos ? 0 : eq);
+            const std::string_view value = std::string_view(kv).substr(eq == std::string::npos ? kv.size() : eq + 1);
+            bool ok = (eq != std::string::npos);
+            if (ok && key == "directions")
             {
-                Die(path + ":" + std::to_string(line_number) + ": bad setting " + kv);
+                const auto d = ParseDirections(value);
+                ok = d.has_value();
+                if (ok) { c.dirs = *d; }
             }
+            else if (ok)
+            {
+                ok = SetKey(c.args, key, value);
+                c.settings.push_back(kv);
+            }
+            if (!ok) { Die(path + ":" + std::to_string(line_number) + ": bad setting " + kv); }
         }
         for (const Config& d : configs)
         {
             if (d.name == c.name) { Die(path + ":" + std::to_string(line_number) + ": repeated name " + c.name); }
         }
+        std::sort(c.settings.begin(), c.settings.end());
         configs.push_back(std::move(c));
     }
     if (configs.empty()) { Die(path + ": no configurations"); }
@@ -352,7 +483,9 @@ Reapr_T MakeReapr(const Args_T& args, std::uint64_t seed, std::uint64_t stream)
 }
 
 // The generator stream for (file, relabeling, purpose); the same for every
-// configuration.
+// configuration. `purpose` has two bits: 4 and up overlap the relabeling bits
+// (Time's warm-ups use 4 and 5, which only repeats relabelings in untimed
+// runs). New uses take a stem of their own instead, e.g. stem + "#views".
 std::uint64_t Stream(const std::string& file_stem, std::uint64_t relabeling, std::uint64_t purpose)
 {
     return (static_cast<std::uint64_t>(std::hash<std::string>{}(file_stem)) << 8)
@@ -425,6 +558,116 @@ Knoodle::Tensor2<Real, Int> Coordinates(const LinkEmb_T& emb)
     return x;
 }
 
+// A rotation whose third row is the unit vector w, so that projecting after it
+// views along w. The first row is the coordinate axis least aligned with w,
+// made orthogonal to w; the second is w × (first row), so the determinant is +1.
+// Not Reapr::RandomRotation: that draws the direction for us. Not
+// Tiny::Matrix::SetHouseholderReflector (or ClisbyTree's HouseholderReflector):
+// a reflection has determinant -1 and would give the mirror diagram.
+Reapr_T::Matrix_T ViewRotation(const std::array<double, 3>& w)
+{
+    int i = 0;
+    for (int k = 1; k < 3; ++k) { if (std::abs(w[k]) < std::abs(w[i])) { i = k; } }
+    std::array<double, 3> a { 0, 0, 0 };
+    a[i] = 1;
+    const double aw = a[0] * w[0] + a[1] * w[1] + a[2] * w[2];
+    for (int k = 0; k < 3; ++k) { a[k] -= aw * w[k]; }
+    const double an = std::sqrt(a[0] * a[0] + a[1] * a[1] + a[2] * a[2]);
+    for (int k = 0; k < 3; ++k) { a[k] /= an; }
+    const std::array<double, 3> b { w[1] * a[2] - w[2] * a[1], w[2] * a[0] - w[0] * a[2], w[0] * a[1] - w[1] * a[0] };
+    Reapr_T::Matrix_T Q;
+    for (int k = 0; k < 3; ++k)
+    {
+        Q[0][k] = a[k];
+        Q[1][k] = b[k];
+        Q[2][k] = w[k];
+    }
+    return Q;
+}
+
+// The view scale S of `d` for the k-th rotation (from 1) of an embedding of a
+// diagram with n crossings; u in [0, 1) is the draw the mixtures use.
+double ViewScale(const Directions& d, Int k, Int n, double u)
+{
+    auto log_uniform = [u](double lo, double hi) { return std::exp(std::log(lo) + u * (std::log(hi) - std::log(lo))); };
+    const double s_n = d.s * std::pow(static_cast<double>(std::max(n, Int(1))), -d.factor);
+    switch (d.kind)
+    {
+        case Directions::Kind::ReaprScaled: return d.s;
+        case Directions::Kind::ReaprSize:   return std::min(1.0, s_n);
+        case Directions::Kind::ACG:     return d.s;
+        case Directions::Kind::LogMix:  return log_uniform(d.lo, d.hi);
+        case Directions::Kind::Widen:   return std::min(1.0, d.s * std::pow(d.factor, static_cast<double>(k - 1)));
+        case Directions::Kind::Size:    return std::min(1.0, s_n);
+        case Directions::Kind::SizeMix: return std::min(1.0, log_uniform(s_n / d.width, s_n * d.width));
+        default:                        return 1.0;
+    }
+}
+
+// Project `emb` along a view direction drawn from `d` (k-th rotation of this
+// embedding), retrying up to 10 times for a generic projection as
+// ProjectRandom does. Returns the failed tries, or -1 if all failed, and sets
+// `s_used` to the view scale of the projection it kept (1 for `reapr`).
+//
+// The reapr specs draw their rotations from `reapr` exactly as ProjectRandom
+// does (one Reapr::RandomRotation per try), so they share draws with each
+// other. Every other spec takes the same draws from `rng` (one uniform, then
+// three Gaussians, per try), so specs given equally seeded generators see the
+// same random numbers: common random numbers across specs.
+int ProjectView(LinkEmb_T& emb, const Knoodle::Tensor2<Real, Int>& x, Reapr_T& reapr,
+                const Directions& d, Int k, Int n, PRNG_T& rng, double& s_used)
+{
+    if (d.kind == Directions::Kind::Reapr) { s_used = 1; return ProjectRandom(emb, x, reapr); }
+    if (d.kind == Directions::Kind::ReaprScaled || d.kind == Directions::Kind::ReaprSize)
+    {
+        // R·D_S: scale the third column of R. LinkEmbedding reads y = A·x with
+        // any matrix A, so this is the scaled embedding, rotated.
+        const double s = ViewScale(d, k, n, 0.0);
+        for (int tries = 0; tries < 10; ++tries)
+        {
+            Reapr_T::Matrix_T A = reapr.RandomRotation();
+            for (int i = 0; i < 3; ++i) { A[i][2] *= s; }
+            emb.SetTransformationMatrix(A);
+            emb.template ReadVertexCoordinates<true>(x.data());
+            if (emb.RequireIntersections() == 0) { s_used = s; return tries; }
+        }
+        return -1;
+    }
+    std::uniform_real_distribution<double> unif(0.0, 1.0);
+    std::normal_distribution<double> gauss(0.0, 1.0);
+    for (int tries = 0; tries < 10; ++tries)
+    {
+        const double s = ViewScale(d, k, n, unif(rng));
+        const double g0 = gauss(rng), g1 = gauss(rng), g2 = gauss(rng);
+        std::array<double, 3> w { g0, g1, g2 / s };
+        const double n = std::sqrt(w[0] * w[0] + w[1] * w[1] + w[2] * w[2]);
+        if (!(n > 0) || !std::isfinite(n)) { continue; }
+        for (double& c : w) { c /= n; }
+        emb.SetTransformationMatrix(ViewRotation(w));
+        emb.template ReadVertexCoordinates<true>(x.data());
+        if (emb.RequireIntersections() == 0) { s_used = s; return tries; }
+    }
+    return -1;
+}
+
+// Whether two complexes hold the same oriented diagrams, in order, up to
+// relabeling: the same crossing counts and the same long MacLeod codes.
+bool SameDiagrams(const PDC_T& p, const PDC_T& q)
+{
+    if (p.DiagramCount() != q.DiagramCount()) { return false; }
+    for (Int i = 0; i < p.DiagramCount(); ++i)
+    {
+        const PD_T& a = p.Diagram(i);
+        const PD_T& b = q.Diagram(i);
+        if (a.CrossingCount() != b.CrossingCount()) { return false; }
+        if (a.CrossingCount() == 0) { continue; }
+        const auto ca = a.LongMacLeodCode();
+        const auto cb = b.LongMacLeodCode();
+        if (ca.Size() != cb.Size() || !std::equal(ca.data(), ca.data() + ca.Size(), cb.data())) { return false; }
+    }
+    return true;
+}
+
 // ---- Results ----------------------------------------------------------------
 
 struct Outcome
@@ -464,9 +707,10 @@ Outcome Summarize(const PDC_T& pdc)
 }
 
 // log10|Δ| at five points of the unit circle, summed over the summands (the
-// Alexander polynomial is multiplicative under connected sum). Every run on
-// the same input must give the same fingerprint; the analysis checks that.
-std::string Fingerprint(const PDC_T& pdc)
+// Alexander polynomial is multiplicative under connected sum), or nothing if
+// a determinant fails. Every run on the same input must give the same
+// fingerprint; the analysis checks that.
+std::optional<std::vector<double>> FingerprintValues(const PDC_T& pdc)
 {
 #ifdef KNOODLE_USE_UMFPACK
     static const knoodle_test::LinkAlexander<std::complex<double>, Int> alexander;
@@ -476,21 +720,60 @@ std::string Fingerprint(const PDC_T& pdc)
         const PD_T& pd = pdc.Diagram(i);
         if (pd.CrossingCount() == 0) { continue; }
         const auto v = alexander(pd);
-        if (!v.ok) { return "fail"; }
+        if (!v.ok) { return std::nullopt; }
         for (std::size_t j = 0; j < sum.size(); ++j) { sum[j] += v.logdet[j]; }
     }
+    return sum;
+#else
+    (void)pdc;
+    return std::nullopt;   // unreachable: Time() and ReaprTrials() refuse --fingerprint in this build
+#endif
+}
+
+std::string Fingerprint(const PDC_T& pdc)
+{
+    const auto sum = FingerprintValues(pdc);
+    if (!sum) { return "fail"; }
     std::string s;
     char buf[32];
-    for (std::size_t j = 0; j < sum.size(); ++j)
+    for (std::size_t j = 0; j < sum->size(); ++j)
     {
-        std::snprintf(buf, sizeof buf, "%s%.6f", j ? "," : "", sum[j]);
+        std::snprintf(buf, sizeof buf, "%s%.6f", j ? "," : "", (*sum)[j]);
         s += buf;
     }
     return s;
-#else
-    (void)pdc;
-    return "-";   // unreachable: Time() refuses --fingerprint in this build
-#endif
+}
+
+// The same tolerance as test/cluster/study_report.py: 1e-5 in each number.
+bool FingerprintsAgree(const std::vector<double>& a, const std::vector<double>& b)
+{
+    if (a.size() != b.size()) { return false; }
+    for (std::size_t j = 0; j < a.size(); ++j)
+    {
+        if (!(std::abs(a[j] - b[j]) <= 1e-5)) { return false; }
+    }
+    return true;
+}
+
+// How flat an embedding is: its z extent over the smaller of its x and y
+// extents. Reapr's `scaling` sets this directly (scaling = 1 makes it 1);
+// `z_grid_size` = g gives g × (levels used) / min(width, height), which
+// depends on the diagram. So this is the one axis both settings move along.
+double Aspect(const Knoodle::Tensor2<Real, Int>& x)
+{
+    const Int n = x.Dim(0);
+    if (n == 0) { return 0.0; }
+    const Real* p = x.data();
+    Real lo[3] = { p[0], p[1], p[2] }, hi[3] = { p[0], p[1], p[2] };
+    for (Int i = 1; i < n; ++i)
+    {
+        for (int k = 0; k < 3; ++k)
+        {
+            lo[k] = std::min(lo[k], p[3 * i + k]);
+            hi[k] = std::max(hi[k], p[3 * i + k]);
+        }
+    }
+    return static_cast<double>(hi[2] - lo[2]) / static_cast<double>(std::min(hi[0] - lo[0], hi[1] - lo[1]));
 }
 
 PDC_T LoadOneDiagram(const std::string& path)
@@ -667,10 +950,26 @@ int ReaprTrials(const Options& o)
     const Int  rotations   = o.Number<Int>("rotations", 25);
     const std::string family = o.Get("family", "-");
     if (embeddings < 1 || rotations < 1) { Die("need --embeddings >= 1 and --rotations >= 1"); }
+    const bool fingerprintQ  = o.Has("fingerprint");
+#ifndef KNOODLE_USE_UMFPACK
+    if (fingerprintQ) { Die("--fingerprint needs the UMFPACK build (make simplify_study, not simplify_study_plain)"); }
+#endif
+    const bool sharedQ = o.Has("shared-embeddings");
+    if (sharedQ)
+    {
+        for (const Config& c : configs)
+        {
+            if (c.settings != configs[0].settings)
+            {
+                Die("--shared-embeddings: configuration " + c.name + " differs from " + configs[0].name
+                    + " in more than directions=");
+            }
+        }
+    }
 
     std::cout << "family\tfile\tconfig\trelabeling\tembedding\tin_crossings\tembed_seconds"
                  "\trotations_tried\tfirst_progress\trotation_seconds\tout_crossings\tout_summands"
-                 "\tprojection_retries\n";
+                 "\tprojection_retries\taspect\tfp_checked\tfp_mismatches\tview_scale\n";
 
     for (const std::string& file : o.files)
     {
@@ -678,7 +977,21 @@ int ReaprTrials(const Options& o)
         const PD_T& pd0 = input.Diagram(0);
         const Int in_crossings = pd0.CrossingCount();
         const std::string stem = Stem(file);
-        for (const Config& c : configs)
+        // Streams for the view directions. Stream() leaves only two bits for
+        // its purpose, all taken, so these use a stem of their own.
+        const std::string view_stem = stem + "#views";
+        std::vector<double> fp_in;
+        if (fingerprintQ)
+        {
+            auto f = FingerprintValues(input);
+            if (!f) { Die(file + ": cannot fingerprint the input"); }
+            fp_in = std::move(*f);
+        }
+
+        // Try up to `rotations` projections of one embedding under configuration
+        // `c`, stop at the first that makes progress, and print the row.
+        auto run = [&](const Config& c, Int r, Int e, LinkEmb_T& emb, const Knoodle::Tensor2<Real, Int>& x,
+                       double embed_seconds, Reapr_T& rotator, PRNG_T& dir_rng)
         {
             // Simplify each projection with the configuration's pass settings and
             // no Reapr, as Rattle does with SimplifyDiagrammatically. Ours runs
@@ -687,48 +1000,196 @@ int ReaprTrials(const Options& o)
             Args_T pass_args = c.args;
             pass_args.embedding_trials = 0;
 
-            for (Int r = 0; r < relabelings; ++r)
+            Int tried = 0, first_progress = 0, retries = 0;
+            Int fp_checked = 0, fp_mismatches = 0;
+            double fp_seconds = 0;   // left out of rotation_seconds
+            double view_scale = 0;   // of the projection that made progress
+            Outcome out { .crossings = in_crossings, .summands = 1 };
+            const double t1 = Now();
+            while (tried < rotations && first_progress == 0)
             {
-                PRNG_T relabel_rng(seed, Stream(stem, r, 0));
-                const PD_T pd = pd0.CreatePermutedRandom(relabel_rng);
-                Reapr_T reapr = MakeReapr(c.args, seed, Stream(stem, r, 2));
+                ++tried;
+                double s_used = 1;
+                const int k = ProjectView(emb, x, rotator, c.dirs, tried, in_crossings, dir_rng, s_used);
+                if (k < 0) { Die(file + ": no generic projection in 10 rotations"); }
+                retries += k;
+                PDC_T pnew(emb);
+                pnew.Simplify(pass_args);
+                const Outcome o_new = Summarize(pnew);
+                if (fingerprintQ)
+                {
+                    // Every projection tried, not only the ones that make progress.
+                    const double tf = Now();
+                    ++fp_checked;
+                    const auto f = FingerprintValues(pnew);
+                    if (!f || !FingerprintsAgree(fp_in, *f))
+                    {
+                        ++fp_mismatches;
+                        std::cerr << "fingerprint mismatch: " << file << " config " << c.name
+                                  << " relabeling " << r << " embedding " << e << " rotation " << tried
+                                  << ": " << Fingerprint(input) << " -> " << Fingerprint(pnew)
+                                  << " (" << o_new.summand_list << " crossings)\n";
+                    }
+                    fp_seconds += Now() - tf;
+                }
+                if (o_new.crossings < in_crossings || o_new.summands > 1)
+                {
+                    first_progress = tried;
+                    out = o_new;
+                    view_scale = s_used;
+                }
+            }
+            const double rotation_seconds = Now() - t1 - fp_seconds;
 
+            std::cout << family << "\t" << file << "\t" << c.name << "\t" << r << "\t" << e << "\t"
+                      << in_crossings << "\t" << embed_seconds << "\t" << tried << "\t"
+                      << first_progress << "\t" << rotation_seconds << "\t" << out.crossings << "\t"
+                      << out.summands << "\t" << retries << "\t" << Aspect(x) << "\t"
+                      << (fingerprintQ ? std::to_string(fp_checked) : std::string("-")) << "\t"
+                      << (fingerprintQ ? std::to_string(fp_mismatches) : std::string("-")) << "\t";
+            if (first_progress > 0) { std::cout << view_scale; } else { std::cout << "-"; }
+            std::cout << "\n" << std::flush;
+        };
+
+        for (Int r = 0; r < relabelings; ++r)
+        {
+            PRNG_T relabel_rng(seed, Stream(stem, r, 0));
+            const PD_T pd = pd0.CreatePermutedRandom(relabel_rng);
+
+            if (sharedQ)
+            {
+                // One embedding per (relabeling, e), tried under every
+                // configuration with equally seeded generators, so that the
+                // configurations differ only in how they turn the same random
+                // numbers into view directions (common random numbers).
+                Reapr_T reapr = MakeReapr(configs[0].args, seed, Stream(stem, r, 2));
                 for (Int e = 0; e < embeddings; ++e)
                 {
                     const double t0 = Now();
                     LinkEmb_T emb = reapr.Embedding(pd);
                     const auto x = Coordinates(emb);
                     const double embed_seconds = Now() - t0;
-
-                    Int tried = 0, first_progress = 0, retries = 0;
-                    Outcome out { .crossings = in_crossings, .summands = 1 };
-                    const double t1 = Now();
-                    while (tried < rotations && first_progress == 0)
+                    const auto es = static_cast<std::uint64_t>(r * embeddings + e);
+                    for (const Config& c : configs)
                     {
-                        ++tried;
-                        const int k = ProjectRandom(emb, x, reapr);
-                        if (k < 0) { Die(file + ": no generic projection in 10 rotations"); }
-                        retries += k;
-                        PDC_T pnew(emb);
-                        pnew.Simplify(pass_args);
-                        const Outcome o_new = Summarize(pnew);
-                        if (o_new.crossings < in_crossings || o_new.summands > 1)
-                        {
-                            first_progress = tried;
-                            out = o_new;
-                        }
+                        Reapr_T rotator = MakeReapr(c.args, seed, Stream(view_stem, es, 1));
+                        PRNG_T dir_rng(seed, Stream(view_stem, es, 0));
+                        run(c, r, e, emb, x, embed_seconds, rotator, dir_rng);
                     }
-                    const double rotation_seconds = Now() - t1;
+                }
+                continue;
+            }
 
-                    std::cout << family << "\t" << file << "\t" << c.name << "\t" << r << "\t" << e << "\t"
-                              << in_crossings << "\t" << embed_seconds << "\t" << tried << "\t"
-                              << first_progress << "\t" << rotation_seconds << "\t" << out.crossings << "\t"
-                              << out.summands << "\t" << retries << "\n" << std::flush;
+            for (const Config& c : configs)
+            {
+                Reapr_T reapr = MakeReapr(c.args, seed, Stream(stem, r, 2));
+                PRNG_T dir_rng(seed, Stream(view_stem, r, 0));   // view directions, unless `reapr`
+                for (Int e = 0; e < embeddings; ++e)
+                {
+                    const double t0 = Now();
+                    LinkEmb_T emb = reapr.Embedding(pd);
+                    const auto x = Coordinates(emb);
+                    const double embed_seconds = Now() - t0;
+                    run(c, r, e, emb, x, embed_seconds, reapr, dir_rng);
                 }
             }
         }
     }
     return 0;
+}
+
+// The claim behind `directions=`: the embedding at `scaling` = s, rotated by R
+// and projected, is the same oriented diagram as the embedding at `scaling` = 1
+// viewed along D_s⁻¹ Rᵀ e_z. With OrthoDraw's randomness off, check both that
+// the two embeddings differ only by z → s z, and that the two projections agree.
+int Equivalence(const Options& o)
+{
+    const auto seed      = o.Required<std::uint64_t>("seed");
+    const Int  rotations = o.Number<Int>("rotations", 20);
+    std::vector<double> scalings;
+    {
+        std::istringstream list(o.Get("scalings", "0.001,0.01,0.1,3"));
+        for (std::string t; std::getline(list, t, ',');)
+        {
+            double s = 0;
+            if (!ParseNumber(t, s) || !(s > 0)) { Die("--scalings: not a positive number: " + t); }
+            scalings.push_back(s);
+        }
+    }
+
+    std::cout << "file\tin_crossings\tscaling\tcoords_same\tmax_rel_z_error\tprojections\tsame_diagram"
+                 "\tsame_R_Ds\tmin_crossings\tmax_crossings\n";
+    int status = 0;
+    for (const std::string& file : o.files)
+    {
+        const PDC_T input = LoadOneDiagram(file);
+        const PD_T& pd = input.Diagram(0);
+        const std::string stem = Stem(file);
+
+        Args_T a;
+        a.permute_randomQ          = false;
+        a.randomize_bends          = 0;
+        a.randomize_virtual_edgesQ = false;
+        a.scaling                  = 1;
+        Reapr_T r1 = MakeReapr(a, seed, Stream(stem + "#equivalence", 0, 0));
+        LinkEmb_T e1 = r1.Embedding(pd);
+        const auto x1 = Coordinates(e1);
+        double z1_max = 0;
+        for (Int i = 0; i < x1.Dim(0); ++i) { z1_max = std::max(z1_max, std::abs(x1.data()[3 * i + 2])); }
+
+        for (const double s : scalings)
+        {
+            a.scaling = s;
+            Reapr_T rs = MakeReapr(a, seed, Stream(stem + "#equivalence", 0, 0));
+            LinkEmb_T es = rs.Embedding(pd);
+            const auto xs = Coordinates(es);
+
+            bool coords_same = (xs.Dim(0) == x1.Dim(0));
+            double z_err = 0;
+            for (Int i = 0; coords_same && i < xs.Dim(0); ++i)
+            {
+                const Real* p = xs.data() + 3 * i;
+                const Real* q = x1.data() + 3 * i;
+                coords_same = (p[0] == q[0]) && (p[1] == q[1]);
+                z_err = std::max(z_err, std::abs(p[2] - s * q[2]) / (s * std::max(z1_max, 1.0)));
+            }
+
+            Reapr_T rot = MakeReapr(Args_T{}, seed, Stream(stem + "#equivalence", 0, 1));
+            Int projections = 0, same = 0, same_rds = 0, cmin = -1, cmax = -1;
+            for (Int k = 0; coords_same && k < rotations; ++k)
+            {
+                const auto R = rot.RandomRotation();
+                es.SetTransformationMatrix(R);
+                es.template ReadVertexCoordinates<true>(xs.data());
+                if (es.RequireIntersections() != 0) { continue; }
+                std::array<double, 3> w { R[2][0], R[2][1], R[2][2] / s };
+                const double n = std::sqrt(w[0] * w[0] + w[1] * w[1] + w[2] * w[2]);
+                for (double& c : w) { c /= n; }
+                e1.SetTransformationMatrix(ViewRotation(w));
+                e1.template ReadVertexCoordinates<true>(x1.data());
+                if (e1.RequireIntersections() != 0) { continue; }
+                ++projections;
+                PDC_T ps(es), p1(e1);
+                const Int c = ps.CrossingCount();
+                cmin = (cmin < 0) ? c : std::min(cmin, c);
+                cmax = std::max(cmax, c);
+                if (SameDiagrams(ps, p1)) { ++same; }
+                // What reapr:S does: R·D_s on the scaling-1 embedding.
+                auto RDs = R;
+                for (int i = 0; i < 3; ++i) { RDs[i][2] *= s; }
+                e1.SetTransformationMatrix(RDs);
+                e1.template ReadVertexCoordinates<true>(x1.data());
+                if (e1.RequireIntersections() != 0) { continue; }
+                PDC_T p2(e1);
+                if (SameDiagrams(ps, p2)) { ++same_rds; }
+            }
+            if (!coords_same || same != projections || same_rds != projections) { status = 1; }
+            std::cout << file << "\t" << pd.CrossingCount() << "\t" << s << "\t" << (coords_same ? 1 : 0) << "\t"
+                      << z_err << "\t" << projections << "\t" << same << "\t" << same_rds << "\t" << cmin << "\t" << cmax
+                      << "\n" << std::flush;
+        }
+    }
+    return status;
 }
 
 } // namespace
@@ -740,5 +1201,6 @@ int main(int argc, char** argv)
     if (o.mode == "project")         { return Project(o); }
     if (o.mode == "time")            { return Time(o); }
     if (o.mode == "reapr")           { return ReaprTrials(o); }
-    Die("unknown mode " + o.mode + " (gen-equilateral, project, time, reapr)");
+    if (o.mode == "equivalence")     { return Equivalence(o); }
+    Die("unknown mode " + o.mode + " (gen-equilateral, project, time, reapr, equivalence)");
 }
