@@ -848,6 +848,85 @@ Stage C with three questions for Henrik: whether the angle uniform on [0, π] wa
 whether he would take uniform rotations with `scaling` = 3·n^−0.7 if Stage C agrees, and whether
 Height is still supported.
 
+### Fixed z spacing (planned 2026-12-14, not submitted)
+
+**Why.**
+- Henrik prefers "uniform rotations on a fixed z grid" to a power law in n (JHC, 2026-12-14).
+  The first is a rule anyone can state; the second keeps a fudge factor even if it fits better.
+- Henrik treats the non-uniform `RandomRotation` as a bug: his next push makes it uniform
+  (Haar), and he will not go back. So this run does not test today's sampler.
+- **Caution for that push.** The laptop sweeps found uniform rotations at `scaling` = 1 at
+  0.04–0.21 times today's rate above 300 crossings. The Haar fix alone slows Reapr on big
+  diagrams until the z spacing changes too.
+
+**Where 3·n^−0.7 comes from (laptop, 2026-12-14).**
+- Reapr puts each arc at z = `scaling` · min(w, h) / (L_max − L_min) · level
+  (`src/Reapr/Embedding.hpp`, `Embedding_VertexCoordinates`). So at height scale S, adjacent
+  levels are S · min(W, H) / (level range) grid cells apart, W and H in OrthoDraw grid cells.
+- Measured on every local stuck diagram (592 diagrams, 8–39,043 crossings, 3 embeddings each)
+  at the views run's settings (Length_MCF compaction, `randomize_bends` 2, random virtual
+  edges, TV levels), and again with `randomize_bends` 0:
+  - **The layout is not compact:** min(W, H) ≈ 1.56 n^0.90 grid cells, about 0.6–1.25 n. It
+    has about 3.3 n bends, each on its own grid line. With bends 0, ≈ 1.05 n^0.77: 3–7 times
+    smaller.
+  - **Levels grow slowly:** the level range is ≈ 1.65 n^0.27: 3 at about 10 crossings, 6 at
+    120, 12 at 1,500 and 16–23 at 13k–39k. Every integer level in the range is used (all
+    4,110 embeddings), and a typical crossing's two strands are one level apart. Bends do not
+    change the levels.
+- **So 3·n^−0.7 is a fixed spacing in disguise.** range / min(W, H) ≈ n^−0.63 to n^−0.68,
+  and 3·n^−0.7 holds adjacent levels 1.7–2.6 grid cells apart in every size band: about
+  `z_grid_size` = 40. A view tilted by θ slides a strand past the one a level below by
+  (gap) · tan θ cells, so every neighbouring pair moves a few cells: a local rearrangement
+  everywhere. Today's `scaling` = 1 slides them hundreds of cells on big diagrams.
+
+| crossings (median) | ~10 | ~50 | ~120 | ~350 | ~1,500 | ~16,000 |
+|---|---|---|---|---|---|---|
+| gap, `scaling` 1 | 5 | 11 | 21 | 34 | 98 | 610 |
+| gap, 3·n^−0.7 | 2.6 | 2.1 | 2.1 | 1.7 | 1.7 | 2.0 |
+| gap, 1/√n | 1.4 | 1.5 | 1.8 | 1.8 | 2.5 | 4.7 |
+| gap, 3·n^−0.7 with bends 0 | 1.2 | 0.85 | 0.73 | 0.66 | 0.55 | 0.30 |
+
+- The last row: the size rule does not carry over between bend settings, while a fixed spacing
+  does. Measured with a scratch program (Reapr's public `Levels` and OrthoDraw's `Width` and
+  `Height`); the run below records the same shape for every embedding.
+
+**Design.**
+- `simplify_study reapr --shared-embeddings`, as in the views run: 4 relabelings × 12
+  embeddings × 25 rotations, every projection fingerprinted, on the views run's stuck
+  corpora and the pilot's (115 tasks per group).
+- Two groups of shared embeddings, `randomize_bends` 2 and 0. Each has:
+  - `size_3_0.7`: uniform directions with the views run's best rule. The bends-2 one is the
+    report's baseline, which the views run already measured against today's sampler.
+  - `zgrid_G` for G = 0.5, 1, 1.5, 2, 3, 4, 6 and 8: uniform directions with adjacent levels G
+    grid cells apart, the same diagrams as Reapr's `z_grid_size` = 20 G. 6 and 8 were added
+    after the smoke, where the rate on 11–21-crossing diagrams still rose at G = 4.
+- New harness pieces:
+  - `directions=zgrid:G`: S = G × grid / (the embedding's level spacing), not capped at 1;
+  - reapr-mode columns `len_cells`, `width_cells` and `level_range`;
+  - `views_report.py --baseline`, and its closing l : w : h table by size and bend group;
+  - `study_plan.py --scale zgrid|zgrid-smoke`.
+- The embedding's shape needs no arm of its own: every integer level is used, so at spacing G
+  its height is G × (level range), and l : w : h = l : w : G·range.
+
+**Checks.**
+- Equivalence mode, `--zgrids 0.5,1,1.5,2,3,4`, on 18 stuck diagrams of 8–36,004 crossings:
+  x and y identical and z within 3·10⁻¹⁶ of Reapr's own `z_grid_size` = 20 G embedding, and all
+  1,440 projections the same diagram (long MacLeod code) both ways.
+- Smoke (`--scale zgrid-smoke`, the views-smoke corpora: 20 stuck diagrams of 11–74 crossings,
+  G up to 4): 50 of 50 tasks exit 0, 282,003 fingerprinted projections, 0 mismatches; the
+  report runs with `--baseline size_3_0.7` and prints the l : w : h table.
+
+**Cost.** The views run's 115 paired tasks took 109 CPU-hours: today's sampler 59, each uniform
+arm 1.2–1.8 of rotations, embeddings 15 and fingerprints about 27. Without today's sampler, 9
+uniform arms in each of 2 groups (230 tasks) should take about 120–180 CPU-hours, the longest
+task well under the views run's 4.5 hours.
+
+**What it decides.** The spacing G for each bend setting, and whether 1, 2 and 3 grid cells
+differ; what the fixed spacing gives up against the size rule; and l : w : h by size. Stage C
+then runs the whole Simplify with Henrik's uniform sampler and the chosen `z_grid_size`. The
+study branch's Rattle patch (uniform rotations and the size rule, with a per-call log) is set
+aside in a git stash.
+
 ### What the smoke tests found (laptop, 2026-12-09)
 
 These are a handful of diagrams, so they are directions, not results.

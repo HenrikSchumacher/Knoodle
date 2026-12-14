@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """views_report.py -- the paired analysis of a view-direction run of the Simplify study.
 
-    python3 test/cluster/views_report.py CONFIGS RUN_DIR... [--seed N] [--resamples B]
+    python3 test/cluster/views_report.py CONFIGS RUN_DIR... [--baseline today] [--seed N] [--resamples B]
 
 CONFIGS is the run's configs/views.txt; each RUN_DIR is a study.sh run of
 `simplify_study reapr --shared-embeddings` tasks (study_plan.py --scale views:
@@ -28,6 +28,15 @@ The same analysis ran on the laptop sweeps of 2026-12-13
 (docs/simplify-defaults-study.md, "Paired sweep" and "Today's sampler with a
 per-diagram scaling"). Exits 1 if any projection's Alexander fingerprint
 disagreed with its input's, or if any task failed.
+
+--baseline names the configuration every other is compared with (default
+`today`). The fixed-spacing run (study_plan.py --scale zgrid) has no `today`
+and uses --baseline size_3_0.7, with configs/zgrid_all.txt and its four run
+directories: the bends-0 group's configurations end in _b0 and are compared with
+the baseline (bends 2) on the same stuck diagrams, though not on the same
+embeddings. When the rows carry the embedding's shape (len_cells, width_cells,
+level_range), the report ends with its l : w : h by size and bend group (_b0 or
+not), one entry per embedding.
 """
 import argparse
 import collections
@@ -39,17 +48,19 @@ import random
 import sys
 
 BANDS = [(0, 30), (30, 100), (100, 300), (300, 3000), (3000, 10**9)]
+SHAPE_BANDS = [(0, 30), (30, 100), (100, 300), (300, 1000), (1000, 3000), (3000, 10000), (10000, 10**9)]
 
 
-def read_configs(path):
+
+def read_configs(path, baseline):
     names = []
     with open(path) as f:
         for line in f:
             fields = line.split("#")[0].split()
             if fields:
                 names.append(fields[0])
-    if "today" not in names:
-        sys.exit(f"{path} has no `today` configuration to compare against")
+    if baseline not in names:
+        sys.exit(f"{path} has no `{baseline}` configuration to compare against (--baseline)")
     return names
 
 
@@ -71,14 +82,17 @@ def main(argv):
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("configs")
     p.add_argument("run_dirs", nargs="+")
+    p.add_argument("--baseline", default="today", help="the configuration the others are compared with")
     p.add_argument("--seed", type=int, default=1)
     p.add_argument("--resamples", type=int, default=2000)
     a = p.parse_args(argv)
     rng = random.Random(a.seed)
-    cfgs = read_configs(a.configs)
+    base = a.baseline
+    cfgs = read_configs(a.configs, base)
 
     # units[(corpus, depth, diagram)] = {"n", "src", cfg: [removed, seconds, successes, trials]}
     units = {}
+    shapes = {}   # (group, file, relabeling, embedding) -> (n, len, width, level range)
     total_fp = bad_fp = 0
     failed, tasks = [], 0
     for d in a.run_dirs:
@@ -101,6 +115,11 @@ def main(argv):
                     if r["fp_checked"] != "-":
                         total_fp += int(r["fp_checked"])
                         bad_fp += int(r["fp_mismatches"])
+                    if r.get("len_cells"):
+                        group = "randomize_bends 0" if r["config"].endswith("_b0") else "randomize_bends 2"
+                        shapes[(group, path, r["file"], r["relabeling"], r["embedding"])] = (
+                            int(r["in_crossings"]), float(r["len_cells"]), float(r["width_cells"]),
+                            int(r["level_range"]))
 
     missing = [k for k, u in units.items() if any(c not in u for c in cfgs)]
     for k in missing:
@@ -112,7 +131,7 @@ def main(argv):
         return sum(u[c][0] for u in us) / t if t > 0 else 0.0
 
     def ratio(us, c):
-        b = rate(us, "today")
+        b = rate(us, base)
         return rate(us, c) / b if b > 0 else (math.inf if rate(us, c) > 0 else math.nan)
 
     def interval(us, c, by_source=False):
@@ -141,19 +160,19 @@ def main(argv):
             return
         ns = sorted(u["n"] for u in us)
         nsrc = len({u["src"] for u in us})
-        succ = sum(u["today"][2] for u in us)
-        trials = sum(u["today"][3] for u in us)
+        succ = sum(u[base][2] for u in us)
+        trials = sum(u[base][3] for u in us)
         print(f"\n## {title}: {len(us)} stuck diagrams from {nsrc} source knots, median {ns[len(ns) // 2]} "
-              f"crossings (range {ns[0]}-{ns[-1]}); today: {succ}/{trials} embeddings made progress, "
-              f"{rate(us, 'today'):.3g} crossings/s")
-        print(f"   {'config':18s} {'successes':>10s} {'rem/s':>9s} {'vs today':>9s} "
+              f"crossings (range {ns[0]}-{ns[-1]}); {base}: {succ}/{trials} embeddings made progress, "
+              f"{rate(us, base):.3g} crossings/s")
+        print(f"   {'config':18s} {'successes':>10s} {'rem/s':>9s} {'vs ' + base:>14s} "
               f"{'by diagram':>17s} {'by source knot':>17s}")
         for c in cfgs:
-            if c == "today":
+            if c == base:
                 continue
             lo, hi = interval(us, c)
             klo, khi = interval(us, c, by_source=True)
-            print(f"   {c:18s} {sum(u[c][2] for u in us):10d} {rate(us, c):9.3g} {fmt(ratio(us, c)):>9s} "
+            print(f"   {c:18s} {sum(u[c][2] for u in us):10d} {rate(us, c):9.3g} {fmt(ratio(us, c)):>14s} "
                   f"{'[' + fmt(lo) + ', ' + fmt(hi) + ']':>17s} {'[' + fmt(klo) + ', ' + fmt(khi) + ']':>17s}")
 
     print(f"runs: {', '.join(a.run_dirs)}")
@@ -173,18 +192,39 @@ def main(argv):
             us = [u for k, u in units.items() if pick(k[1]) and lo <= u["n"] < hi]
             report(f"{title}, {lo}-{hi if hi < 10**9 else 'inf'} crossings", us)
 
-    print("\n# Each source knot's diagrams of 300+ crossings, all depths: ratio vs today")
+    print(f"\n# Each source knot's diagrams of 300+ crossings, all depths: ratio vs {base}")
     by_src = collections.defaultdict(list)
     for u in units.values():
         if u["n"] >= 300:
             by_src[u["src"]].append(u)
-    others = [c for c in cfgs if c != "today"]
+    others = [c for c in cfgs if c != base]
     print(f"   {'source':40s} {'diagrams':>8s} {'crossings':>13s} " + " ".join(f"{c:>15s}" for c in others))
     for src in sorted(by_src):
         us = by_src[src]
         ns = sorted(u["n"] for u in us)
         print(f"   {src:40s} {len(us):8d} {str(ns[0]) + '-' + str(ns[-1]):>13s} "
               + " ".join(f"{fmt(ratio(us, c)):>15s}" for c in others))
+
+    if shapes:
+        med = lambda v: sorted(v)[len(v) // 2]
+        by_group = collections.defaultdict(list)
+        for k, t in shapes.items():
+            by_group[k[0]].append(t)
+        print("\n# Embedding shape: medians per embedding, in OrthoDraw grid cells. l and w are the")
+        print("# longer and shorter horizontal extents; every integer level in the range is used, so")
+        print("# at spacing G the height is h = G x (level range).")
+        for group, rows in sorted(by_group.items(), reverse=True):
+            print(f"\n## {group}: {len(rows)} embeddings")
+            print(f"   {'crossings':>12s} {'emb':>6s} {'n':>6s} {'l':>7s} {'w':>7s} {'levels':>6s} "
+                  f"{'l : w : h at G = 1':>20s} {'l : w : h at G = 2':>20s}")
+            for lo, hi in SHAPE_BANDS:
+                sel = [t for t in rows if lo <= t[0] < hi]
+                if not sel:
+                    continue
+                n, l, w, rg = (med([t[i] for t in sel]) for i in range(4))
+                ratios = [f"{l / (g * rg):.0f} : {w / (g * rg):.0f} : 1" if rg else "-" for g in (1, 2)]
+                print(f"   {str(lo) + '-' + (str(hi) if hi < 10**9 else ''):>12s} {len(sel):6d} {n:6d} {l:7.0f} "
+                      f"{w:7.0f} {rg:6d} {ratios[0]:>20s} {ratios[1]:>20s}")
 
     if bad_fp or failed:
         print(f"\nFAILED: {bad_fp} fingerprint mismatches, {len(failed)} failed tasks", file=sys.stderr)

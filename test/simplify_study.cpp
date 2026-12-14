@@ -52,17 +52,26 @@
  *       --shared-embeddings, which needs configurations that differ only in
  *       `directions=`, each embedding is built once and tried under every
  *       configuration with the same random draws (common random numbers);
- *       its embed_seconds is repeated on every configuration's row.
+ *       its embed_seconds is repeated on every configuration's row. The
+ *       last three columns describe the embedding: len_cells and width_cells,
+ *       its longer and shorter horizontal extents in OrthoDraw grid cells, and
+ *       level_range, its number of level steps (L_max - L_min). Every integer
+ *       level in that range is used, so at z spacing G cells its height is
+ *       G × level_range cells.
  *
  *   simplify_study equivalence --seed S [--scalings 0.001,0.01,0.1,3]
- *                              [--rotations 20] PDFILE...
+ *                              [--zgrids 0.5,1,2,4] [--rotations 20] PDFILE...
  *       Checks the claim behind `directions=`. With OrthoDraw's randomness
  *       off, the embedding at `scaling` = s must equal the one at `scaling` = 1
  *       with z multiplied by s. Its projection after a random rotation R must
  *       be the same oriented diagram (long MacLeod code) as the `scaling` = 1
  *       embedding viewed along D_s⁻¹ Rᵀ e_z (same_diagram), and as the
  *       `scaling` = 1 embedding transformed by R·D_s, which is what
- *       directions=reapr:S does (same_R_Ds). Exits 1 if any fails.
+ *       directions=reapr:S does (same_R_Ds). Exits 1 if any fails. Each
+ *       --zgrids value G checks zgrid:G the same way: the embedding at
+ *       `z_grid_size` = G × (OrthoDraw's grid size) against the `scaling` = 1
+ *       embedding with z multiplied by the S that zgrid:G computes from it
+ *       (rows labelled zgrid:G in the scaling column).
  *
  * Configuration file: one configuration per line, `name key=value ...`, with
  * `#` comments. Unset keys keep the library defaults (Simplify_Args_T{}).
@@ -74,7 +83,7 @@
  * rotation_trials, disconnectQ, splitQ, rerouteQ, canonicalizeQ.
  * Booleans are 0/1 or false/true. Stage B also takes `directions=` (reapr,
  * reapr:S, reaprsize:C:A, uniform, acg:S, logmix:LO:HI, widen:S0:F, size:C:A,
- * sizemix:C:A:W; see
+ * sizemix:C:A:W, zgrid:G; see
  * struct Directions), which only the harness reads: Simplify itself always
  * uses Reapr::RandomRotation.
  *
@@ -283,14 +292,20 @@ Options ParseCommandLine(int argc, char** argv)
 //                  the diagram being re-embedded
 //   sizemix:C:A:W  acg:S with S log-uniform on [S_n / W, S_n · W] (capped at
 //                  1), S_n = C · n^(-A): a mixture centred on the size rule
+//   zgrid:G        uniform view directions on the embedding with its heights
+//                  rescaled so that adjacent levels are G OrthoDraw grid cells
+//                  apart: acg:S with S = G × grid / (the embedding's level
+//                  spacing), not capped at 1. The same diagram as Reapr's
+//                  `z_grid_size` = G × grid (checked by the equivalence mode).
+//                  Assumes integer levels, as the TV energies give.
 //
 // The view scale S multiplies whatever `scaling` the embedding already has, so
 // direction experiments leave `scaling` at 1.
 struct Directions
 {
-    enum class Kind { Reapr, ReaprScaled, ReaprSize, ACG, LogMix, Widen, Size, SizeMix };
+    enum class Kind { Reapr, ReaprScaled, ReaprSize, ACG, LogMix, Widen, Size, SizeMix, ZGrid };
     Kind   kind   = Kind::Reapr;
-    double s      = 1;   // reapr:S, acg: S; widen: S0; reaprsize, size, sizemix: C
+    double s      = 1;   // reapr:S, acg: S; widen: S0; reaprsize, size, sizemix: C; zgrid: G
     double lo     = 1;   // logmix
     double hi     = 1;   // logmix
     double factor = 1;   // widen: F; reaprsize, size, sizemix: A
@@ -333,6 +348,7 @@ std::optional<Directions> ParseDirections(std::string_view v)
         d.kind = Directions::Kind::Size;
         return d;
     }
+    if (f[0] == "zgrid" && f.size() == 2 && positive(f[1], d.s)) { d.kind = Directions::Kind::ZGrid; return d; }
     if (f[0] == "sizemix" && f.size() == 4 && positive(f[1], d.s) && ParseNumber(f[2], d.factor)
         && ParseNumber(f[3], d.width) && d.width >= 1)
     {
@@ -586,8 +602,10 @@ Reapr_T::Matrix_T ViewRotation(const std::array<double, 3>& w)
 }
 
 // The view scale S of `d` for the k-th rotation (from 1) of an embedding of a
-// diagram with n crossings; u in [0, 1) is the draw the mixtures use.
-double ViewScale(const Directions& d, Int k, Int n, double u)
+// diagram with n crossings; u in [0, 1) is the draw the mixtures use;
+// cell_scale is the S that puts the embedding's adjacent levels one grid cell
+// apart (EmbeddingShape::cell_scale).
+double ViewScale(const Directions& d, Int k, Int n, double u, double cell_scale)
 {
     auto log_uniform = [u](double lo, double hi) { return std::exp(std::log(lo) + u * (std::log(hi) - std::log(lo))); };
     const double s_n = d.s * std::pow(static_cast<double>(std::max(n, Int(1))), -d.factor);
@@ -600,6 +618,7 @@ double ViewScale(const Directions& d, Int k, Int n, double u)
         case Directions::Kind::Widen:   return std::min(1.0, d.s * std::pow(d.factor, static_cast<double>(k - 1)));
         case Directions::Kind::Size:    return std::min(1.0, s_n);
         case Directions::Kind::SizeMix: return std::min(1.0, log_uniform(s_n / d.width, s_n * d.width));
+        case Directions::Kind::ZGrid:   return d.s * cell_scale;
         default:                        return 1.0;
     }
 }
@@ -615,14 +634,14 @@ double ViewScale(const Directions& d, Int k, Int n, double u)
 // three Gaussians, per try), so specs given equally seeded generators see the
 // same random numbers: common random numbers across specs.
 int ProjectView(LinkEmb_T& emb, const Knoodle::Tensor2<Real, Int>& x, Reapr_T& reapr,
-                const Directions& d, Int k, Int n, PRNG_T& rng, double& s_used)
+                const Directions& d, Int k, Int n, double cell_scale, PRNG_T& rng, double& s_used)
 {
     if (d.kind == Directions::Kind::Reapr) { s_used = 1; return ProjectRandom(emb, x, reapr); }
     if (d.kind == Directions::Kind::ReaprScaled || d.kind == Directions::Kind::ReaprSize)
     {
         // R·D_S: scale the third column of R. LinkEmbedding reads y = A·x with
         // any matrix A, so this is the scaled embedding, rotated.
-        const double s = ViewScale(d, k, n, 0.0);
+        const double s = ViewScale(d, k, n, 0.0, cell_scale);
         for (int tries = 0; tries < 10; ++tries)
         {
             Reapr_T::Matrix_T A = reapr.RandomRotation();
@@ -637,7 +656,7 @@ int ProjectView(LinkEmb_T& emb, const Knoodle::Tensor2<Real, Int>& x, Reapr_T& r
     std::normal_distribution<double> gauss(0.0, 1.0);
     for (int tries = 0; tries < 10; ++tries)
     {
-        const double s = ViewScale(d, k, n, unif(rng));
+        const double s = ViewScale(d, k, n, unif(rng), cell_scale);
         const double g0 = gauss(rng), g1 = gauss(rng), g2 = gauss(rng);
         std::array<double, 3> w { g0, g1, g2 / s };
         const double n = std::sqrt(w[0] * w[0] + w[1] * w[1] + w[2] * w[2]);
@@ -774,6 +793,56 @@ double Aspect(const Knoodle::Tensor2<Real, Int>& x)
         }
     }
     return static_cast<double>(hi[2] - lo[2]) / static_cast<double>(std::min(hi[0] - lo[0], hi[1] - lo[1]));
+}
+
+// An embedding's shape on OrthoDraw's grid. Reapr puts every arc at z = scale ×
+// level, with integer levels for the TV energies, so the level spacing is the
+// smallest gap between distinct heights (the gap between consecutive levels).
+struct EmbeddingShape
+{
+    double len_cells   = 0;   // longer horizontal extent, in grid cells
+    double width_cells = 0;   // shorter horizontal extent
+    Int    level_range = 0;   // level steps, (z extent) / spacing
+    double cell_scale  = 1;   // the height scale S that makes the spacing one grid cell
+};
+
+EmbeddingShape ShapeOf(const Knoodle::Tensor2<Real, Int>& x, Reapr_T& reapr)   // Reapr::Settings() is not const
+{
+    const auto& od = reapr.Settings().ortho_draw_settings;
+    if (od.x_grid_size != od.y_grid_size) { Die("zgrid: OrthoDraw's x and y grid sizes differ"); }
+    const double grid = static_cast<double>(od.x_grid_size);
+    EmbeddingShape sh;
+    const Int n = x.Dim(0);
+    if (n == 0) { return sh; }
+    const Real* p = x.data();
+    Real lo[2] = { p[0], p[1] }, hi[2] = { p[0], p[1] };
+    std::vector<double> z(static_cast<std::size_t>(n));
+    for (Int i = 0; i < n; ++i)
+    {
+        for (int k = 0; k < 2; ++k)
+        {
+            lo[k] = std::min(lo[k], p[3 * i + k]);
+            hi[k] = std::max(hi[k], p[3 * i + k]);
+        }
+        z[static_cast<std::size_t>(i)] = p[3 * i + 2];
+    }
+    sh.len_cells   = std::max(hi[0] - lo[0], hi[1] - lo[1]) / grid;
+    sh.width_cells = std::min(hi[0] - lo[0], hi[1] - lo[1]) / grid;
+    std::sort(z.begin(), z.end());
+    const double extent = z.back() - z.front();
+    const double tol = 1e-9 * std::max(extent, 1.0);
+    double spacing = 0;
+    for (std::size_t i = 1; i < z.size(); ++i)
+    {
+        const double g = z[i] - z[i - 1];
+        if (g > tol && (spacing == 0 || g < spacing)) { spacing = g; }
+    }
+    if (spacing > 0)
+    {
+        sh.level_range = static_cast<Int>(std::llround(extent / spacing));
+        sh.cell_scale  = grid / spacing;
+    }
+    return sh;
 }
 
 PDC_T LoadOneDiagram(const std::string& path)
@@ -969,7 +1038,8 @@ int ReaprTrials(const Options& o)
 
     std::cout << "family\tfile\tconfig\trelabeling\tembedding\tin_crossings\tembed_seconds"
                  "\trotations_tried\tfirst_progress\trotation_seconds\tout_crossings\tout_summands"
-                 "\tprojection_retries\taspect\tfp_checked\tfp_mismatches\tview_scale\n";
+                 "\tprojection_retries\taspect\tfp_checked\tfp_mismatches\tview_scale"
+                 "\tlen_cells\twidth_cells\tlevel_range\n";
 
     for (const std::string& file : o.files)
     {
@@ -991,7 +1061,7 @@ int ReaprTrials(const Options& o)
         // Try up to `rotations` projections of one embedding under configuration
         // `c`, stop at the first that makes progress, and print the row.
         auto run = [&](const Config& c, Int r, Int e, LinkEmb_T& emb, const Knoodle::Tensor2<Real, Int>& x,
-                       double embed_seconds, Reapr_T& rotator, PRNG_T& dir_rng)
+                       const EmbeddingShape& shape, double embed_seconds, Reapr_T& rotator, PRNG_T& dir_rng)
         {
             // Simplify each projection with the configuration's pass settings and
             // no Reapr, as Rattle does with SimplifyDiagrammatically. Ours runs
@@ -1010,7 +1080,8 @@ int ReaprTrials(const Options& o)
             {
                 ++tried;
                 double s_used = 1;
-                const int k = ProjectView(emb, x, rotator, c.dirs, tried, in_crossings, dir_rng, s_used);
+                const int k = ProjectView(emb, x, rotator, c.dirs, tried, in_crossings, shape.cell_scale,
+                                          dir_rng, s_used);
                 if (k < 0) { Die(file + ": no generic projection in 10 rotations"); }
                 retries += k;
                 PDC_T pnew(emb);
@@ -1048,7 +1119,8 @@ int ReaprTrials(const Options& o)
                       << (fingerprintQ ? std::to_string(fp_checked) : std::string("-")) << "\t"
                       << (fingerprintQ ? std::to_string(fp_mismatches) : std::string("-")) << "\t";
             if (first_progress > 0) { std::cout << view_scale; } else { std::cout << "-"; }
-            std::cout << "\n" << std::flush;
+            std::cout << "\t" << shape.len_cells << "\t" << shape.width_cells << "\t" << shape.level_range
+                      << "\n" << std::flush;
         };
 
         for (Int r = 0; r < relabelings; ++r)
@@ -1069,12 +1141,13 @@ int ReaprTrials(const Options& o)
                     LinkEmb_T emb = reapr.Embedding(pd);
                     const auto x = Coordinates(emb);
                     const double embed_seconds = Now() - t0;
+                    const EmbeddingShape shape = ShapeOf(x, reapr);
                     const auto es = static_cast<std::uint64_t>(r * embeddings + e);
                     for (const Config& c : configs)
                     {
                         Reapr_T rotator = MakeReapr(c.args, seed, Stream(view_stem, es, 1));
                         PRNG_T dir_rng(seed, Stream(view_stem, es, 0));
-                        run(c, r, e, emb, x, embed_seconds, rotator, dir_rng);
+                        run(c, r, e, emb, x, shape, embed_seconds, rotator, dir_rng);
                     }
                 }
                 continue;
@@ -1090,7 +1163,7 @@ int ReaprTrials(const Options& o)
                     LinkEmb_T emb = reapr.Embedding(pd);
                     const auto x = Coordinates(emb);
                     const double embed_seconds = Now() - t0;
-                    run(c, r, e, emb, x, embed_seconds, reapr, dir_rng);
+                    run(c, r, e, emb, x, ShapeOf(x, reapr), embed_seconds, reapr, dir_rng);
                 }
             }
         }
@@ -1106,16 +1179,20 @@ int Equivalence(const Options& o)
 {
     const auto seed      = o.Required<std::uint64_t>("seed");
     const Int  rotations = o.Number<Int>("rotations", 20);
-    std::vector<double> scalings;
+    auto positive_list = [&](const std::string& key, const std::string& fallback)
     {
-        std::istringstream list(o.Get("scalings", "0.001,0.01,0.1,3"));
+        std::vector<double> v;
+        std::istringstream list(o.Get(key, fallback));
         for (std::string t; std::getline(list, t, ',');)
         {
-            double s = 0;
-            if (!ParseNumber(t, s) || !(s > 0)) { Die("--scalings: not a positive number: " + t); }
-            scalings.push_back(s);
+            double x = 0;
+            if (!ParseNumber(t, x) || !(x > 0)) { Die("--" + key + ": not a positive number: " + t); }
+            v.push_back(x);
         }
-    }
+        return v;
+    };
+    const std::vector<double> scalings = positive_list("scalings", "0.001,0.01,0.1,3");
+    const std::vector<double> zgrids   = positive_list("zgrids", "0.5,1,2,4");
 
     std::cout << "file\tin_crossings\tscaling\tcoords_same\tmax_rel_z_error\tprojections\tsame_diagram"
                  "\tsame_R_Ds\tmin_crossings\tmax_crossings\n";
@@ -1137,10 +1214,13 @@ int Equivalence(const Options& o)
         double z1_max = 0;
         for (Int i = 0; i < x1.Dim(0); ++i) { z1_max = std::max(z1_max, std::abs(x1.data()[3 * i + 2])); }
 
-        for (const double s : scalings)
+        // The embedding built with `as` must be the scaling-1 embedding with z
+        // multiplied by s, and project to the same diagrams.
+        // Numbers in labels as the stream prints them (0.001, not 0.001000).
+        auto num = [](double v) { std::ostringstream t; t << v; return t.str(); };
+        auto check = [&](const std::string& label, const Args_T& as, double s)
         {
-            a.scaling = s;
-            Reapr_T rs = MakeReapr(a, seed, Stream(stem + "#equivalence", 0, 0));
+            Reapr_T rs = MakeReapr(as, seed, Stream(stem + "#equivalence", 0, 0));
             LinkEmb_T es = rs.Embedding(pd);
             const auto xs = Coordinates(es);
 
@@ -1184,9 +1264,28 @@ int Equivalence(const Options& o)
                 if (SameDiagrams(ps, p2)) { ++same_rds; }
             }
             if (!coords_same || same != projections || same_rds != projections) { status = 1; }
-            std::cout << file << "\t" << pd.CrossingCount() << "\t" << s << "\t" << (coords_same ? 1 : 0) << "\t"
+            std::cout << file << "\t" << pd.CrossingCount() << "\t" << label << "\t" << (coords_same ? 1 : 0) << "\t"
                       << z_err << "\t" << projections << "\t" << same << "\t" << same_rds << "\t" << cmin << "\t" << cmax
                       << "\n" << std::flush;
+        };
+
+        for (const double s : scalings)
+        {
+            Args_T as = a;
+            as.scaling = s;
+            check(num(s), as, s);
+        }
+        // zgrid:G: Reapr's own z_grid_size against the S that the harness
+        // computes from the scaling-1 embedding.
+        const EmbeddingShape shape = ShapeOf(x1, r1);
+        const double grid = static_cast<double>(r1.Settings().ortho_draw_settings.x_grid_size);
+        for (const double g : zgrids)
+        {
+            const double zg = g * grid;
+            if (zg != std::round(zg)) { Die("--zgrids: " + num(g) + " × grid " + num(grid) + " is not an integer"); }
+            Args_T as = a;
+            as.z_grid_size = static_cast<Int>(zg);
+            check("zgrid:" + num(g), as, g * shape.cell_scale);
         }
     }
     return status;
