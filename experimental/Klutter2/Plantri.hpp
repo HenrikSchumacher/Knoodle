@@ -228,43 +228,11 @@ void LoadPlantriPDCodes()
                         
                         Inv_T inv;
                         
-                        if constexpr ( Classifier_T::chirality_agnosticQ )
-                        {
-                            inv = classifier(pd);
-                        }
+                        static_assert(Classifier_T::chirality_agnosticQ,"");
                         
-                        auto record_survivor = [&inv,&classifier,&survivors]( cref<PD_T> pd_ )
-                        {
-                            if constexpr ( Classifier_T::chirality_agnosticQ )
-                            {
-                                (void)classifier;
-                            }
-                            else
-                            {
-                                inv = classifier(pd_);
-                            }
-                            survivors.insert({Klut_T::ToKey(pd_),inv});
-                        };
+                        inv = classifier(pd);
                         
-                        // TODO: How often do we find a key here that we already know?
-                        // TODO: If it happens sufficiently often, it might be worthwhile to push all the 4 diagrams below to a list of identified survivors.
-                        
-                        // TODO: Record only the minimum of the four keys. This shoudl reduce peek memory.
-                        
-                        // Handle transform {0,0} of original diagram.
-                        record_survivor(pd);
-                        
-                        // Handle transform {1,0} of original diagram.
-                        pd.ChiralityTransform(1,0);
-                        record_survivor(pd);
-                        
-                        // Handle transform {0,1} of original diagram.
-                        pd.ChiralityTransform(0,1);
-                        record_survivor(pd);
-                        
-                        // Handle transform {0,1} of original diagram.
-                        pd.ChiralityTransform(1,0);
-                        record_survivor(pd);
+                        survivors.insert({Klut_T::ToMaximalKey(pd_),inv});
                     }
                     
                     ++job_counter;
