@@ -324,11 +324,7 @@ void PrintUsage()
     std::cerr << "  --exterior-face=N           Face to lay out as the unbounded exterior region\n";
     std::cerr << "                              (0-based; default: auto, the largest face)\n";
     std::cerr << "\n";
-<<<<<<< HEAD
-    std::cerr << "Boolean tuning (each also has a --no- form, e.g. --no-dual-simplex):\n";
-=======
     std::cerr << "Boolean tuning (each also has a --no- form, e.g. --no-redistribute-bends):\n";
->>>>>>> bb90e775a6147941ac9a882c727a4b68a6e1050f
     std::cerr << "  --redistribute-bends (on)   Redistribute bends after optimization\n";
     std::cerr << "  --filter-saturating-edges (on) Filter saturating edges\n";
     std::cerr << "  --randomize-virtual-edges (off) Randomize virtual edges\n";
