@@ -123,6 +123,11 @@ namespace Knoodle
             }
         }
         
+//        friend std::string ToString( cref<IntegerKey> key )
+//        {
+//            return ToString(key.x);
+//        }
+        
         friend std::string ToString( cref<IntegerKey> key )
         {
             return ToString(key.x);

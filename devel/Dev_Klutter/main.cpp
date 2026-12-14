@@ -68,9 +68,9 @@ int main()
             .c_max            = 13,
             
             .thread_count     =  8,
-            .embedding_trials = 20,
-            .rotation_trials  = 20,
-            .max_iter         = 100
+            .embedding_trials =  2,
+            .rotation_trials  =  2,
+            .max_iter         = 20
         }
     );
     

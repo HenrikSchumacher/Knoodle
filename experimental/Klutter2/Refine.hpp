@@ -7,11 +7,19 @@ int Refine( cref<KlutterSettings_T> args )
     
     Size_T iter = 0;
     Size_T unidentified_key_count = UnidentifiedKeyCount();
-    TOOLS_LOGDUMP(unidentified_key_count);
+    logvalprint("UnidentifiedKeyCount()",unidentified_key_count);
+    logvalprint("IdentifiedKeyCount()",IdentifiedKeyCount());
+    
+    logvalprint("UnidentifiedBucketCount()",UnidentifiedBucketCount());
+    logvalprint("IdentifiedBucketCount()",IdentifiedBucketCount());
+
     
     TimeInterval refinement_timer;
     
     refinement_timer.Tic();
+    
+    Size_T emb = args.embedding_trials;
+    Size_T rot = args.rotation_trials;
     
     while( iter < args.max_iter )
     {
@@ -22,7 +30,7 @@ int Refine( cref<KlutterSettings_T> args )
         
         refinement_timer.Toc();
         print(
-            "    iter = ", iter,
+            "    iter = ", iter, ";  emb = ", emb, "; rot = ", rot,
             "; time elapsed = ",
             std::format("{:.2f}", refinement_timer.Duration()),
             " s."
@@ -30,9 +38,14 @@ int Refine( cref<KlutterSettings_T> args )
         
         ++iter;
         TOOLS_LOGDUMP(iter);
-        GenerateUnidentified(args.embedding_trials,args.rotation_trials);
+        GenerateUnidentified(emb,rot);
         unidentified_key_count = UnidentifiedKeyCount();
-        TOOLS_LOGDUMP(unidentified_key_count);
+        logvalprint("UnidentifiedKeyCount()",unidentified_key_count);
+        logvalprint("IdentifiedKeyCount()",IdentifiedKeyCount());
+        logvalprint("UnidentifiedBucketCount()",UnidentifiedBucketCount());
+        logvalprint("IdentifiedBucketCount()",IdentifiedBucketCount());
+        emb *= 2;
+        rot *= 2;
     }
     
     refinement_timer.Toc();

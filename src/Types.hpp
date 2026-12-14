@@ -307,7 +307,7 @@ namespace Tools
 } // namespace Tools
 
 
-#include "KnotSymbol/ChiralityGroup.hpp"
-#include "KnotSymbol/ChiralityCoset.hpp"
+#include "KnotSymbol/ChiralGroup.hpp"
+#include "KnotSymbol/ChiralCoset.hpp"
 #include "KnotSymbol/KnotSymbol.hpp"
 

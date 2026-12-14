@@ -272,7 +272,7 @@ public:
     }
     
     /*!@brief Lookup the `key_count` keys in `keys` and write the resulting knot classes to `knot_symbols`.*/
-    void Find( cptr<Key_T> keys, mptr<KnotSymbol_T> knot_symbols, Size_T key_count )
+    void Find( cptr<Key_T> keys, mptr<KnotSymbol_T> knot_symbols, Size_T key_count ) const
     {
         PD_T pd (crossing_count);
         pd.Unlock();
@@ -341,69 +341,13 @@ public:
         }
     }
     
-    KnotSymbol_T Find( cref<Key_T> key )
+    KnotSymbol_T Find( cref<Key_T> key ) const
     {
         KnotSymbol_T r;
         
         Find( &key, &r, Size_T{1} );
         
         return r;
-//
-//        Lut_T::FindResult_T r = lut.Find(key);
-//                
-//        // TODO: Compressed storage.
-//        
-//        switch( r.err )
-//        {
-//            case Flag_T::Success      : return symbols[r.val];
-//            case Flag_T::NotLoaded    : return KnotSymbol_T::Invalid();
-//            case Flag_T::Failed       : return KnotSymbol_T::Invalid();
-//            case Flag_T::NotFound     : break;
-//            case Flag_T::InvalidQuery : return KnotSymbol_T::Invalid();
-//            default                   : return KnotSymbol_T::Invalid();
-//        }
-//        
-//        // TODO: This allocation is a bit nasty when we want to look up many keys at once.
-//        PD_T pd = FromKey(key);
-//        pd.Unlock();
-//        
-//        // g == Chiral::Group::m;
-//        pd.ChiralityTransform(1,0);
-//        
-//        r = lut.Find(ToKey(pd));
-//        
-//        switch( r.err )
-//        {
-//            case Flag_T::Success      : return symbols[r.val] * Chiral::Group::m;
-//            case Flag_T::NotFound     : break;
-//            default                   : return KnotSymbol_T::Invalid();
-//        }
-//        
-//        // g == Chiral::Group::mr;
-//        pd.ChiralityTransform(0,1);
-//        
-//        r = lut.Find(ToKey(pd));
-//        
-//        switch( r.err )
-//        {
-//            case Flag_T::Success      : return symbols[r.val] * Chiral::Group::mr;
-//            case Flag_T::NotFound     : break;
-//            default                   : return KnotSymbol_T::Invalid();
-//        }
-//        
-//        // g == Chiral::Group::r;
-//        pd.ChiralityTransform(1,0);
-//        
-//        r = lut.Find(ToKey(pd));
-//        
-//        switch( r.err )
-//        {
-//            case Flag_T::Success      : return symbols[r.val] * Chiral::Group::r;
-//            case Flag_T::NotFound     : break;
-//            default                   : return KnotSymbol_T::Invalid();
-//        }
-//        
-//        return KnotSymbol_T::Unknown();
     }
     
     template<IntQ T = Lut_T::Byte_T, IntQ ExtInt = Size_T>

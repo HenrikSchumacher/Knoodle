@@ -105,20 +105,20 @@ namespace Knoodle
         
         friend std::string ToString( cref<Settings_T> args )
         {
-            return std::string("{ ")
-            +   ".permute_randomQ = " + ToString(args.permute_randomQ)
-            + ", .energy = " + ToString(args.energy)
-            + ", .ortho_draw_settings = " + ToString(args.ortho_draw_settings)
-            + ", .scaling = " + ToString(args.scaling)
-            + ", .z_grid_size = " + ToString(args.z_grid_size)
-            + ", .dirichlet_reg = " + ToString(args.dirichlet_reg)
-            + ", .bending_reg = " + ToString(args.bending_reg)
-            + ", .backtracking_factor = " + ToString(args.backtracking_factor)
-            + ", .armijo_slope = " + ToString(args.armijo_slope)
-            + ", .tolerance = " + ToString(args.tolerance)
-            + ", .SSN_max_b_iter = " + ToString(args.SSN_max_b_iter)
-            + ", .SSN_max_iter = " + ToString(args.SSN_max_iter)
-            + " }";
+            return OutString::FromMisc("{ "
+            ,   "permute_randomQ = ", args.permute_randomQ
+            , ", energy = ", ToString(args.energy)
+            , ", ortho_draw_settings = ", ToString(args.ortho_draw_settings)
+            , ", scaling = ", args.scaling
+            , ", z_grid_size = ", args.z_grid_size
+            , ", dirichlet_reg = ", args.dirichlet_reg
+            , ", bending_reg = ", args.bending_reg
+            , ", backtracking_factor = ", args.backtracking_factor
+            , ", armijo_slope = ", args.armijo_slope
+            , ", tolerance = ", args.tolerance
+            , ", SSN_max_b_iter = ", args.SSN_max_b_iter
+            , ", SSN_max_iter = ", args.SSN_max_iter
+            , " }");
         }
         
         

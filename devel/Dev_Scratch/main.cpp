@@ -25,20 +25,21 @@
 #include "../../experimental/ByteSequence.hpp"
 #include "../../experimental/LookupTree.hpp"
 //#include "../../experimental/FrontCodedLookupTable.hpp"
-//#include "../../experimental/Klut2.hpp"
-//#include "../../experimental/Klutter2.hpp"
+#include "../../experimental/Klut2.hpp"
+#include "../../experimental/Klutter2.hpp"
 
 using namespace Knoodle;
 using namespace Tensors;
 using namespace Tools;
 
 using Int = Int32;
+using CodeInt = Int32;
 using PD_T = PlanarDiagram<Int>;
 
-using OrthoDraw_T = OrthoDraw<PlanarDiagram<Int>>;
+//using OrthoDraw_T = OrthoDraw<PlanarDiagram<Int>>;
 
-//using Klutter_T    = Knoodle::Klutter2<1>;
-//using Klut_T       = Klutter_T::Klut_T;
+using Klutter_T    = Knoodle::Klutter2<1>;
+using Klut_T       = Klutter_T::Klut_T;
 using Path_T       = std::filesystem::path;
 
 
@@ -48,59 +49,33 @@ using Path_T       = std::filesystem::path;
 //using Coset_T      = KnotSymbol_T::Coset_T;
 
 
+constexpr Int n = 12;
+constexpr Int m = 2 * n;
+
+using KeyVec_T     = std::array<CodeInt,n>;
+using LongKeyVec_T = std::array<CodeInt,m>;
+
 int main()
 {
+//    std::array<Int,m> workspace;
     
     //    Path_T path = "/Volumes/RamDisk";
 //    Path_T path = "/Users/Henrik/Experiments/Klut";
     
     Profiler::Clear();
+    KeyVec_T s_mac_leod0 = {86, 45, 47, 53, 15, 60, 54, 14, 20, 22, 20, 22};
+    valprint("s_mac_leod0", s_mac_leod0);
     
-    std::vector mac_leod {95, 85, 79, 53, 47, 77, 79, 52, 38, 20, 14, 28, 30};
+    auto [key,g] = Klut_T::ToMaximalKey(&s_mac_leod0[0], n);
     
-//    Int mac_leod [3] = { 14, 12, 14 };
+    valprint("key", ToString(key) );
+    valprint("g", ToString(g) );
     
-    PD_T pd = PD_T::FromMacLeodCode( &mac_leod[0], mac_leod.size(), Int{0} );
+    KeyVec_T s_mac_leod1;
     
-    OrthoDraw_T::Settings_T plot_settings {
-        .x_grid_size              = 8,
-        .y_grid_size              = 4,
-        .x_gap_size               = 1,
-        .y_gap_size               = 1
-    };
+    Klut_T::KeyToMacLeodCode(key,&s_mac_leod1[0], n);
+    valprint("s_mac_leod1", s_mac_leod1);
     
-    OrthoDraw_T H(pd,-1,plot_settings);
-    
-    print(H.DiagramString());
-    {
-        std::ofstream s ("/Users/Henrik/Orthogonal.txt");
-        s << H.DiagramString();
-    }
-    
-    
-    OrthoDraw_T::Settings_T plot_settings2 = plot_settings;
-    
-    plot_settings2.layout = OrthoDraw_T::Layout_T::Rectangular;
-    
-    OrthoDraw_T H2(pd,-1,plot_settings2);
-    
-    print(H2.DiagramString());
-    {
-        std::ofstream s ("/Users/Henrik/Rectangular.txt");
-        s << H2.DiagramString();
-    }
-    
-    OrthoDraw_T::Settings_T plot_settings3 = plot_settings2;
-    
-    plot_settings3.layout = OrthoDraw_T::Layout_T::NorthEast;
-    
-    OrthoDraw_T H3(pd,-1,plot_settings3);
-    
-    print(H3.DiagramString());
-    {
-        std::ofstream s ("/Users/Henrik/NorthEast.txt");
-        s << H3.DiagramString();
-    }
     
     return EXIT_SUCCESS;
 }

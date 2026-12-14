@@ -3,15 +3,11 @@ private:
 template<IntQ I_0, IntQ I_1>
 int Reset( I_0 key_count_, I_1 max_block_size_ = default_block_size )
 {
-    // DEBUGGING
-    logprint(MethodName("Reset"), "<", TypeName<I_0>, ",", TypeName<I_1>, ">");
+//    // DEBUGGING
+//    logprint(MethodName("Reset"), "<", TypeName<I_0>, ",", TypeName<I_1>, ">");
     
     loadedQ = false;
     failedQ = false;
-    
-    // DEBUGGING
-    TOOLS_LOGDUMP(key_count_);
-    TOOLS_LOGDUMP(max_block_size_);
     
     constexpr UInt8 max_d = static_cast<UInt8>(std::numeric_limits<Ptr_T>::digits - 1);
     
@@ -23,8 +19,6 @@ int Reset( I_0 key_count_, I_1 max_block_size_ = default_block_size )
     }
     
     key_count = ToSize_T(key_count_);
-
-    TOOLS_LOGDUMP(key_count);
     
     // Here something special happens. When we have 0 or 1 key, then our tree consists only of the root node, which is also a leaf node. Then there must be at least two blocks, but we have not enough keys to fill them all. So we must allow empty nodes by setting `block_size` to 1. If we have exactly 2 keys, then we also must allow `block_size == 1`. So, `max_block_size` must at least be `1`. In all other cases, we can make the `block_size` 2 or greater.
     
@@ -33,9 +27,6 @@ int Reset( I_0 key_count_, I_1 max_block_size_ = default_block_size )
     const Size_T min_block_size = tinyQ ? Size_T{1} : Size_T{2};
     
     const Size_T max_block_size = Max( min_block_size, ToSize_T(max_block_size_) );
-    
-    TOOLS_LOGDUMP(min_block_size);
-    TOOLS_LOGDUMP(max_block_size);
     
     UInt8 d;
     
@@ -60,9 +51,9 @@ int Reset( I_0 key_count_, I_1 max_block_size_ = default_block_size )
         }
     }
 
-    TOOLS_LOGDUMP(d);
-    TOOLS_LOGDUMP(block_count);
-    TOOLS_LOGDUMP(block_size);
+//    TOOLS_LOGDUMP(d);
+//    TOOLS_LOGDUMP(block_count);
+//    TOOLS_LOGDUMP(block_size);
     assert( block_size >= min_block_size );
     assert( block_size <= max_block_size );
     assert( block_count * block_size >= key_count );
@@ -70,14 +61,14 @@ int Reset( I_0 key_count_, I_1 max_block_size_ = default_block_size )
     // This formular is correct also if tinyQ == true;
     full_block_count = block_count - (block_count * block_size - key_count);
 
-    TOOLS_LOGDUMP(full_block_count);
+//    TOOLS_LOGDUMP(full_block_count);
     
     assert( full_block_count <= block_count );
     assert( key_count == (full_block_count * block_size + (block_count - full_block_count) * (block_size - 1)) );
     
     T = Tree_T(static_cast<UInt8>(d - UInt8{1}));
     
-    TOOLS_LOGDUMP(T.NodeCount());
+//    TOOLS_LOGDUMP(T.NodeCount());
     
     assert( (T.NodeCount() + Size_T{1}) == block_count );
     

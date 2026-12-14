@@ -26,7 +26,7 @@ namespace Knoodle
         using CodeInt  = UInt8;
         using BitVec_T = UInt16;
         static constexpr Size_T max_crossing_count = 16;
-        static constexpr Size_T max_arc_count = 2 * max_crossing_count;
+        static constexpr Size_T max_arc_count      = 2 * max_crossing_count;
         
         
         // There are 1388705 knots with 16 crossings.
@@ -193,6 +193,7 @@ namespace Knoodle
     public:
         
 #include "Klut2/Key.hpp"
+#include "Klut2/ChiralSiblings.hpp"
 #include "Klut2/Find.hpp"
         
     public:

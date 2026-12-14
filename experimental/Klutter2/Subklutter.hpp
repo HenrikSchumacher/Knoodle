@@ -54,6 +54,21 @@ public:
         return unidentified_lut.size();
     }
     
+    Size_T IdentifiedBucketCount() const
+    {
+        return identified_buckets.size();
+    }
+    
+    Size_T UnidentifiedBucketCount() const
+    {
+        Size_T count = 0;
+        
+        for( const auto & bucket : unidentified_buckets )
+        {
+            count += !bucket.empty();
+        }
+        return count;
+    }
     
     bool InsertIdentifiedKey( cref<Key_T> key, Id_T id )
     {

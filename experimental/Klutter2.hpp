@@ -75,11 +75,11 @@ namespace Knoodle
         struct KlutterSettings_T
         {
             Size_T c_min = 3;
-            Size_T c_max = 3;
+            Size_T c_max = 13;
             Size_T thread_count     = 1;
-            Size_T embedding_trials = 20;
-            Size_T rotation_trials  = 20;
-            Size_T max_iter         = 100;
+            Size_T embedding_trials = 2;
+            Size_T rotation_trials  = 2;
+            Size_T max_iter         = 20;
         };
         
         // We use the classifier for parallelization.
@@ -285,6 +285,28 @@ namespace Knoodle
             return result;
         }
         
+        Size_T IdentifiedBucketCount() const
+        {
+            Size_T result = 0;
+            
+            for( const auto & subklutter : subklutters )
+            {
+                result += subklutter.IdentifiedBucketCount();
+            }
+            return result;
+        }
+        
+        Size_T UnidentifiedBucketCount() const
+        {
+            Size_T result = 0;
+            
+            for( const auto & subklutter : subklutters )
+            {
+                result += subklutter.UnidentifiedBucketCount();
+            }
+            return result;
+        }
+        
         
         Size_T MaxSubklutterKeyCount() const
         {
@@ -355,19 +377,24 @@ namespace Knoodle
             ThreadTensor2<Size_T,Size_T> thread_info ( thread_count, 1, Size_T{0} );
             
             Do<Parallel,Dynamic>(
-                [this,embedding_trials,rotation_trials,&thread_time,&thread_info](Size_T thread, Size_T idx)
+                [this,embedding_trials,rotation_trials,&thread_time,&thread_info](
+                    Size_T thread, Size_T idx
+                )
                 {
                     TimeInterval thread_timer;
                     thread_timer.Tic();
 
-                    // TODO: Message passing.
-                    (void)subklutters[idx].GenerateUnidentified(
-                        reaprs[thread], embedding_trials, rotation_trials
-                    );
+                    if( subklutters[idx].UnidentifiedKeyCount() > Size_T(0) )
+                    {
+                        // TODO: Message passing.
+                        (void)subklutters[idx].GenerateUnidentified(
+                            reaprs[thread], embedding_trials, rotation_trials
+                        );
+                        ++thread_info(thread,0);
+                    }
                     
                     thread_timer.Toc();
                     thread_time(thread,0) += thread_timer.Duration();
-                    ++thread_info(thread,0);
                 },
                 subklutters.size(), thread_count
             );

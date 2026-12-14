@@ -453,6 +453,7 @@ namespace Knoodle
 #include "PlanarDiagram/PDCode.hpp"
 #include "PlanarDiagram/GaussCode.hpp"
 #include "PlanarDiagram/LongMacLeodCode.hpp"
+#include "PlanarDiagram/MacLeodCode_Conversion.hpp"
 #include "PlanarDiagram/MacLeodCode.hpp"
 #include "PlanarDiagram/JenkinsCode.hpp"
         

@@ -56,31 +56,35 @@ namespace Knoodle
     }; // KnotSymbol
     
     
-    /*!@brief Return the knot symbol obtained by applying the chirality transform `g` to the knot symbol `k`. */
-    template<IntQ Id_T>
-    constexpr KnotSymbol<Id_T> ChiralityTransform( cref<KnotSymbol<Id_T>> k, Chiral::Group g  )
+    namespace Chiral
     {
-        return KnotSymbol<Id_T>{ k.c, k.id, k.altQ, ChiralityTransform(k.coset,g) };
-    }
-    
-    /*!@brief Return the knot symbol obtained by applying the chirality transform `g` to the knot symbol `k`. */
-    template<IntQ Id_T>
-    constexpr KnotSymbol<Id_T> ChiralityTransform( cref<KnotSymbol<Id_T>> k, bool mirrorQ, bool reverseQ )
-    {
-        return KnotSymbol<Id_T>{ k.c, k.id, k.altQ, ChiralityTransform(k.coset,mirrorQ,reverseQ) };
-    }
-    
-    template<IntQ Id_T>
-    constexpr KnotSymbol<Id_T> operator*( cref<KnotSymbol<Id_T>> k, Chiral::Group g )
-    {
-        return ChiralityTransform(k,g);
-    }
-    
-    template<IntQ Id_T>
-    constexpr KnotSymbol<Id_T> operator*( Chiral::Group g, cref<KnotSymbol<Id_T>> k )
-    {
-        return ChiralityTransform(k,g);
-    }
+        /*!@brief Return the knot symbol obtained by applying the chirality transform `g` to the knot symbol `k`. */
+        template<IntQ Id_T>
+        constexpr KnotSymbol<Id_T> Transform( cref<KnotSymbol<Id_T>> k, Group g  )
+        {
+            return KnotSymbol<Id_T>{ k.c, k.id, k.altQ, Transform(k.coset,g) };
+        }
+        
+        /*!@brief Return the knot symbol obtained by applying the chirality transform `g` to the knot symbol `k`. */
+        template<IntQ Id_T>
+        constexpr KnotSymbol<Id_T> Transform( cref<KnotSymbol<Id_T>> k, bool mirrorQ, bool reverseQ )
+        {
+            return KnotSymbol<Id_T>{ k.c, k.id, k.altQ, Transform(k.coset,mirrorQ,reverseQ) };
+        }
+        
+        template<IntQ Id_T>
+        constexpr KnotSymbol<Id_T> operator*( cref<KnotSymbol<Id_T>> k, Group g )
+        {
+            return Transform(k,g);
+        }
+        
+        template<IntQ Id_T>
+        constexpr KnotSymbol<Id_T> operator*( Chiral::Group g, cref<KnotSymbol<Id_T>> k )
+        {
+            return Transform(k,g);
+        }
+        
+    } // namespace Chiral
     
 } // namespace Knoodle
 

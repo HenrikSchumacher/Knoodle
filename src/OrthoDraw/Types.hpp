@@ -139,20 +139,21 @@ struct Settings_T
 friend std::string ToString( cref<Settings_T> args )
 {
     return OutString::FromMisc(
-          "{ .bend_method = ", ToString(args.bend_method)
-        , ", .use_dual_simplexQ = ", args.use_dual_simplexQ
-        , ", .randomize_bends = ", args.randomize_bends
-        , ", .redistribute_bendsQ = ", args.redistribute_bendsQ
-        , ", .randomize_virtual_edgesQ = ", args.randomize_virtual_edgesQ
-        , ", .filter_saturating_edgesQ = ", args.filter_saturating_edgesQ
-//        , ", .parallelizeQ = ", args.parallelizeQ
-        , ", .compaction_method = ", args.compaction_method
-        , ", .x_grid_size = ", args.x_grid_size
-        , ", .y_grid_size = ", args.y_grid_size
-        , ", .x_gap_size = ", args.x_gap_size
-        , ", .y_gap_size = ", args.y_gap_size
-        , ", .x_rounding_radius = ", args.x_rounding_radius
-        , ", .y_rounding_radius = ", args.y_rounding_radius
+          "{ bend_method = ", ToString(args.bend_method)
+        , ", layout = ", ToString(args.layout)
+        , ", use_dual_simplexQ = ", args.use_dual_simplexQ
+        , ", randomize_bends = ", args.randomize_bends
+        , ", redistribute_bendsQ = ", args.redistribute_bendsQ
+        , ", randomize_virtual_edgesQ = ", args.randomize_virtual_edgesQ
+        , ", filter_saturating_edgesQ = ", args.filter_saturating_edgesQ
+//        , ", parallelizeQ = ", args.parallelizeQ
+        , ", compaction_method = ", ToString(args.compaction_method)
+        , ", x_grid_size = ", args.x_grid_size
+        , ", y_grid_size = ", args.y_grid_size
+        , ", x_gap_size = ", args.x_gap_size
+        , ", y_gap_size = ", args.y_gap_size
+        , ", x_rounding_radius = ", args.x_rounding_radius
+        , ", y_rounding_radius = ", args.y_rounding_radius
         , " }");
 }
 

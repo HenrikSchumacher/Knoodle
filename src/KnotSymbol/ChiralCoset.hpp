@@ -30,6 +30,88 @@ namespace Knoodle
             Coset::e, Coset::m, Coset::r, Coset::mr, Coset::e_m, Coset::e_r, Coset::e_mr, Coset::m_r, Coset::m_mr, Coset::r_mr, Coset::e_m_r_mr
         };
         
+        
+        /*!@brief Return the coset obtained by applying the chirality transform `g` to the coset `c`. */
+        constexpr Coset Transform( Coset c, Group g  )
+        {
+            switch( g )
+            {
+                case Group::e  : return c;
+                case Group::m  :
+                {
+                    UInt8 a = ToUnderlying(c);
+                    return Coset(
+                        (get_bit(a,0)<<1) | (get_bit(a,1)<<0) | (get_bit(a,2)<<3) | (get_bit(a,3)<<2)
+                    );
+                }
+                case Group::r  :
+                {
+                    UInt8 a = ToUnderlying(c);
+                    return Coset(
+                        (get_bit(a,0)<<2) | (get_bit(a,1)<<3) | (get_bit(a,2)<<0) | (get_bit(a,3)<<1)
+                    );
+                }
+                case Group::mr :
+                {
+                    UInt8 a = ToUnderlying(c);
+                    return Coset(
+                        (get_bit(a,0)<<3) | (get_bit(a,1)<<2) | (get_bit(a,2)<<1) | (get_bit(a,3)<<0)
+                    );
+                }
+                default: return Coset::Invalid;
+            }
+        }
+        
+        /*!@brief Return the coset obtained by applying the chirality transform defined by `mirrorQ` and `reverseQ` to the coset `c`. */
+        constexpr Chiral::Coset Transform( Chiral::Coset c, bool mirrorQ, bool reverseQ )
+        {
+            using Chiral::Group;
+            
+            if( mirrorQ )
+            {
+                if( reverseQ )
+                {
+                    return Transform(c, Group::mr);
+                }
+                else
+                {
+                    return Transform(c, Group::m );
+                }
+            }
+            else
+            {
+                if( reverseQ )
+                {
+                    return Transform(c, Group::r );
+                }
+                else
+                {
+                    return c;
+                }
+            }
+        }
+        
+        // Syntax sugar.
+        
+        constexpr Coset operator*( Group g, Coset c )
+        {
+            // The group is abelian, so left and right translation are the same.
+            return Transform(c,g);
+        }
+        
+        constexpr Coset operator*( Coset c, Group g )
+        {
+            // The group is abelian, so left and right translation are the same.
+            return Transform(c,g);
+        }
+        
+        constexpr Coset operator/( Coset c, Group g )
+        {
+            // Every element in the group is an involution, so division equals multiplication.
+            return Transform(c,g);
+        }
+        
+        
     } // namespace Chiral
     
     /*!@brief A rudimentary routine to extract a coset for a string. For large scale input better use `FromChars<Chiral::Coset>()::opertaor()`.*/
@@ -121,87 +203,7 @@ namespace Knoodle
         }
     }
     
-    /*!@brief Return the coset obtained by applying the chirality transform `g` to the coset `c`. */
-    constexpr Chiral::Coset ChiralityTransform( Chiral::Coset c, Chiral::Group g  )
-    {
-        using Chiral::Group;
-        using Chiral::Coset;
-        switch( g )
-        {
-            case Group::e  : return c;
-            case Group::m  :
-            {
-                UInt8 a = ToUnderlying(c);
-                return Coset(
-                    (get_bit(a,0)<<1) | (get_bit(a,1)<<0) | (get_bit(a,2)<<3) | (get_bit(a,3)<<2)
-                );
-            }
-            case Group::r  :
-            {
-                UInt8 a = ToUnderlying(c);
-                return Coset(
-                    (get_bit(a,0)<<2) | (get_bit(a,1)<<3) | (get_bit(a,2)<<0) | (get_bit(a,3)<<1)
-                );
-            }
-            case Group::mr :
-            {
-                UInt8 a = ToUnderlying(c);
-                return Coset(
-                    (get_bit(a,0)<<3) | (get_bit(a,1)<<2) | (get_bit(a,2)<<1) | (get_bit(a,3)<<0)
-                );
-            }
-            default: return Coset::Invalid;
-        }
-    }
     
-    /*!@brief Return the coset obtained by applying the chirality transform defined by `mirrorQ` and `reverseQ` to the coset `c`. */
-    constexpr Chiral::Coset ChiralityTransform( Chiral::Coset c, bool mirrorQ, bool reverseQ )
-    {
-        using Chiral::Group;
-        
-        if( mirrorQ )
-        {
-            if( reverseQ )
-            {
-                return ChiralityTransform(c, Group::mr);
-            }
-            else
-            {
-                return ChiralityTransform(c, Group::m );
-            }
-        }
-        else
-        {
-            if( reverseQ )
-            {
-                return ChiralityTransform(c, Group::r );
-            }
-            else
-            {
-                return c;
-            }
-        }
-    }
-    
-    // Syntax sugar.
-    
-    constexpr Chiral::Coset operator*( Chiral::Group g, Chiral::Coset c )
-    {
-        // The group is abelian, so left and right translation are the same.
-        return ChiralityTransform(c,g);
-    }
-    
-    constexpr Chiral::Coset operator*( Chiral::Coset c, Chiral::Group g )
-    {
-        // The group is abelian, so left and right translation are the same.
-        return ChiralityTransform(c,g);
-    }
-    
-    constexpr Chiral::Coset operator/( Chiral::Coset c, Chiral::Group g )
-    {
-        // Every element in the group is an involution, so division equals multiplication.
-        return ChiralityTransform(c,g);
-    }
     
 } // namespace Knoodle
 

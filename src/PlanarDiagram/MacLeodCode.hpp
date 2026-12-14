@@ -10,75 +10,6 @@ void CheckMacLeodReturnType() const
     }
 }
 
-template<IntQ S, IntQ T = UInt>
-static void LongMacLeodCode_to_MacLeodCode(
-    cptr<S> l_mac_leod, mptr<T> s_mac_leod, IntQ auto c_count
-)
-{
-    TOOLS_PTIMER(timer,MethodName("LongMacLeodCode_to_MacLeodCode")
-        + "<" + TypeName<S>
-        + "," + TypeName<T>
-        + ">");
-    
-    const T n = static_cast<T>(c_count);
-    const T m = static_cast<T>(T{2} * n);
-    
-    T j = 0; // where to write in s_mac_leod
-    
-    for( T a = 0; a < m; ++a )
-    {
-        T code = int_cast<T>(l_mac_leod[a]);
-        T leap = static_cast<T>(code >> 2);
-        if( std::cmp_less(a + leap, m) )
-        {
-            s_mac_leod[j] = code;
-            ++j;
-        }
-    }
-}
-
-template<IntQ S, IntQ T = UInt>
-static void MacLeodCode_to_LongMacLeodCode(
-    cptr<S> s_mac_leod, mptr<T> l_mac_leod, Int c_count
-)
-{
-    TOOLS_PTIMER(timer,MethodName("MacLeodCode_to_LongMacLeodCode")
-        + "<" + TypeName<S>
-        + "," + TypeName<T>
-        + ">");
-    
-    const T n = static_cast<T>(c_count);
-    const T m = static_cast<T>(T{2} * n);
-    
-    constexpr T undefined = 0;
-    
-    // 0 cannot occur in a MacLeod code, so we can use it to signal "undefined".
-    fill_buffer( l_mac_leod, undefined, m );
-    
-    T a = 0; // where to write in mac_leod
-    
-    for( T j = 0; j < n; ++j )
-    {
-        // Move to next empty position.
-        while( l_mac_leod[a] != undefined ) { ++a; }
-        
-        const T    a_code   = static_cast<T>(s_mac_leod[j]); // TODO: Use int_cast?
-        const T    a_leap   = static_cast<T>(a_code >> 2);
-        const bool a_overQ  = (a_code & T{2});
-        const bool a_rightQ = (a_code & T{1});
-
-        const T    b        = static_cast<T>(a + a_leap);
-        const T    b_leap   = static_cast<T>(m - a_leap);
-        const bool b_overQ  = !a_overQ;
-        const bool b_rightQ = a_rightQ;
-        const T    b_code   = static_cast<T>((b_leap << 2) | (T(b_overQ) << 2) | T(b_rightQ));
-        
-        l_mac_leod[a] = a_code;
-        l_mac_leod[b] = b_code;
-        ++a;
-    }
-}
-
 
 /*!@brief Write MacLeod code to buffer. */
 template<IntQ T>
@@ -133,6 +64,36 @@ Tensor1<T,Int> MacLeodCode() const
 
 private:
 
+/*!@brief Read a MacLeod code into the current diagram. The diagram will be reallocated only, if the previously allocated memory is too small. Use `l_mac_leod` as scratch space to prevent allocation of a temporary buffer.
+ *
+ * @return Integer error code: `0` on success and other values so that downstream routines can generated appropriate error message.
+ */
+template<bool silentQ = false, IntQ T, IntQ ExtInt, IntQ ExtInt2>
+int ReadMacLeodCode_Private(
+    cptr<T>       s_mac_leod,
+    mptr<T>       l_mac_leod,
+    const ExtInt  crossing_count_,
+    const ExtInt2 color,
+    const bool    proven_minimalQ_ = false
+)
+{
+//    constexpr auto tag = ct_string("ReadMacLeodCode_Private")
+//    + "<" + TypeName<T>
+//    + "," + TypeName<ExtInt>
+//    + "," + TypeName<ExtInt2>
+//    + ">";
+    
+    // TODO: Can we leave out this step and reimplement FromMacLeodCode directly?
+    
+    Int c_count = int_cast<Int>(crossing_count_);
+    Int a_count = Int(2) * c_count;
+
+    // TODO: Can we leave out this step and reimplement FromMacLeodCode directly?
+    MacLeodCode_to_LongMacLeodCode(s_mac_leod, l_mac_leod, c_count);
+
+    return ReadLongMacLeodCode_Private(l_mac_leod, a_count, color, proven_minimalQ_);
+}
+
 /*!@brief Read a MacLeod code into the current diagram. The diagram will be reallocated only, if the previously allocated memory is too small.
  *
  * Warning: some intermediate buffers might need to be allocated. If you need to do this often, then you might want to create a persistent buffer and use `MacLeodCode_to_LongMacLeodCode` and `ReadLongMacLeodCode_Private`.
@@ -155,15 +116,9 @@ int ReadMacLeodCode_Private(
     
     // TODO: Can we leave out this step and reimplement FromMacLeodCode directly?
     
-    Int c_count = int_cast<Int>(crossing_count_);
-    Int a_count = Int(2) * c_count;
-    
-    Tensor1<T,Int> l_mac_leod ( a_count );
+    Tensor1<T,Int> l_mac_leod ( Int(2) * int_cast<Int>(crossing_count_) );
 
-    // TODO: Can we leave out this step and reimplement FromMacLeodCode directly?
-    MacLeodCode_to_LongMacLeodCode( s_mac_leod, l_mac_leod.data(), c_count );
-
-    return ReadLongMacLeodCode_Private(l_mac_leod.data(), a_count, color, proven_minimalQ_);
+    return ReadMacLeodCode_Private(s_mac_leod, l_mac_leod.data(), crossing_count_, color, proven_minimalQ_);
 }
 
 public:
