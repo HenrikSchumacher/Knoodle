@@ -241,7 +241,6 @@ int LoadPlanarDiagram(
 //         |                                       |
         
         Dir_T e_dir = static_cast<Dir_T>(dir_lut[Out][C_A(c_0,Out,Right) == a] + C_dir[c_0]) % Dir_T(4);
-        TOOLS_LOGDUMP(e_dir);
         
         A_V.Push(c_0);
         A_E.Push(a);
@@ -401,7 +400,7 @@ int LoadPlanarDiagram(
         const Int da = F_dA.Elements()[ F_dA.Pointers()[exterior_face] ];
         MarkRegionAsExterior( da );
     }
-    logprint("J");
+
     return 0;
 }
 
