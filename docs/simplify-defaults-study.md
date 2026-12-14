@@ -661,7 +661,7 @@ sweep move by up to 30%: `size` 1:0.5 at 100–300 went from 2.65 to 3.18, and `
 2. **End-to-end.** Stage C: the whole of Simplify, uniform rotations with the size rule
    against today's defaults.
 
-### The view-direction cluster run (planned 2026-12-13, not submitted)
+### The view-direction cluster run (2026-12-13 to 14: jobs 51030473–6)
 
 **Why new knots.** The laptop sweep above already covered every pilot stuck diagram with 30 or
 more crossings at n = 410,000 (4 relabelings × 12 embeddings × 25 rotations), and all 15 at box
@@ -706,14 +706,98 @@ so above 300 crossings the bands confound size with family.
 - Memory: under 1 GB per task in the pilot's Stage A at L = 52. The request stays at 16 GB, as
   in the pilot.
 
-**Before submitting (each step on the cluster needs JHC's OK):**
-1. Push `simplify-study`. On sapelo2, update `~/simplify-study/Knoodle` to it and drop the local
-   Tensors patch: the pinned Tensors has Henrik's UMFPACK leak fix. Keep the pilot's binaries as
-   `bin_pilotB_5bd07cb4`.
-2. Build on a Milan node (`study.sh build`, UMFPACK=1). Use a conf with `STUDY_TIME=12:00:00`,
-   `STUDY_MEM=16G` and `EXCLUSIVE=0`.
-3. Run `--scale views-smoke` through `study.sh submit` (a few minutes; it ran clean with
-   `study.sh local` on the laptop), then the four arrays in `plan_views/SUBMIT`.
+**What was done (2026-12-13, with JHC's OK):**
+1. `simplify-study` pushed at 19f4b624. On sapelo2, `~/simplify-study/Knoodle` was updated to it,
+   with the local Tensors patch dropped: the pinned Tensors (8224f7c, "Removed memory leak by
+   fine-grained RAII design") frees the old UMFPACK numeric object first. The cluster has no
+   GitHub SSH key and the submodule URLs are `git@github.com:`, so the fetch and the submodule
+   update ran with `git -c url.https://github.com/.insteadOf=git@github.com:`. The pilot's
+   binaries are kept as `$STUDY_OUT/bin_pilotB_5bd07cb4`.
+2. Built on a Milan node (`study.sh build`, UMFPACK=1; VERSIONS: `v1.2.1-61-g19f4b624`, clean),
+   with `~/.config/knoodle/cluster-views.conf`: `STUDY_TIME=12:00:00`, `STUDY_MEM=16G`,
+   `EXCLUSIVE=0`.
+3. `--scale views-smoke` through `study.sh submit` (jobs 51030266, 51030267, 51030269): 53 of 53
+   tasks exited 0; 131,955 fingerprinted projections, 0 disagreements.
+4. The full run, from `$STUDY_OUT/plan_views/`: `views_generate` 51030473 (6 tasks),
+   `views_stuck` 51030474 (74, after generate), `views_paired` 51030475 (85, after stuck) and
+   `views_paired_pilot` 51030476 (30, at once). Report: `python3 test/cluster/views_report.py
+   $STUDY_OUT/plan_views/configs/views.txt $STUDY_OUT/views_paired $STUDY_OUT/views_paired_pilot`.
+
+**How it ran (2026-12-14).**
+- All 195 tasks exited 0. 9,548 stuck diagrams; 60,699,918 fingerprinted projections, 0
+  disagreements. The report is `$STUDY_OUT/views_report.txt`.
+- 9.2 hours from submission to the last task (estimated 5–7), and 138 CPU-hours (estimated about
+  113). Peak memory 483 MB.
+- The long poles ran one after another: generating n = 410,000 (about 2 h 15 min), the stuck
+  task for L = 52 sample 8 (2 h 35 min), then the n = 410,000 depth-8 paired task (4 h 31 min),
+  which holds all 1,393 stuck diagrams of the 12 knots. A rerun should split n = 410,000 paired
+  tasks by sample.
+- Stuck sizes at depths 1–8 (medians): L = 24, 536–567; L = 36, 2.8k–3.3k; L = 52, 15k–18k;
+  n = 410,000 and n = 6,200, 17 and 21, up to 1,479 and 212. The two new box sizes fill the
+  hole: above 300 crossings the bands now have 43 and 25 source knots, against 3 and 3 on the
+  laptop.
+
+**Depths 1–8, by stuck size, all corpora pooled** (rate as a multiple of today's; 95% interval
+by source knot; all uniform rotations except the last column):
+
+| crossings (stuck diagrams; source knots) | S = 1/√n | S = 3·n^−0.7 | S = 10·n^−0.85 | S = 0.01 | today's sampler, S = 1/√n |
+|---|---|---|---|---|---|
+| < 30 (5,455; 46) | 1.00 [0.91, 1.08] | 1.02 [0.97, 1.08] | 1.13 [1.07, 1.19] | 0.18 | 0.79 [0.70, 0.88] |
+| 30–100 (1,390; 47) | 1.23 [1.11, 1.35] | 1.26 [1.16, 1.35] | 1.25 [1.18, 1.31] | 0.51 | 0.92 [0.84, 1.00] |
+| 100–300 (396; 47) | 3.18 [2.83, 3.50] | 3.10 [2.76, 3.40] | 2.75 [2.46, 3.03] | 2.66 | 2.33 [2.09, 2.55] |
+| 300–3,000 (191; 43) | 31 [23, 38] | 36 [26, 45] | 33 [24, 42] | 39 [30, 49] | 26 [19, 33] |
+| ≥ 3,000 (82; 25) | 21 [18, 27] | 23 [19, 28] | 23 [19, 28] | 21 [17, 25] | 21 [18, 25] |
+
+**Depth 0, same columns:**
+
+| crossings (stuck diagrams; source knots) | S = 1/√n | S = 3·n^−0.7 | S = 10·n^−0.85 | S = 0.01 | today's sampler, S = 1/√n |
+|---|---|---|---|---|---|
+| < 30 (1,478; 49) | 1.12 | 1.10 | 1.07 | 0.53 | 1.03 |
+| 30–100 (373; 42) | 1.18 | 1.19 | 1.16 | 0.63 | 0.97 |
+| 100–300 (113; 53) | 1.65 | 1.67 | 1.63 | 0.96 | 1.31 |
+| 300–3,000 (42; 31) | 1.79 | 1.76 | 1.79 | 1.40 | 1.47 |
+| ≥ 3,000 (28; 28) | 1.22 [1.14, 1.33] | 1.06 [0.98, 1.15] | 1.00 [0.93, 1.10] | 1.28 [1.19, 1.38] | 1.10 [1.02, 1.21] |
+
+The three size rules' intervals at depth 0 are all above 1 except the two at ≥ 3,000 that reach
+below it.
+
+**What it shows.**
+- **The laptop's findings hold on new knots.** Uniform rotations with a size rule beat today in
+  every band. The exception is below 30 crossings at depths 1–8, where they tie or gain up to
+  13%: today makes progress in 775 of 261,840 embeddings there, so those diagrams are probably
+  close to minimal.
+- **The big-diagram gain is now measured, and it is smaller than the laptop's three knots
+  suggested:** 21–23 times today above 3,000 crossings (interval 18–28), against 39–48 on the
+  laptop. Between 300 and 3,000 it is 31–36 times.
+- **Both parts of the change are still needed.** Uniform rotations with 1/√n beat today's
+  sampler with 1/√n by 3–36% in every band (ratios of the table's columns; no interval of their
+  own). Today's sampler with 1/√n loses to today below 100 crossings at depths 1–8 (0.79 and
+  0.92).
+- **A fixed scale is wrong.** S = 0.01 loses to today below 100 crossings (0.18–0.63). It wins
+  only between 300 and 3,000 at depths 1–8 (39) and on the largest depth-0 diagrams (1.28).
+- **Among the size rules, 3·n^−0.7 is the most robust.** The three are within 15% of each other
+  in most bands. Over every corpus-and-depth row and pooled band where today made progress in at
+  least 100 embeddings, as a fraction of the best of the three:
+  - 3·n^−0.7 never falls below 0.87, at depth 0 above 3,000 crossings (box L = 52).
+  - 1/√n falls to 0.71–0.79 at L = 36 depths 4 and 8 and L = 52 depth 8, and to 0.86 in the
+    pooled 300–3,000 band. Its exponent is too shallow there, as the laptop suggested.
+  - 10·n^−0.85 falls to 0.81–0.86 in at least seven places, among them L = 24 depths 2 and 4, depth 0
+    above 3,000, and the pooled 100–300 band at depths 1–8.
+  - 3·n^−0.7 gives S ≈ 0.47 at 14 crossings, 0.11 at 113, 0.019 at 1,400 and 0.0036 at 15,000.
+- **Depth 0 again prefers larger tilts on huge diagrams.** A diagram fresh out of the first round
+  takes larger tilts than a stuck one of half its size. A rule in n alone can't fit both. Using
+  3·n^−0.7 costs up to 13% there.
+- **One pilot corpus has nothing left to remove.** At n = 6,200 depths 4 and 8, no spec made
+  progress in any of 864 embeddings (18 diagrams of 8–122 crossings). They are probably minimal.
+  The new n = 6,200 corpus at those depths made a little progress (10 and 13 of 3,072 embeddings
+  for today).
+
+**Next (proposed):**
+1. **End-to-end.** Stage C: the whole of Simplify with uniform rotations and S = 3·n^−0.7 (1/√n
+   alongside), against today's defaults. This run measured only the re-embedding step on stuck
+   diagrams; Stage C measures what a user sees.
+2. **The deck for Henrik** needs these numbers. Any note to him must pair uniform rotations with
+   the size rule: neither part works alone.
 
 ### What the smoke tests found (laptop, 2026-12-09)
 
