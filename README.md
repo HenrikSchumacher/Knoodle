@@ -252,9 +252,6 @@ Algorithm options:
 
 Boolean tuning (--flag / --no-flag):
   redistribute-bends (on)     Redistribute bends after optimization
-  turn-regularize (on)        Regularize turns
-  saturate-regions (on)       Saturate regions
-  saturate-exterior (on)      Saturate exterior region
   filter-saturating-edges (on) Filter saturating edges
   randomize-virtual-edges (off) Randomize virtual edges
   dual-simplex (off)          Use dual simplex method

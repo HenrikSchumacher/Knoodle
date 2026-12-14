@@ -324,7 +324,11 @@ void PrintUsage()
     std::cerr << "  --exterior-face=N           Face to lay out as the unbounded exterior region\n";
     std::cerr << "                              (0-based; default: auto, the largest face)\n";
     std::cerr << "\n";
+<<<<<<< HEAD
     std::cerr << "Boolean tuning (each also has a --no- form, e.g. --no-dual-simplex):\n";
+=======
+    std::cerr << "Boolean tuning (each also has a --no- form, e.g. --no-redistribute-bends):\n";
+>>>>>>> bb90e775a6147941ac9a882c727a4b68a6e1050f
     std::cerr << "  --redistribute-bends (on)   Redistribute bends after optimization\n";
     std::cerr << "  --filter-saturating-edges (on) Filter saturating edges\n";
     std::cerr << "  --randomize-virtual-edges (off) Randomize virtual edges\n";
@@ -2620,8 +2624,7 @@ OrthoDraw_T::Settings_T BuildSettings(const Config& config)
 {
     OrthoDraw_T::Settings_T s{};
 
-// Henrik speaking: soften_virtual_edgesQ is now even removed.
-    // Layer 1: Library defaults (soften_virtual_edgesQ left at library default)
+    // Layer 1: Library defaults.
 
     // Layer 2: Quality preset
     if (config.quality_preset)
@@ -2680,16 +2683,8 @@ bool ValidateCLPSettings(const OrthoDraw_T::Settings_T& settings)
     return true;
 }
 
-/**
- * @brief Validate that settings don't combine options known to produce
- *        incorrect drawings. Returns true if valid.
- */
-bool ValidateSettingsCombinations(const OrthoDraw_T::Settings_T& settings)
-{
-    (void)settings;
-    return true;
-}
 
+    
 //==============================================================================
 // Drawing
 //==============================================================================
@@ -3612,7 +3607,6 @@ bool DrawKnot(const std::vector<PD_T>& summands, const Config& config,
     OrthoDraw_T::Settings_T settings = BuildSettings(config);
 
     if (!ValidateCLPSettings(settings)) return false;
-    if (!ValidateSettingsCombinations(settings)) return false;
 
     bool has_labels = config.label_crossings || config.label_arcs
                    || config.label_faces || config.label_components;

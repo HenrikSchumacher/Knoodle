@@ -341,10 +341,14 @@ argument for testing it: its flags must reach `OrthoDraw_T::Settings_T`
 faithfully. Cheaper than expected -- **`BuildSettings(const Config&) ->
 OrthoDraw_T::Settings_T` already exists** (`knoodledraw.cpp:1941`), so no code
 needs restructuring to produce the struct; it only needs extracting to a header,
-exactly as `knoodlesimplify` was. Two extras worth covering that
-`knoodlesimplify` has no analogue for: `ValidateCLPSettings` and
-`ValidateSettingsCombinations` reject certain settings *combinations*, so
-refusal is part of this contract in a way it was not there.
+exactly as `knoodlesimplify` was. One extra worth covering that
+`knoodlesimplify` has no analogue for: `ValidateCLPSettings` refuses the CLP
+methods in a build without CLP, so refusal is part of this contract in a way it
+was not there. (`ValidateSettingsCombinations`, which refused
+`--no-redistribute-bends` with `--no-saturate-regions`, went in 2026-12 along
+with the `--turn-regularize`, `--saturate-regions` and `--saturate-exterior`
+flags: OrthoDraw only guarantees an embedded layout at those settings'
+defaults, so `knoodledraw` no longer exposes them.)
 
 **`knoodleidentify` → `ki::Identify`.** A much narrower surface, and narrow
 **by design** rather than by omission:

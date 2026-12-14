@@ -8,524 +8,355 @@
 
 /* Begin PBXBuildFile section */
 		AF2DFB7D309CD2980045C4A1 /* Accelerate.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = AF5B87F32BAE053100CB5CAF /* Accelerate.framework */; };
-		AFA6FBF430C3FFD60064EC03 /* Accelerate.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = AF5B87F32BAE053100CB5CAF /* Accelerate.framework */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
-		AF00DE1130CEA7660032510D /* PBXContainerItemProxy */ = {
+		AF02AE5C30CAF1520067A063 /* PBXContainerItemProxy */ = {
 			isa = PBXContainerItemProxy;
-			containerPortal = AF00D63230CDDCA50032510D /* Tensors.xcodeproj */;
+			containerPortal = AF02A68730CAF10E0067A063 /* Tensors.xcodeproj */;
 			proxyType = 2;
 			remoteGlobalIDString = AFD9EA0929337F7E00FC8A85;
 			remoteInfo = QRAlgorithm;
 		};
-		AF00DE1330CEA7660032510D /* PBXContainerItemProxy */ = {
+		AF02AE5E30CAF1520067A063 /* PBXContainerItemProxy */ = {
 			isa = PBXContainerItemProxy;
-			containerPortal = AF00D63230CDDCA50032510D /* Tensors.xcodeproj */;
+			containerPortal = AF02A68730CAF10E0067A063 /* Tensors.xcodeproj */;
 			proxyType = 2;
 			remoteGlobalIDString = AF8BDDDF295A1FBD001D8CCF;
 			remoteInfo = Example_SparseCholesky;
 		};
-		AF00DE1530CEA7660032510D /* PBXContainerItemProxy */ = {
+		AF02AE6030CAF1520067A063 /* PBXContainerItemProxy */ = {
 			isa = PBXContainerItemProxy;
-			containerPortal = AF00D63230CDDCA50032510D /* Tensors.xcodeproj */;
+			containerPortal = AF02A68730CAF10E0067A063 /* Tensors.xcodeproj */;
 			proxyType = 2;
 			remoteGlobalIDString = AF9A9286298E5BF600242813;
 			remoteInfo = UnitTests;
 		};
-		AF00DE1730CEA7660032510D /* PBXContainerItemProxy */ = {
+		AF02AE6230CAF1520067A063 /* PBXContainerItemProxy */ = {
 			isa = PBXContainerItemProxy;
-			containerPortal = AF00D63230CDDCA50032510D /* Tensors.xcodeproj */;
+			containerPortal = AF02A68730CAF10E0067A063 /* Tensors.xcodeproj */;
 			proxyType = 2;
 			remoteGlobalIDString = AFFAC624298ECE5800A2CF4B;
 			remoteInfo = Unit_Test_SpMM;
 		};
-		AF00DE1930CEA7660032510D /* PBXContainerItemProxy */ = {
+		AF02AE6430CAF1520067A063 /* PBXContainerItemProxy */ = {
 			isa = PBXContainerItemProxy;
-			containerPortal = AF00D63230CDDCA50032510D /* Tensors.xcodeproj */;
+			containerPortal = AF02A68730CAF10E0067A063 /* Tensors.xcodeproj */;
 			proxyType = 2;
 			remoteGlobalIDString = AF5D050B2B52F09000E946CA;
 			remoteInfo = DenseBLAS;
 		};
-		AF00DE1B30CEA7660032510D /* PBXContainerItemProxy */ = {
+		AF02AE6630CAF1520067A063 /* PBXContainerItemProxy */ = {
 			isa = PBXContainerItemProxy;
-			containerPortal = AF00D63230CDDCA50032510D /* Tensors.xcodeproj */;
+			containerPortal = AF02A68730CAF10E0067A063 /* Tensors.xcodeproj */;
 			proxyType = 2;
 			remoteGlobalIDString = AFD4A1572C58C94200510A91;
 			remoteInfo = Experiment_SpMM;
 		};
-		AF00DE1D30CEA7660032510D /* PBXContainerItemProxy */ = {
+		AF02AE6830CAF1520067A063 /* PBXContainerItemProxy */ = {
 			isa = PBXContainerItemProxy;
-			containerPortal = AF00D63230CDDCA50032510D /* Tensors.xcodeproj */;
+			containerPortal = AF02A68730CAF10E0067A063 /* Tensors.xcodeproj */;
 			proxyType = 2;
 			remoteGlobalIDString = AF7C6C152C5E903800EA899D;
 			remoteInfo = Scratch;
 		};
-		AF00DE1F30CEA7660032510D /* PBXContainerItemProxy */ = {
+		AF0492C830CDD930008645FD /* PBXContainerItemProxy */ = {
 			isa = PBXContainerItemProxy;
-			containerPortal = AF00D63230CDDCA50032510D /* Tensors.xcodeproj */;
+			containerPortal = AF048AE930CDD8BC008645FD /* Tensors.xcodeproj */;
+			proxyType = 2;
+			remoteGlobalIDString = AFD9EA0929337F7E00FC8A85;
+			remoteInfo = QRAlgorithm;
+		};
+		AF0492CA30CDD930008645FD /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = AF048AE930CDD8BC008645FD /* Tensors.xcodeproj */;
+			proxyType = 2;
+			remoteGlobalIDString = AF8BDDDF295A1FBD001D8CCF;
+			remoteInfo = Example_SparseCholesky;
+		};
+		AF0492CC30CDD930008645FD /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = AF048AE930CDD8BC008645FD /* Tensors.xcodeproj */;
+			proxyType = 2;
+			remoteGlobalIDString = AF9A9286298E5BF600242813;
+			remoteInfo = UnitTests;
+		};
+		AF0492CE30CDD930008645FD /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = AF048AE930CDD8BC008645FD /* Tensors.xcodeproj */;
+			proxyType = 2;
+			remoteGlobalIDString = AFFAC624298ECE5800A2CF4B;
+			remoteInfo = Unit_Test_SpMM;
+		};
+		AF0492D030CDD930008645FD /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = AF048AE930CDD8BC008645FD /* Tensors.xcodeproj */;
+			proxyType = 2;
+			remoteGlobalIDString = AF5D050B2B52F09000E946CA;
+			remoteInfo = DenseBLAS;
+		};
+		AF0492D230CDD930008645FD /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = AF048AE930CDD8BC008645FD /* Tensors.xcodeproj */;
+			proxyType = 2;
+			remoteGlobalIDString = AFD4A1572C58C94200510A91;
+			remoteInfo = Experiment_SpMM;
+		};
+		AF0492D430CDD930008645FD /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = AF048AE930CDD8BC008645FD /* Tensors.xcodeproj */;
+			proxyType = 2;
+			remoteGlobalIDString = AF7C6C152C5E903800EA899D;
+			remoteInfo = Scratch;
+		};
+		AF0492D630CDD930008645FD /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = AF048AE930CDD8BC008645FD /* Tensors.xcodeproj */;
 			proxyType = 2;
 			remoteGlobalIDString = AFD8334F30CC585F00BAE6DA;
 			remoteInfo = Dev_UMFPACK;
 		};
-		AF0487A630CDD35E008645FD /* PBXContainerItemProxy */ = {
+		AF4B930230B08BF900D82B2F /* PBXContainerItemProxy */ = {
 			isa = PBXContainerItemProxy;
-			containerPortal = AF047FC130CDD2F4008645FD /* Tensors.xcodeproj */;
+			containerPortal = AF4B8B3930B04F7300D82B2F /* Tensors.xcodeproj */;
 			proxyType = 2;
 			remoteGlobalIDString = AFD9EA0929337F7E00FC8A85;
 			remoteInfo = QRAlgorithm;
 		};
-		AF0487A830CDD35E008645FD /* PBXContainerItemProxy */ = {
+		AF4B930430B08BF900D82B2F /* PBXContainerItemProxy */ = {
 			isa = PBXContainerItemProxy;
-			containerPortal = AF047FC130CDD2F4008645FD /* Tensors.xcodeproj */;
+			containerPortal = AF4B8B3930B04F7300D82B2F /* Tensors.xcodeproj */;
 			proxyType = 2;
 			remoteGlobalIDString = AF8BDDDF295A1FBD001D8CCF;
 			remoteInfo = Example_SparseCholesky;
 		};
-		AF0487AA30CDD35E008645FD /* PBXContainerItemProxy */ = {
+		AF4B930630B08BF900D82B2F /* PBXContainerItemProxy */ = {
 			isa = PBXContainerItemProxy;
-			containerPortal = AF047FC130CDD2F4008645FD /* Tensors.xcodeproj */;
+			containerPortal = AF4B8B3930B04F7300D82B2F /* Tensors.xcodeproj */;
 			proxyType = 2;
 			remoteGlobalIDString = AF9A9286298E5BF600242813;
 			remoteInfo = UnitTests;
 		};
-		AF0487AC30CDD35E008645FD /* PBXContainerItemProxy */ = {
+		AF4B930830B08BF900D82B2F /* PBXContainerItemProxy */ = {
 			isa = PBXContainerItemProxy;
-			containerPortal = AF047FC130CDD2F4008645FD /* Tensors.xcodeproj */;
+			containerPortal = AF4B8B3930B04F7300D82B2F /* Tensors.xcodeproj */;
 			proxyType = 2;
 			remoteGlobalIDString = AFFAC624298ECE5800A2CF4B;
 			remoteInfo = Unit_Test_SpMM;
 		};
-		AF0487AE30CDD35E008645FD /* PBXContainerItemProxy */ = {
+		AF4B930A30B08BF900D82B2F /* PBXContainerItemProxy */ = {
 			isa = PBXContainerItemProxy;
-			containerPortal = AF047FC130CDD2F4008645FD /* Tensors.xcodeproj */;
+			containerPortal = AF4B8B3930B04F7300D82B2F /* Tensors.xcodeproj */;
 			proxyType = 2;
 			remoteGlobalIDString = AF5D050B2B52F09000E946CA;
 			remoteInfo = DenseBLAS;
 		};
-		AF0487B030CDD35E008645FD /* PBXContainerItemProxy */ = {
+		AF4B930C30B08BF900D82B2F /* PBXContainerItemProxy */ = {
 			isa = PBXContainerItemProxy;
-			containerPortal = AF047FC130CDD2F4008645FD /* Tensors.xcodeproj */;
+			containerPortal = AF4B8B3930B04F7300D82B2F /* Tensors.xcodeproj */;
 			proxyType = 2;
 			remoteGlobalIDString = AFD4A1572C58C94200510A91;
 			remoteInfo = Experiment_SpMM;
 		};
-		AF0487B230CDD35E008645FD /* PBXContainerItemProxy */ = {
+		AF4B930E30B08BF900D82B2F /* PBXContainerItemProxy */ = {
 			isa = PBXContainerItemProxy;
-			containerPortal = AF047FC130CDD2F4008645FD /* Tensors.xcodeproj */;
+			containerPortal = AF4B8B3930B04F7300D82B2F /* Tensors.xcodeproj */;
 			proxyType = 2;
 			remoteGlobalIDString = AF7C6C152C5E903800EA899D;
 			remoteInfo = Scratch;
 		};
-		AF0487B430CDD35E008645FD /* PBXContainerItemProxy */ = {
+		AF4F425130AB7D16007AC8EE /* PBXContainerItemProxy */ = {
 			isa = PBXContainerItemProxy;
-			containerPortal = AF047FC130CDD2F4008645FD /* Tensors.xcodeproj */;
-			proxyType = 2;
-			remoteGlobalIDString = AFD8334F30CC585F00BAE6DA;
-			remoteInfo = Dev_UMFPACK;
-		};
-		AF0906F030C43E9400AB28E6 /* PBXContainerItemProxy */ = {
-			isa = PBXContainerItemProxy;
-			containerPortal = AF09FF1630C41D2200AB28E6 /* Tensors.xcodeproj */;
+			containerPortal = AF4F3AB130AB7CC8007AC8EE /* Tensors.xcodeproj */;
 			proxyType = 2;
 			remoteGlobalIDString = AFD9EA0929337F7E00FC8A85;
 			remoteInfo = QRAlgorithm;
 		};
-		AF0906F230C43E9400AB28E6 /* PBXContainerItemProxy */ = {
+		AF4F425330AB7D16007AC8EE /* PBXContainerItemProxy */ = {
 			isa = PBXContainerItemProxy;
-			containerPortal = AF09FF1630C41D2200AB28E6 /* Tensors.xcodeproj */;
+			containerPortal = AF4F3AB130AB7CC8007AC8EE /* Tensors.xcodeproj */;
 			proxyType = 2;
 			remoteGlobalIDString = AF8BDDDF295A1FBD001D8CCF;
 			remoteInfo = Example_SparseCholesky;
 		};
-		AF0906F430C43E9400AB28E6 /* PBXContainerItemProxy */ = {
+		AF4F425530AB7D16007AC8EE /* PBXContainerItemProxy */ = {
 			isa = PBXContainerItemProxy;
-			containerPortal = AF09FF1630C41D2200AB28E6 /* Tensors.xcodeproj */;
+			containerPortal = AF4F3AB130AB7CC8007AC8EE /* Tensors.xcodeproj */;
 			proxyType = 2;
 			remoteGlobalIDString = AF9A9286298E5BF600242813;
 			remoteInfo = UnitTests;
 		};
-		AF0906F630C43E9400AB28E6 /* PBXContainerItemProxy */ = {
+		AF4F425730AB7D16007AC8EE /* PBXContainerItemProxy */ = {
 			isa = PBXContainerItemProxy;
-			containerPortal = AF09FF1630C41D2200AB28E6 /* Tensors.xcodeproj */;
+			containerPortal = AF4F3AB130AB7CC8007AC8EE /* Tensors.xcodeproj */;
 			proxyType = 2;
 			remoteGlobalIDString = AFFAC624298ECE5800A2CF4B;
 			remoteInfo = Unit_Test_SpMM;
 		};
-		AF0906F830C43E9400AB28E6 /* PBXContainerItemProxy */ = {
+		AF4F425930AB7D16007AC8EE /* PBXContainerItemProxy */ = {
 			isa = PBXContainerItemProxy;
-			containerPortal = AF09FF1630C41D2200AB28E6 /* Tensors.xcodeproj */;
+			containerPortal = AF4F3AB130AB7CC8007AC8EE /* Tensors.xcodeproj */;
 			proxyType = 2;
 			remoteGlobalIDString = AF5D050B2B52F09000E946CA;
 			remoteInfo = DenseBLAS;
 		};
-		AF0906FA30C43E9400AB28E6 /* PBXContainerItemProxy */ = {
+		AF4F425B30AB7D16007AC8EE /* PBXContainerItemProxy */ = {
 			isa = PBXContainerItemProxy;
-			containerPortal = AF09FF1630C41D2200AB28E6 /* Tensors.xcodeproj */;
+			containerPortal = AF4F3AB130AB7CC8007AC8EE /* Tensors.xcodeproj */;
 			proxyType = 2;
 			remoteGlobalIDString = AFD4A1572C58C94200510A91;
 			remoteInfo = Experiment_SpMM;
 		};
-		AF0906FC30C43E9400AB28E6 /* PBXContainerItemProxy */ = {
+		AF4F425D30AB7D16007AC8EE /* PBXContainerItemProxy */ = {
 			isa = PBXContainerItemProxy;
-			containerPortal = AF09FF1630C41D2200AB28E6 /* Tensors.xcodeproj */;
+			containerPortal = AF4F3AB130AB7CC8007AC8EE /* Tensors.xcodeproj */;
 			proxyType = 2;
 			remoteGlobalIDString = AF7C6C152C5E903800EA899D;
 			remoteInfo = Scratch;
 		};
-		AF1C7A8530CBD03900F980FD /* PBXContainerItemProxy */ = {
+		AF586BA630B1E0C700B6E337 /* PBXContainerItemProxy */ = {
 			isa = PBXContainerItemProxy;
-			containerPortal = AF1C72AB30CBC89300F980FD /* Tensors.xcodeproj */;
+			containerPortal = AF5863E130B0C12700B6E337 /* Tensors.xcodeproj */;
 			proxyType = 2;
 			remoteGlobalIDString = AFD9EA0929337F7E00FC8A85;
 			remoteInfo = QRAlgorithm;
 		};
-		AF1C7A8730CBD03900F980FD /* PBXContainerItemProxy */ = {
+		AF586BA830B1E0C700B6E337 /* PBXContainerItemProxy */ = {
 			isa = PBXContainerItemProxy;
-			containerPortal = AF1C72AB30CBC89300F980FD /* Tensors.xcodeproj */;
+			containerPortal = AF5863E130B0C12700B6E337 /* Tensors.xcodeproj */;
 			proxyType = 2;
 			remoteGlobalIDString = AF8BDDDF295A1FBD001D8CCF;
 			remoteInfo = Example_SparseCholesky;
 		};
-		AF1C7A8930CBD03900F980FD /* PBXContainerItemProxy */ = {
+		AF586BAA30B1E0C700B6E337 /* PBXContainerItemProxy */ = {
 			isa = PBXContainerItemProxy;
-			containerPortal = AF1C72AB30CBC89300F980FD /* Tensors.xcodeproj */;
+			containerPortal = AF5863E130B0C12700B6E337 /* Tensors.xcodeproj */;
 			proxyType = 2;
 			remoteGlobalIDString = AF9A9286298E5BF600242813;
 			remoteInfo = UnitTests;
 		};
-		AF1C7A8B30CBD03900F980FD /* PBXContainerItemProxy */ = {
+		AF586BAC30B1E0C700B6E337 /* PBXContainerItemProxy */ = {
 			isa = PBXContainerItemProxy;
-			containerPortal = AF1C72AB30CBC89300F980FD /* Tensors.xcodeproj */;
+			containerPortal = AF5863E130B0C12700B6E337 /* Tensors.xcodeproj */;
 			proxyType = 2;
 			remoteGlobalIDString = AFFAC624298ECE5800A2CF4B;
 			remoteInfo = Unit_Test_SpMM;
 		};
-		AF1C7A8D30CBD03900F980FD /* PBXContainerItemProxy */ = {
+		AF586BAE30B1E0C700B6E337 /* PBXContainerItemProxy */ = {
 			isa = PBXContainerItemProxy;
-			containerPortal = AF1C72AB30CBC89300F980FD /* Tensors.xcodeproj */;
+			containerPortal = AF5863E130B0C12700B6E337 /* Tensors.xcodeproj */;
 			proxyType = 2;
 			remoteGlobalIDString = AF5D050B2B52F09000E946CA;
 			remoteInfo = DenseBLAS;
 		};
-		AF1C7A8F30CBD03900F980FD /* PBXContainerItemProxy */ = {
+		AF586BB030B1E0C700B6E337 /* PBXContainerItemProxy */ = {
 			isa = PBXContainerItemProxy;
-			containerPortal = AF1C72AB30CBC89300F980FD /* Tensors.xcodeproj */;
+			containerPortal = AF5863E130B0C12700B6E337 /* Tensors.xcodeproj */;
 			proxyType = 2;
 			remoteGlobalIDString = AFD4A1572C58C94200510A91;
 			remoteInfo = Experiment_SpMM;
 		};
-		AF1C7A9130CBD03900F980FD /* PBXContainerItemProxy */ = {
+		AF586BB230B1E0C700B6E337 /* PBXContainerItemProxy */ = {
 			isa = PBXContainerItemProxy;
-			containerPortal = AF1C72AB30CBC89300F980FD /* Tensors.xcodeproj */;
+			containerPortal = AF5863E130B0C12700B6E337 /* Tensors.xcodeproj */;
 			proxyType = 2;
 			remoteGlobalIDString = AF7C6C152C5E903800EA899D;
 			remoteInfo = Scratch;
 		};
-		AF433D0130CF17E400BE4989 /* PBXContainerItemProxy */ = {
+		AF5880E130B1E1F300B6E337 /* PBXContainerItemProxy */ = {
 			isa = PBXContainerItemProxy;
-			containerPortal = AF43351D30CF17B600BE4989 /* Tensors.xcodeproj */;
+			containerPortal = AF58791830B1E15900B6E337 /* Tensors.xcodeproj */;
 			proxyType = 2;
 			remoteGlobalIDString = AFD9EA0929337F7E00FC8A85;
 			remoteInfo = QRAlgorithm;
 		};
-		AF433D0330CF17E400BE4989 /* PBXContainerItemProxy */ = {
+		AF5880E330B1E1F300B6E337 /* PBXContainerItemProxy */ = {
 			isa = PBXContainerItemProxy;
-			containerPortal = AF43351D30CF17B600BE4989 /* Tensors.xcodeproj */;
+			containerPortal = AF58791830B1E15900B6E337 /* Tensors.xcodeproj */;
 			proxyType = 2;
 			remoteGlobalIDString = AF8BDDDF295A1FBD001D8CCF;
 			remoteInfo = Example_SparseCholesky;
 		};
-		AF433D0530CF17E400BE4989 /* PBXContainerItemProxy */ = {
+		AF5880E530B1E1F300B6E337 /* PBXContainerItemProxy */ = {
 			isa = PBXContainerItemProxy;
-			containerPortal = AF43351D30CF17B600BE4989 /* Tensors.xcodeproj */;
+			containerPortal = AF58791830B1E15900B6E337 /* Tensors.xcodeproj */;
 			proxyType = 2;
 			remoteGlobalIDString = AF9A9286298E5BF600242813;
 			remoteInfo = UnitTests;
 		};
-		AF433D0730CF17E400BE4989 /* PBXContainerItemProxy */ = {
+		AF5880E730B1E1F300B6E337 /* PBXContainerItemProxy */ = {
 			isa = PBXContainerItemProxy;
-			containerPortal = AF43351D30CF17B600BE4989 /* Tensors.xcodeproj */;
+			containerPortal = AF58791830B1E15900B6E337 /* Tensors.xcodeproj */;
 			proxyType = 2;
 			remoteGlobalIDString = AFFAC624298ECE5800A2CF4B;
 			remoteInfo = Unit_Test_SpMM;
 		};
-		AF433D0930CF17E400BE4989 /* PBXContainerItemProxy */ = {
+		AF5880E930B1E1F300B6E337 /* PBXContainerItemProxy */ = {
 			isa = PBXContainerItemProxy;
-			containerPortal = AF43351D30CF17B600BE4989 /* Tensors.xcodeproj */;
+			containerPortal = AF58791830B1E15900B6E337 /* Tensors.xcodeproj */;
 			proxyType = 2;
 			remoteGlobalIDString = AF5D050B2B52F09000E946CA;
 			remoteInfo = DenseBLAS;
 		};
-		AF433D0B30CF17E400BE4989 /* PBXContainerItemProxy */ = {
+		AF5880EB30B1E1F300B6E337 /* PBXContainerItemProxy */ = {
 			isa = PBXContainerItemProxy;
-			containerPortal = AF43351D30CF17B600BE4989 /* Tensors.xcodeproj */;
+			containerPortal = AF58791830B1E15900B6E337 /* Tensors.xcodeproj */;
 			proxyType = 2;
 			remoteGlobalIDString = AFD4A1572C58C94200510A91;
 			remoteInfo = Experiment_SpMM;
 		};
-		AF433D0D30CF17E400BE4989 /* PBXContainerItemProxy */ = {
+		AF5880ED30B1E1F300B6E337 /* PBXContainerItemProxy */ = {
 			isa = PBXContainerItemProxy;
-			containerPortal = AF43351D30CF17B600BE4989 /* Tensors.xcodeproj */;
+			containerPortal = AF58791830B1E15900B6E337 /* Tensors.xcodeproj */;
 			proxyType = 2;
 			remoteGlobalIDString = AF7C6C152C5E903800EA899D;
 			remoteInfo = Scratch;
 		};
-		AF433D0F30CF17E400BE4989 /* PBXContainerItemProxy */ = {
+		AFAE422330A623C1009F7975 /* PBXContainerItemProxy */ = {
 			isa = PBXContainerItemProxy;
-			containerPortal = AF43351D30CF17B600BE4989 /* Tensors.xcodeproj */;
-			proxyType = 2;
-			remoteGlobalIDString = AFD8334F30CC585F00BAE6DA;
-			remoteInfo = Dev_UMFPACK;
-		};
-		AF8E82C630C498B200BDB139 /* PBXContainerItemProxy */ = {
-			isa = PBXContainerItemProxy;
-			containerPortal = AF8E7AF330C44D8800BDB139 /* Tensors.xcodeproj */;
+			containerPortal = AFAE3A8630A6161B009F7975 /* Tensors.xcodeproj */;
 			proxyType = 2;
 			remoteGlobalIDString = AFD9EA0929337F7E00FC8A85;
 			remoteInfo = QRAlgorithm;
 		};
-		AF8E82C830C498B200BDB139 /* PBXContainerItemProxy */ = {
+		AFAE422530A623C1009F7975 /* PBXContainerItemProxy */ = {
 			isa = PBXContainerItemProxy;
-			containerPortal = AF8E7AF330C44D8800BDB139 /* Tensors.xcodeproj */;
+			containerPortal = AFAE3A8630A6161B009F7975 /* Tensors.xcodeproj */;
 			proxyType = 2;
 			remoteGlobalIDString = AF8BDDDF295A1FBD001D8CCF;
 			remoteInfo = Example_SparseCholesky;
 		};
-		AF8E82CA30C498B200BDB139 /* PBXContainerItemProxy */ = {
+		AFAE422730A623C1009F7975 /* PBXContainerItemProxy */ = {
 			isa = PBXContainerItemProxy;
-			containerPortal = AF8E7AF330C44D8800BDB139 /* Tensors.xcodeproj */;
+			containerPortal = AFAE3A8630A6161B009F7975 /* Tensors.xcodeproj */;
 			proxyType = 2;
 			remoteGlobalIDString = AF9A9286298E5BF600242813;
 			remoteInfo = UnitTests;
 		};
-		AF8E82CC30C498B200BDB139 /* PBXContainerItemProxy */ = {
+		AFAE422930A623C1009F7975 /* PBXContainerItemProxy */ = {
 			isa = PBXContainerItemProxy;
-			containerPortal = AF8E7AF330C44D8800BDB139 /* Tensors.xcodeproj */;
+			containerPortal = AFAE3A8630A6161B009F7975 /* Tensors.xcodeproj */;
 			proxyType = 2;
 			remoteGlobalIDString = AFFAC624298ECE5800A2CF4B;
 			remoteInfo = Unit_Test_SpMM;
 		};
-		AF8E82CE30C498B200BDB139 /* PBXContainerItemProxy */ = {
+		AFAE422B30A623C1009F7975 /* PBXContainerItemProxy */ = {
 			isa = PBXContainerItemProxy;
-			containerPortal = AF8E7AF330C44D8800BDB139 /* Tensors.xcodeproj */;
+			containerPortal = AFAE3A8630A6161B009F7975 /* Tensors.xcodeproj */;
 			proxyType = 2;
 			remoteGlobalIDString = AF5D050B2B52F09000E946CA;
 			remoteInfo = DenseBLAS;
 		};
-		AF8E82D030C498B200BDB139 /* PBXContainerItemProxy */ = {
+		AFAE422D30A623C1009F7975 /* PBXContainerItemProxy */ = {
 			isa = PBXContainerItemProxy;
-			containerPortal = AF8E7AF330C44D8800BDB139 /* Tensors.xcodeproj */;
+			containerPortal = AFAE3A8630A6161B009F7975 /* Tensors.xcodeproj */;
 			proxyType = 2;
 			remoteGlobalIDString = AFD4A1572C58C94200510A91;
 			remoteInfo = Experiment_SpMM;
 		};
-		AF8E82D230C498B200BDB139 /* PBXContainerItemProxy */ = {
+		AFAE422F30A623C1009F7975 /* PBXContainerItemProxy */ = {
 			isa = PBXContainerItemProxy;
-			containerPortal = AF8E7AF330C44D8800BDB139 /* Tensors.xcodeproj */;
-			proxyType = 2;
-			remoteGlobalIDString = AF7C6C152C5E903800EA899D;
-			remoteInfo = Scratch;
-		};
-		AF9CB56230CAEF0E0075D5C7 /* PBXContainerItemProxy */ = {
-			isa = PBXContainerItemProxy;
-			containerPortal = AF9CAD8A30CAE65D0075D5C7 /* Tensors.xcodeproj */;
-			proxyType = 2;
-			remoteGlobalIDString = AFD9EA0929337F7E00FC8A85;
-			remoteInfo = QRAlgorithm;
-		};
-		AF9CB56430CAEF0E0075D5C7 /* PBXContainerItemProxy */ = {
-			isa = PBXContainerItemProxy;
-			containerPortal = AF9CAD8A30CAE65D0075D5C7 /* Tensors.xcodeproj */;
-			proxyType = 2;
-			remoteGlobalIDString = AF8BDDDF295A1FBD001D8CCF;
-			remoteInfo = Example_SparseCholesky;
-		};
-		AF9CB56630CAEF0E0075D5C7 /* PBXContainerItemProxy */ = {
-			isa = PBXContainerItemProxy;
-			containerPortal = AF9CAD8A30CAE65D0075D5C7 /* Tensors.xcodeproj */;
-			proxyType = 2;
-			remoteGlobalIDString = AF9A9286298E5BF600242813;
-			remoteInfo = UnitTests;
-		};
-		AF9CB56830CAEF0E0075D5C7 /* PBXContainerItemProxy */ = {
-			isa = PBXContainerItemProxy;
-			containerPortal = AF9CAD8A30CAE65D0075D5C7 /* Tensors.xcodeproj */;
-			proxyType = 2;
-			remoteGlobalIDString = AFFAC624298ECE5800A2CF4B;
-			remoteInfo = Unit_Test_SpMM;
-		};
-		AF9CB56A30CAEF0E0075D5C7 /* PBXContainerItemProxy */ = {
-			isa = PBXContainerItemProxy;
-			containerPortal = AF9CAD8A30CAE65D0075D5C7 /* Tensors.xcodeproj */;
-			proxyType = 2;
-			remoteGlobalIDString = AF5D050B2B52F09000E946CA;
-			remoteInfo = DenseBLAS;
-		};
-		AF9CB56C30CAEF0E0075D5C7 /* PBXContainerItemProxy */ = {
-			isa = PBXContainerItemProxy;
-			containerPortal = AF9CAD8A30CAE65D0075D5C7 /* Tensors.xcodeproj */;
-			proxyType = 2;
-			remoteGlobalIDString = AFD4A1572C58C94200510A91;
-			remoteInfo = Experiment_SpMM;
-		};
-		AF9CB56E30CAEF0E0075D5C7 /* PBXContainerItemProxy */ = {
-			isa = PBXContainerItemProxy;
-			containerPortal = AF9CAD8A30CAE65D0075D5C7 /* Tensors.xcodeproj */;
-			proxyType = 2;
-			remoteGlobalIDString = AF7C6C152C5E903800EA899D;
-			remoteInfo = Scratch;
-		};
-		AFA6FB9430C1CA0E0064EC03 /* PBXContainerItemProxy */ = {
-			isa = PBXContainerItemProxy;
-			containerPortal = AFA6F3B930C1C34D0064EC03 /* Tensors.xcodeproj */;
-			proxyType = 2;
-			remoteGlobalIDString = AFD9EA0929337F7E00FC8A85;
-			remoteInfo = QRAlgorithm;
-		};
-		AFA6FB9630C1CA0E0064EC03 /* PBXContainerItemProxy */ = {
-			isa = PBXContainerItemProxy;
-			containerPortal = AFA6F3B930C1C34D0064EC03 /* Tensors.xcodeproj */;
-			proxyType = 2;
-			remoteGlobalIDString = AF8BDDDF295A1FBD001D8CCF;
-			remoteInfo = Example_SparseCholesky;
-		};
-		AFA6FB9830C1CA0E0064EC03 /* PBXContainerItemProxy */ = {
-			isa = PBXContainerItemProxy;
-			containerPortal = AFA6F3B930C1C34D0064EC03 /* Tensors.xcodeproj */;
-			proxyType = 2;
-			remoteGlobalIDString = AF9A9286298E5BF600242813;
-			remoteInfo = UnitTests;
-		};
-		AFA6FB9A30C1CA0E0064EC03 /* PBXContainerItemProxy */ = {
-			isa = PBXContainerItemProxy;
-			containerPortal = AFA6F3B930C1C34D0064EC03 /* Tensors.xcodeproj */;
-			proxyType = 2;
-			remoteGlobalIDString = AFFAC624298ECE5800A2CF4B;
-			remoteInfo = Unit_Test_SpMM;
-		};
-		AFA6FB9C30C1CA0E0064EC03 /* PBXContainerItemProxy */ = {
-			isa = PBXContainerItemProxy;
-			containerPortal = AFA6F3B930C1C34D0064EC03 /* Tensors.xcodeproj */;
-			proxyType = 2;
-			remoteGlobalIDString = AF5D050B2B52F09000E946CA;
-			remoteInfo = DenseBLAS;
-		};
-		AFA6FB9E30C1CA0E0064EC03 /* PBXContainerItemProxy */ = {
-			isa = PBXContainerItemProxy;
-			containerPortal = AFA6F3B930C1C34D0064EC03 /* Tensors.xcodeproj */;
-			proxyType = 2;
-			remoteGlobalIDString = AFD4A1572C58C94200510A91;
-			remoteInfo = Experiment_SpMM;
-		};
-		AFA6FBA030C1CA0E0064EC03 /* PBXContainerItemProxy */ = {
-			isa = PBXContainerItemProxy;
-			containerPortal = AFA6F3B930C1C34D0064EC03 /* Tensors.xcodeproj */;
-			proxyType = 2;
-			remoteGlobalIDString = AF7C6C152C5E903800EA899D;
-			remoteInfo = Scratch;
-		};
-		AFEBF54D30CDD2C1005CE2DD /* PBXContainerItemProxy */ = {
-			isa = PBXContainerItemProxy;
-			containerPortal = AFEBED6630CDD190005CE2DD /* Tensors.xcodeproj */;
-			proxyType = 2;
-			remoteGlobalIDString = AFD9EA0929337F7E00FC8A85;
-			remoteInfo = QRAlgorithm;
-		};
-		AFEBF54F30CDD2C1005CE2DD /* PBXContainerItemProxy */ = {
-			isa = PBXContainerItemProxy;
-			containerPortal = AFEBED6630CDD190005CE2DD /* Tensors.xcodeproj */;
-			proxyType = 2;
-			remoteGlobalIDString = AF8BDDDF295A1FBD001D8CCF;
-			remoteInfo = Example_SparseCholesky;
-		};
-		AFEBF55130CDD2C1005CE2DD /* PBXContainerItemProxy */ = {
-			isa = PBXContainerItemProxy;
-			containerPortal = AFEBED6630CDD190005CE2DD /* Tensors.xcodeproj */;
-			proxyType = 2;
-			remoteGlobalIDString = AF9A9286298E5BF600242813;
-			remoteInfo = UnitTests;
-		};
-		AFEBF55330CDD2C1005CE2DD /* PBXContainerItemProxy */ = {
-			isa = PBXContainerItemProxy;
-			containerPortal = AFEBED6630CDD190005CE2DD /* Tensors.xcodeproj */;
-			proxyType = 2;
-			remoteGlobalIDString = AFFAC624298ECE5800A2CF4B;
-			remoteInfo = Unit_Test_SpMM;
-		};
-		AFEBF55530CDD2C1005CE2DD /* PBXContainerItemProxy */ = {
-			isa = PBXContainerItemProxy;
-			containerPortal = AFEBED6630CDD190005CE2DD /* Tensors.xcodeproj */;
-			proxyType = 2;
-			remoteGlobalIDString = AF5D050B2B52F09000E946CA;
-			remoteInfo = DenseBLAS;
-		};
-		AFEBF55730CDD2C1005CE2DD /* PBXContainerItemProxy */ = {
-			isa = PBXContainerItemProxy;
-			containerPortal = AFEBED6630CDD190005CE2DD /* Tensors.xcodeproj */;
-			proxyType = 2;
-			remoteGlobalIDString = AFD4A1572C58C94200510A91;
-			remoteInfo = Experiment_SpMM;
-		};
-		AFEBF55930CDD2C1005CE2DD /* PBXContainerItemProxy */ = {
-			isa = PBXContainerItemProxy;
-			containerPortal = AFEBED6630CDD190005CE2DD /* Tensors.xcodeproj */;
-			proxyType = 2;
-			remoteGlobalIDString = AF7C6C152C5E903800EA899D;
-			remoteInfo = Scratch;
-		};
-		AFEBF55B30CDD2C1005CE2DD /* PBXContainerItemProxy */ = {
-			isa = PBXContainerItemProxy;
-			containerPortal = AFEBED6630CDD190005CE2DD /* Tensors.xcodeproj */;
-			proxyType = 2;
-			remoteGlobalIDString = AFD8334F30CC585F00BAE6DA;
-			remoteInfo = Dev_UMFPACK;
-		};
-		AFF0F57F30CAAA2D00E0003B /* PBXContainerItemProxy */ = {
-			isa = PBXContainerItemProxy;
-			containerPortal = AFF0EDAA30C9815F00E0003B /* Tensors.xcodeproj */;
-			proxyType = 2;
-			remoteGlobalIDString = AFD9EA0929337F7E00FC8A85;
-			remoteInfo = QRAlgorithm;
-		};
-		AFF0F58130CAAA2D00E0003B /* PBXContainerItemProxy */ = {
-			isa = PBXContainerItemProxy;
-			containerPortal = AFF0EDAA30C9815F00E0003B /* Tensors.xcodeproj */;
-			proxyType = 2;
-			remoteGlobalIDString = AF8BDDDF295A1FBD001D8CCF;
-			remoteInfo = Example_SparseCholesky;
-		};
-		AFF0F58330CAAA2D00E0003B /* PBXContainerItemProxy */ = {
-			isa = PBXContainerItemProxy;
-			containerPortal = AFF0EDAA30C9815F00E0003B /* Tensors.xcodeproj */;
-			proxyType = 2;
-			remoteGlobalIDString = AF9A9286298E5BF600242813;
-			remoteInfo = UnitTests;
-		};
-		AFF0F58530CAAA2D00E0003B /* PBXContainerItemProxy */ = {
-			isa = PBXContainerItemProxy;
-			containerPortal = AFF0EDAA30C9815F00E0003B /* Tensors.xcodeproj */;
-			proxyType = 2;
-			remoteGlobalIDString = AFFAC624298ECE5800A2CF4B;
-			remoteInfo = Unit_Test_SpMM;
-		};
-		AFF0F58730CAAA2D00E0003B /* PBXContainerItemProxy */ = {
-			isa = PBXContainerItemProxy;
-			containerPortal = AFF0EDAA30C9815F00E0003B /* Tensors.xcodeproj */;
-			proxyType = 2;
-			remoteGlobalIDString = AF5D050B2B52F09000E946CA;
-			remoteInfo = DenseBLAS;
-		};
-		AFF0F58930CAAA2D00E0003B /* PBXContainerItemProxy */ = {
-			isa = PBXContainerItemProxy;
-			containerPortal = AFF0EDAA30C9815F00E0003B /* Tensors.xcodeproj */;
-			proxyType = 2;
-			remoteGlobalIDString = AFD4A1572C58C94200510A91;
-			remoteInfo = Experiment_SpMM;
-		};
-		AFF0F58B30CAAA2D00E0003B /* PBXContainerItemProxy */ = {
-			isa = PBXContainerItemProxy;
-			containerPortal = AFF0EDAA30C9815F00E0003B /* Tensors.xcodeproj */;
+			containerPortal = AFAE3A8630A6161B009F7975 /* Tensors.xcodeproj */;
 			proxyType = 2;
 			remoteGlobalIDString = AF7C6C152C5E903800EA899D;
 			remoteInfo = Scratch;
@@ -560,15 +391,6 @@
 			);
 			runOnlyForDeploymentPostprocessing = 1;
 		};
-		AFA6FBE730C3FF8B0064EC03 /* CopyFiles */ = {
-			isa = PBXCopyFilesBuildPhase;
-			buildActionMask = 2147483647;
-			dstPath = /usr/share/man/man1/;
-			dstSubfolderSpec = 0;
-			files = (
-			);
-			runOnlyForDeploymentPostprocessing = 1;
-		};
 		AFBB9A982EF54467000CA528 /* CopyFiles */ = {
 			isa = PBXCopyFilesBuildPhase;
 			buildActionMask = 2147483647;
@@ -581,22 +403,18 @@
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
-		AF00D63230CDDCA50032510D /* Tensors.xcodeproj */ = {isa = PBXFileReference; lastKnownFileType = "wrapper.pb-project"; path = Tensors.xcodeproj; sourceTree = "<group>"; };
-		AF047FC130CDD2F4008645FD /* Tensors.xcodeproj */ = {isa = PBXFileReference; lastKnownFileType = "wrapper.pb-project"; path = Tensors.xcodeproj; sourceTree = "<group>"; };
+		AF02A68730CAF10E0067A063 /* Tensors.xcodeproj */ = {isa = PBXFileReference; lastKnownFileType = "wrapper.pb-project"; path = Tensors.xcodeproj; sourceTree = "<group>"; };
+		AF048AE930CDD8BC008645FD /* Tensors.xcodeproj */ = {isa = PBXFileReference; lastKnownFileType = "wrapper.pb-project"; path = Tensors.xcodeproj; sourceTree = "<group>"; };
 		AF07995F309CFEE400878C08 /* Dev_Prosector */ = {isa = PBXFileReference; explicitFileType = "compiled.mach-o.executable"; includeInIndex = 0; path = Dev_Prosector; sourceTree = BUILT_PRODUCTS_DIR; };
-		AF09FF1630C41D2200AB28E6 /* Tensors.xcodeproj */ = {isa = PBXFileReference; lastKnownFileType = "wrapper.pb-project"; path = Tensors.xcodeproj; sourceTree = "<group>"; };
-		AF1C72AB30CBC89300F980FD /* Tensors.xcodeproj */ = {isa = PBXFileReference; lastKnownFileType = "wrapper.pb-project"; path = Tensors.xcodeproj; sourceTree = "<group>"; };
 		AF2DFB62309CB6B30045C4A1 /* PolyFold */ = {isa = PBXFileReference; explicitFileType = "compiled.mach-o.executable"; includeInIndex = 0; path = PolyFold; sourceTree = BUILT_PRODUCTS_DIR; };
 		AF2DFB72309CC7300045C4A1 /* Dev_Scratch */ = {isa = PBXFileReference; explicitFileType = "compiled.mach-o.executable"; includeInIndex = 0; path = Dev_Scratch; sourceTree = BUILT_PRODUCTS_DIR; };
-		AF43351D30CF17B600BE4989 /* Tensors.xcodeproj */ = {isa = PBXFileReference; lastKnownFileType = "wrapper.pb-project"; path = Tensors.xcodeproj; sourceTree = "<group>"; };
+		AF4B8B3930B04F7300D82B2F /* Tensors.xcodeproj */ = {isa = PBXFileReference; lastKnownFileType = "wrapper.pb-project"; path = Tensors.xcodeproj; sourceTree = "<group>"; };
+		AF4F3AB130AB7CC8007AC8EE /* Tensors.xcodeproj */ = {isa = PBXFileReference; lastKnownFileType = "wrapper.pb-project"; path = Tensors.xcodeproj; sourceTree = "<group>"; };
+		AF5863E130B0C12700B6E337 /* Tensors.xcodeproj */ = {isa = PBXFileReference; lastKnownFileType = "wrapper.pb-project"; path = Tensors.xcodeproj; sourceTree = "<group>"; };
+		AF58791830B1E15900B6E337 /* Tensors.xcodeproj */ = {isa = PBXFileReference; lastKnownFileType = "wrapper.pb-project"; path = Tensors.xcodeproj; sourceTree = "<group>"; };
 		AF5B87F32BAE053100CB5CAF /* Accelerate.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = Accelerate.framework; path = System/Library/Frameworks/Accelerate.framework; sourceTree = SDKROOT; };
-		AF8E7AF330C44D8800BDB139 /* Tensors.xcodeproj */ = {isa = PBXFileReference; lastKnownFileType = "wrapper.pb-project"; path = Tensors.xcodeproj; sourceTree = "<group>"; };
-		AF9CAD8A30CAE65D0075D5C7 /* Tensors.xcodeproj */ = {isa = PBXFileReference; lastKnownFileType = "wrapper.pb-project"; path = Tensors.xcodeproj; sourceTree = "<group>"; };
-		AFA6F3B930C1C34D0064EC03 /* Tensors.xcodeproj */ = {isa = PBXFileReference; lastKnownFileType = "wrapper.pb-project"; path = Tensors.xcodeproj; sourceTree = "<group>"; };
-		AFA6FBE930C3FF8B0064EC03 /* Dev_Klutter */ = {isa = PBXFileReference; explicitFileType = "compiled.mach-o.executable"; includeInIndex = 0; path = Dev_Klutter; sourceTree = BUILT_PRODUCTS_DIR; };
+		AFAE3A8630A6161B009F7975 /* Tensors.xcodeproj */ = {isa = PBXFileReference; lastKnownFileType = "wrapper.pb-project"; path = Tensors.xcodeproj; sourceTree = "<group>"; };
 		AFBB9A9A2EF54467000CA528 /* Example_Knoodle */ = {isa = PBXFileReference; explicitFileType = "compiled.mach-o.executable"; includeInIndex = 0; path = Example_Knoodle; sourceTree = BUILT_PRODUCTS_DIR; };
-		AFEBED6630CDD190005CE2DD /* Tensors.xcodeproj */ = {isa = PBXFileReference; lastKnownFileType = "wrapper.pb-project"; path = Tensors.xcodeproj; sourceTree = "<group>"; };
-		AFF0EDAA30C9815F00E0003B /* Tensors.xcodeproj */ = {isa = PBXFileReference; lastKnownFileType = "wrapper.pb-project"; path = Tensors.xcodeproj; sourceTree = "<group>"; };
 		AFF305482B7AF300009ABC74 /* Knoodle.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = Knoodle.hpp; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
@@ -622,13 +440,6 @@
 			);
 			target = AF2DFB71309CC7300045C4A1 /* Dev_Scratch */;
 		};
-		AFA6FBF330C3FF9B0064EC03 /* PBXFileSystemSynchronizedBuildFileExceptionSet */ = {
-			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
-			membershipExceptions = (
-				Dev_Klutter/main.cpp,
-			);
-			target = AFA6FBE830C3FF8B0064EC03 /* Dev_Klutter */;
-		};
 		AFDEBF36302E272C001C88F5 /* PBXFileSystemSynchronizedBuildFileExceptionSet */ = {
 			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
 			membershipExceptions = (
@@ -647,7 +458,7 @@
 		AF8612BC2F66C0AA00F08C51 /* src */ = {isa = PBXFileSystemSynchronizedRootGroup; explicitFileTypes = {}; explicitFolders = (); path = src; sourceTree = "<group>"; };
 		AF8C883E302CAABE0062AC7B /* tools */ = {isa = PBXFileSystemSynchronizedRootGroup; explicitFileTypes = {}; explicitFolders = (); path = tools; sourceTree = "<group>"; };
 		AFDEBF17302E2721001C88F5 /* examples */ = {isa = PBXFileSystemSynchronizedRootGroup; exceptions = (AFDEBF36302E272C001C88F5 /* PBXFileSystemSynchronizedBuildFileExceptionSet */, ); explicitFileTypes = {}; explicitFolders = (); path = examples; sourceTree = "<group>"; };
-		AFDEBF79302E28E6001C88F5 /* devel */ = {isa = PBXFileSystemSynchronizedRootGroup; exceptions = (AF2DFB6C309CB6C30045C4A1 /* PBXFileSystemSynchronizedBuildFileExceptionSet */, AF2DFB7C309CC73A0045C4A1 /* PBXFileSystemSynchronizedBuildFileExceptionSet */, AF079969309CFEEB00878C08 /* PBXFileSystemSynchronizedBuildFileExceptionSet */, AFA6FBF330C3FF9B0064EC03 /* PBXFileSystemSynchronizedBuildFileExceptionSet */, ); explicitFileTypes = {}; explicitFolders = (); path = devel; sourceTree = "<group>"; };
+		AFDEBF79302E28E6001C88F5 /* devel */ = {isa = PBXFileSystemSynchronizedRootGroup; exceptions = (AF2DFB6C309CB6C30045C4A1 /* PBXFileSystemSynchronizedBuildFileExceptionSet */, AF2DFB7C309CC73A0045C4A1 /* PBXFileSystemSynchronizedBuildFileExceptionSet */, AF079969309CFEEB00878C08 /* PBXFileSystemSynchronizedBuildFileExceptionSet */, ); explicitFileTypes = {}; explicitFolders = (); path = devel; sourceTree = "<group>"; };
 /* End PBXFileSystemSynchronizedRootGroup section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -673,14 +484,6 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
-		AFA6FBE630C3FF8B0064EC03 /* Frameworks */ = {
-			isa = PBXFrameworksBuildPhase;
-			buildActionMask = 2147483647;
-			files = (
-				AFA6FBF430C3FFD60064EC03 /* Accelerate.framework in Frameworks */,
-			);
-			runOnlyForDeploymentPostprocessing = 0;
-		};
 		AFBB9A972EF54467000CA528 /* Frameworks */ = {
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
@@ -691,75 +494,100 @@
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
-		AF00D63730CDDCA50032510D /* Products */ = {
+		AF02A68C30CAF10E0067A063 /* Products */ = {
 			isa = PBXGroup;
 			children = (
-				AF00DE1230CEA7660032510D /* QRAlgorithm */,
-				AF00DE1430CEA7660032510D /* Example_SparseCholesky */,
-				AF00DE1630CEA7660032510D /* UnitTests */,
-				AF00DE1830CEA7660032510D /* Unit_Test_SpMM */,
-				AF00DE1A30CEA7660032510D /* DenseBLAS */,
-				AF00DE1C30CEA7660032510D /* Experiment_SpMM */,
-				AF00DE1E30CEA7660032510D /* Scratch */,
-				AF00DE2030CEA7660032510D /* Dev_UMFPACK */,
+				AF02AE5D30CAF1520067A063 /* QRAlgorithm */,
+				AF02AE5F30CAF1520067A063 /* Example_SparseCholesky */,
+				AF02AE6130CAF1520067A063 /* UnitTests */,
+				AF02AE6330CAF1520067A063 /* Unit_Test_SpMM */,
+				AF02AE6530CAF1520067A063 /* DenseBLAS */,
+				AF02AE6730CAF1520067A063 /* Experiment_SpMM */,
+				AF02AE6930CAF1520067A063 /* Scratch */,
 			);
 			name = Products;
 			sourceTree = "<group>";
 		};
-		AF047FC630CDD2F4008645FD /* Products */ = {
+		AF048AEE30CDD8BC008645FD /* Products */ = {
 			isa = PBXGroup;
 			children = (
-				AF0487A730CDD35E008645FD /* QRAlgorithm */,
-				AF0487A930CDD35E008645FD /* Example_SparseCholesky */,
-				AF0487AB30CDD35E008645FD /* UnitTests */,
-				AF0487AD30CDD35E008645FD /* Unit_Test_SpMM */,
-				AF0487AF30CDD35E008645FD /* DenseBLAS */,
-				AF0487B130CDD35E008645FD /* Experiment_SpMM */,
-				AF0487B330CDD35E008645FD /* Scratch */,
-				AF0487B530CDD35E008645FD /* Dev_UMFPACK */,
+				AF0492C930CDD930008645FD /* QRAlgorithm */,
+				AF0492CB30CDD930008645FD /* Example_SparseCholesky */,
+				AF0492CD30CDD930008645FD /* UnitTests */,
+				AF0492CF30CDD930008645FD /* Unit_Test_SpMM */,
+				AF0492D130CDD930008645FD /* DenseBLAS */,
+				AF0492D330CDD930008645FD /* Experiment_SpMM */,
+				AF0492D530CDD930008645FD /* Scratch */,
+				AF0492D730CDD930008645FD /* Dev_UMFPACK */,
 			);
 			name = Products;
 			sourceTree = "<group>";
 		};
-		AF09FF1B30C41D2200AB28E6 /* Products */ = {
+		AF4B8B3E30B04F7300D82B2F /* Products */ = {
 			isa = PBXGroup;
 			children = (
-				AF0906F130C43E9400AB28E6 /* QRAlgorithm */,
-				AF0906F330C43E9400AB28E6 /* Example_SparseCholesky */,
-				AF0906F530C43E9400AB28E6 /* UnitTests */,
-				AF0906F730C43E9400AB28E6 /* Unit_Test_SpMM */,
-				AF0906F930C43E9400AB28E6 /* DenseBLAS */,
-				AF0906FB30C43E9400AB28E6 /* Experiment_SpMM */,
-				AF0906FD30C43E9400AB28E6 /* Scratch */,
+				AF4B930330B08BF900D82B2F /* QRAlgorithm */,
+				AF4B930530B08BF900D82B2F /* Example_SparseCholesky */,
+				AF4B930730B08BF900D82B2F /* UnitTests */,
+				AF4B930930B08BF900D82B2F /* Unit_Test_SpMM */,
+				AF4B930B30B08BF900D82B2F /* DenseBLAS */,
+				AF4B930D30B08BF900D82B2F /* Experiment_SpMM */,
+				AF4B930F30B08BF900D82B2F /* Scratch */,
 			);
 			name = Products;
 			sourceTree = "<group>";
 		};
-		AF1C72B030CBC89300F980FD /* Products */ = {
+		AF4F37E030AB7CC8007AC8EE /* Recovered References */ = {
 			isa = PBXGroup;
 			children = (
-				AF1C7A8630CBD03900F980FD /* QRAlgorithm */,
-				AF1C7A8830CBD03900F980FD /* Example_SparseCholesky */,
-				AF1C7A8A30CBD03900F980FD /* UnitTests */,
-				AF1C7A8C30CBD03900F980FD /* Unit_Test_SpMM */,
-				AF1C7A8E30CBD03900F980FD /* DenseBLAS */,
-				AF1C7A9030CBD03900F980FD /* Experiment_SpMM */,
-				AF1C7A9230CBD03900F980FD /* Scratch */,
+				AFAE3A8630A6161B009F7975 /* Tensors.xcodeproj */,
+				AF4F3AB130AB7CC8007AC8EE /* Tensors.xcodeproj */,
+				AF4B8B3930B04F7300D82B2F /* Tensors.xcodeproj */,
+				AF5863E130B0C12700B6E337 /* Tensors.xcodeproj */,
+				AF58791830B1E15900B6E337 /* Tensors.xcodeproj */,
+				AF02A68730CAF10E0067A063 /* Tensors.xcodeproj */,
+			);
+			name = "Recovered References";
+			sourceTree = "<group>";
+		};
+		AF4F3AB630AB7CC8007AC8EE /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				AF4F425230AB7D16007AC8EE /* QRAlgorithm */,
+				AF4F425430AB7D16007AC8EE /* Example_SparseCholesky */,
+				AF4F425630AB7D16007AC8EE /* UnitTests */,
+				AF4F425830AB7D16007AC8EE /* Unit_Test_SpMM */,
+				AF4F425A30AB7D16007AC8EE /* DenseBLAS */,
+				AF4F425C30AB7D16007AC8EE /* Experiment_SpMM */,
+				AF4F425E30AB7D16007AC8EE /* Scratch */,
 			);
 			name = Products;
 			sourceTree = "<group>";
 		};
-		AF43352230CF17B600BE4989 /* Products */ = {
+		AF5863E630B0C12700B6E337 /* Products */ = {
 			isa = PBXGroup;
 			children = (
-				AF433D0230CF17E400BE4989 /* QRAlgorithm */,
-				AF433D0430CF17E400BE4989 /* Example_SparseCholesky */,
-				AF433D0630CF17E400BE4989 /* UnitTests */,
-				AF433D0830CF17E400BE4989 /* Unit_Test_SpMM */,
-				AF433D0A30CF17E400BE4989 /* DenseBLAS */,
-				AF433D0C30CF17E400BE4989 /* Experiment_SpMM */,
-				AF433D0E30CF17E400BE4989 /* Scratch */,
-				AF433D1030CF17E400BE4989 /* Dev_UMFPACK */,
+				AF586BA730B1E0C700B6E337 /* QRAlgorithm */,
+				AF586BA930B1E0C700B6E337 /* Example_SparseCholesky */,
+				AF586BAB30B1E0C700B6E337 /* UnitTests */,
+				AF586BAD30B1E0C700B6E337 /* Unit_Test_SpMM */,
+				AF586BAF30B1E0C700B6E337 /* DenseBLAS */,
+				AF586BB130B1E0C700B6E337 /* Experiment_SpMM */,
+				AF586BB330B1E0C700B6E337 /* Scratch */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+		AF58791D30B1E15900B6E337 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				AF5880E230B1E1F300B6E337 /* QRAlgorithm */,
+				AF5880E430B1E1F300B6E337 /* Example_SparseCholesky */,
+				AF5880E630B1E1F300B6E337 /* UnitTests */,
+				AF5880E830B1E1F300B6E337 /* Unit_Test_SpMM */,
+				AF5880EA30B1E1F300B6E337 /* DenseBLAS */,
+				AF5880EC30B1E1F300B6E337 /* Experiment_SpMM */,
+				AF5880EE30B1E1F300B6E337 /* Scratch */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -787,7 +615,7 @@
 				AF8C883E302CAABE0062AC7B /* tools */,
 				AF5BC0B429D1AF1C008CA8B7 /* Products */,
 				AF5B87F22BAE053100CB5CAF /* Frameworks */,
-				AFA6DA7B30BD6D150064EC03 /* Recovered References */,
+				AF4F37E030AB7CC8007AC8EE /* Recovered References */,
 			);
 			sourceTree = "<group>";
 		};
@@ -798,94 +626,20 @@
 				AF2DFB62309CB6B30045C4A1 /* PolyFold */,
 				AF2DFB72309CC7300045C4A1 /* Dev_Scratch */,
 				AF07995F309CFEE400878C08 /* Dev_Prosector */,
-				AFA6FBE930C3FF8B0064EC03 /* Dev_Klutter */,
 			);
 			name = Products;
 			sourceTree = "<group>";
 		};
-		AF8E7AF830C44D8800BDB139 /* Products */ = {
+		AFAE3A8B30A6161B009F7975 /* Products */ = {
 			isa = PBXGroup;
 			children = (
-				AF8E82C730C498B200BDB139 /* QRAlgorithm */,
-				AF8E82C930C498B200BDB139 /* Example_SparseCholesky */,
-				AF8E82CB30C498B200BDB139 /* UnitTests */,
-				AF8E82CD30C498B200BDB139 /* Unit_Test_SpMM */,
-				AF8E82CF30C498B200BDB139 /* DenseBLAS */,
-				AF8E82D130C498B200BDB139 /* Experiment_SpMM */,
-				AF8E82D330C498B200BDB139 /* Scratch */,
-			);
-			name = Products;
-			sourceTree = "<group>";
-		};
-		AF9CAD8F30CAE65D0075D5C7 /* Products */ = {
-			isa = PBXGroup;
-			children = (
-				AF9CB56330CAEF0E0075D5C7 /* QRAlgorithm */,
-				AF9CB56530CAEF0E0075D5C7 /* Example_SparseCholesky */,
-				AF9CB56730CAEF0E0075D5C7 /* UnitTests */,
-				AF9CB56930CAEF0E0075D5C7 /* Unit_Test_SpMM */,
-				AF9CB56B30CAEF0E0075D5C7 /* DenseBLAS */,
-				AF9CB56D30CAEF0E0075D5C7 /* Experiment_SpMM */,
-				AF9CB56F30CAEF0E0075D5C7 /* Scratch */,
-			);
-			name = Products;
-			sourceTree = "<group>";
-		};
-		AFA6DA7B30BD6D150064EC03 /* Recovered References */ = {
-			isa = PBXGroup;
-			children = (
-				AFA6F3B930C1C34D0064EC03 /* Tensors.xcodeproj */,
-				AF09FF1630C41D2200AB28E6 /* Tensors.xcodeproj */,
-				AF8E7AF330C44D8800BDB139 /* Tensors.xcodeproj */,
-				AFF0EDAA30C9815F00E0003B /* Tensors.xcodeproj */,
-				AF9CAD8A30CAE65D0075D5C7 /* Tensors.xcodeproj */,
-				AF1C72AB30CBC89300F980FD /* Tensors.xcodeproj */,
-				AFEBED6630CDD190005CE2DD /* Tensors.xcodeproj */,
-				AF047FC130CDD2F4008645FD /* Tensors.xcodeproj */,
-				AF00D63230CDDCA50032510D /* Tensors.xcodeproj */,
-			);
-			name = "Recovered References";
-			sourceTree = "<group>";
-		};
-		AFA6F3BE30C1C34D0064EC03 /* Products */ = {
-			isa = PBXGroup;
-			children = (
-				AFA6FB9530C1CA0E0064EC03 /* QRAlgorithm */,
-				AFA6FB9730C1CA0E0064EC03 /* Example_SparseCholesky */,
-				AFA6FB9930C1CA0E0064EC03 /* UnitTests */,
-				AFA6FB9B30C1CA0E0064EC03 /* Unit_Test_SpMM */,
-				AFA6FB9D30C1CA0E0064EC03 /* DenseBLAS */,
-				AFA6FB9F30C1CA0E0064EC03 /* Experiment_SpMM */,
-				AFA6FBA130C1CA0E0064EC03 /* Scratch */,
-			);
-			name = Products;
-			sourceTree = "<group>";
-		};
-		AFEBED6B30CDD190005CE2DD /* Products */ = {
-			isa = PBXGroup;
-			children = (
-				AFEBF54E30CDD2C1005CE2DD /* QRAlgorithm */,
-				AFEBF55030CDD2C1005CE2DD /* Example_SparseCholesky */,
-				AFEBF55230CDD2C1005CE2DD /* UnitTests */,
-				AFEBF55430CDD2C1005CE2DD /* Unit_Test_SpMM */,
-				AFEBF55630CDD2C1005CE2DD /* DenseBLAS */,
-				AFEBF55830CDD2C1005CE2DD /* Experiment_SpMM */,
-				AFEBF55A30CDD2C1005CE2DD /* Scratch */,
-				AFEBF55C30CDD2C1005CE2DD /* Dev_UMFPACK */,
-			);
-			name = Products;
-			sourceTree = "<group>";
-		};
-		AFF0EDAF30C9815F00E0003B /* Products */ = {
-			isa = PBXGroup;
-			children = (
-				AFF0F58030CAAA2D00E0003B /* QRAlgorithm */,
-				AFF0F58230CAAA2D00E0003B /* Example_SparseCholesky */,
-				AFF0F58430CAAA2D00E0003B /* UnitTests */,
-				AFF0F58630CAAA2D00E0003B /* Unit_Test_SpMM */,
-				AFF0F58830CAAA2D00E0003B /* DenseBLAS */,
-				AFF0F58A30CAAA2D00E0003B /* Experiment_SpMM */,
-				AFF0F58C30CAAA2D00E0003B /* Scratch */,
+				AFAE422430A623C1009F7975 /* QRAlgorithm */,
+				AFAE422630A623C1009F7975 /* Example_SparseCholesky */,
+				AFAE422830A623C1009F7975 /* UnitTests */,
+				AFAE422A30A623C1009F7975 /* Unit_Test_SpMM */,
+				AFAE422C30A623C1009F7975 /* DenseBLAS */,
+				AFAE422E30A623C1009F7975 /* Experiment_SpMM */,
+				AFAE423030A623C1009F7975 /* Scratch */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -950,25 +704,6 @@
 			productReference = AF2DFB72309CC7300045C4A1 /* Dev_Scratch */;
 			productType = "com.apple.product-type.tool";
 		};
-		AFA6FBE830C3FF8B0064EC03 /* Dev_Klutter */ = {
-			isa = PBXNativeTarget;
-			buildConfigurationList = AFA6FBED30C3FF8B0064EC03 /* Build configuration list for PBXNativeTarget "Dev_Klutter" */;
-			buildPhases = (
-				AFA6FBE530C3FF8B0064EC03 /* Sources */,
-				AFA6FBE630C3FF8B0064EC03 /* Frameworks */,
-				AFA6FBE730C3FF8B0064EC03 /* CopyFiles */,
-			);
-			buildRules = (
-			);
-			dependencies = (
-			);
-			name = Dev_Klutter;
-			packageProductDependencies = (
-			);
-			productName = Dev_Klutter;
-			productReference = AFA6FBE930C3FF8B0064EC03 /* Dev_Klutter */;
-			productType = "com.apple.product-type.tool";
-		};
 		AFBB9A992EF54467000CA528 /* Example_Knoodle */ = {
 			isa = PBXNativeTarget;
 			buildConfigurationList = AFBB9A9E2EF54467000CA528 /* Build configuration list for PBXNativeTarget "Example_Knoodle" */;
@@ -1006,9 +741,6 @@
 					AF2DFB71309CC7300045C4A1 = {
 						CreatedOnToolsVersion = 27.2;
 					};
-					AFA6FBE830C3FF8B0064EC03 = {
-						CreatedOnToolsVersion = 27.2;
-					};
 					AFBB9A992EF54467000CA528 = {
 						CreatedOnToolsVersion = 26.2;
 					};
@@ -1027,44 +759,32 @@
 			projectDirPath = "";
 			projectReferences = (
 				{
-					ProductGroup = AF047FC630CDD2F4008645FD /* Products */;
-					ProjectRef = AF047FC130CDD2F4008645FD /* Tensors.xcodeproj */;
+					ProductGroup = AF58791D30B1E15900B6E337 /* Products */;
+					ProjectRef = AF58791830B1E15900B6E337 /* Tensors.xcodeproj */;
 				},
 				{
-					ProductGroup = AFEBED6B30CDD190005CE2DD /* Products */;
-					ProjectRef = AFEBED6630CDD190005CE2DD /* Tensors.xcodeproj */;
+					ProductGroup = AF5863E630B0C12700B6E337 /* Products */;
+					ProjectRef = AF5863E130B0C12700B6E337 /* Tensors.xcodeproj */;
 				},
 				{
-					ProductGroup = AF00D63730CDDCA50032510D /* Products */;
-					ProjectRef = AF00D63230CDDCA50032510D /* Tensors.xcodeproj */;
+					ProductGroup = AF048AEE30CDD8BC008645FD /* Products */;
+					ProjectRef = AF048AE930CDD8BC008645FD /* Tensors.xcodeproj */;
 				},
 				{
-					ProductGroup = AF09FF1B30C41D2200AB28E6 /* Products */;
-					ProjectRef = AF09FF1630C41D2200AB28E6 /* Tensors.xcodeproj */;
+					ProductGroup = AF02A68C30CAF10E0067A063 /* Products */;
+					ProjectRef = AF02A68730CAF10E0067A063 /* Tensors.xcodeproj */;
 				},
 				{
-					ProductGroup = AFA6F3BE30C1C34D0064EC03 /* Products */;
-					ProjectRef = AFA6F3B930C1C34D0064EC03 /* Tensors.xcodeproj */;
+					ProductGroup = AF4B8B3E30B04F7300D82B2F /* Products */;
+					ProjectRef = AF4B8B3930B04F7300D82B2F /* Tensors.xcodeproj */;
 				},
 				{
-					ProductGroup = AFF0EDAF30C9815F00E0003B /* Products */;
-					ProjectRef = AFF0EDAA30C9815F00E0003B /* Tensors.xcodeproj */;
+					ProductGroup = AFAE3A8B30A6161B009F7975 /* Products */;
+					ProjectRef = AFAE3A8630A6161B009F7975 /* Tensors.xcodeproj */;
 				},
 				{
-					ProductGroup = AF43352230CF17B600BE4989 /* Products */;
-					ProjectRef = AF43351D30CF17B600BE4989 /* Tensors.xcodeproj */;
-				},
-				{
-					ProductGroup = AF1C72B030CBC89300F980FD /* Products */;
-					ProjectRef = AF1C72AB30CBC89300F980FD /* Tensors.xcodeproj */;
-				},
-				{
-					ProductGroup = AF8E7AF830C44D8800BDB139 /* Products */;
-					ProjectRef = AF8E7AF330C44D8800BDB139 /* Tensors.xcodeproj */;
-				},
-				{
-					ProductGroup = AF9CAD8F30CAE65D0075D5C7 /* Products */;
-					ProjectRef = AF9CAD8A30CAE65D0075D5C7 /* Tensors.xcodeproj */;
+					ProductGroup = AF4F3AB630AB7CC8007AC8EE /* Products */;
+					ProjectRef = AF4F3AB130AB7CC8007AC8EE /* Tensors.xcodeproj */;
 				},
 			);
 			projectRoot = "";
@@ -1073,528 +793,359 @@
 				AF2DFB61309CB6B30045C4A1 /* PolyFold */,
 				AF2DFB71309CC7300045C4A1 /* Dev_Scratch */,
 				AF07995E309CFEE400878C08 /* Dev_Prosector */,
-				AFA6FBE830C3FF8B0064EC03 /* Dev_Klutter */,
 			);
 		};
 /* End PBXProject section */
 
 /* Begin PBXReferenceProxy section */
-		AF00DE1230CEA7660032510D /* QRAlgorithm */ = {
+		AF02AE5D30CAF1520067A063 /* QRAlgorithm */ = {
 			isa = PBXReferenceProxy;
 			fileType = "compiled.mach-o.executable";
 			path = QRAlgorithm;
-			remoteRef = AF00DE1130CEA7660032510D /* PBXContainerItemProxy */;
+			remoteRef = AF02AE5C30CAF1520067A063 /* PBXContainerItemProxy */;
 			sourceTree = BUILT_PRODUCTS_DIR;
 		};
-		AF00DE1430CEA7660032510D /* Example_SparseCholesky */ = {
+		AF02AE5F30CAF1520067A063 /* Example_SparseCholesky */ = {
 			isa = PBXReferenceProxy;
 			fileType = "compiled.mach-o.executable";
 			path = Example_SparseCholesky;
-			remoteRef = AF00DE1330CEA7660032510D /* PBXContainerItemProxy */;
+			remoteRef = AF02AE5E30CAF1520067A063 /* PBXContainerItemProxy */;
 			sourceTree = BUILT_PRODUCTS_DIR;
 		};
-		AF00DE1630CEA7660032510D /* UnitTests */ = {
+		AF02AE6130CAF1520067A063 /* UnitTests */ = {
 			isa = PBXReferenceProxy;
 			fileType = "compiled.mach-o.executable";
 			path = UnitTests;
-			remoteRef = AF00DE1530CEA7660032510D /* PBXContainerItemProxy */;
+			remoteRef = AF02AE6030CAF1520067A063 /* PBXContainerItemProxy */;
 			sourceTree = BUILT_PRODUCTS_DIR;
 		};
-		AF00DE1830CEA7660032510D /* Unit_Test_SpMM */ = {
+		AF02AE6330CAF1520067A063 /* Unit_Test_SpMM */ = {
 			isa = PBXReferenceProxy;
 			fileType = "compiled.mach-o.executable";
 			path = Unit_Test_SpMM;
-			remoteRef = AF00DE1730CEA7660032510D /* PBXContainerItemProxy */;
+			remoteRef = AF02AE6230CAF1520067A063 /* PBXContainerItemProxy */;
 			sourceTree = BUILT_PRODUCTS_DIR;
 		};
-		AF00DE1A30CEA7660032510D /* DenseBLAS */ = {
+		AF02AE6530CAF1520067A063 /* DenseBLAS */ = {
 			isa = PBXReferenceProxy;
 			fileType = "compiled.mach-o.executable";
 			path = DenseBLAS;
-			remoteRef = AF00DE1930CEA7660032510D /* PBXContainerItemProxy */;
+			remoteRef = AF02AE6430CAF1520067A063 /* PBXContainerItemProxy */;
 			sourceTree = BUILT_PRODUCTS_DIR;
 		};
-		AF00DE1C30CEA7660032510D /* Experiment_SpMM */ = {
+		AF02AE6730CAF1520067A063 /* Experiment_SpMM */ = {
 			isa = PBXReferenceProxy;
 			fileType = "compiled.mach-o.executable";
 			path = Experiment_SpMM;
-			remoteRef = AF00DE1B30CEA7660032510D /* PBXContainerItemProxy */;
+			remoteRef = AF02AE6630CAF1520067A063 /* PBXContainerItemProxy */;
 			sourceTree = BUILT_PRODUCTS_DIR;
 		};
-		AF00DE1E30CEA7660032510D /* Scratch */ = {
+		AF02AE6930CAF1520067A063 /* Scratch */ = {
 			isa = PBXReferenceProxy;
 			fileType = "compiled.mach-o.executable";
 			path = Scratch;
-			remoteRef = AF00DE1D30CEA7660032510D /* PBXContainerItemProxy */;
+			remoteRef = AF02AE6830CAF1520067A063 /* PBXContainerItemProxy */;
 			sourceTree = BUILT_PRODUCTS_DIR;
 		};
-		AF00DE2030CEA7660032510D /* Dev_UMFPACK */ = {
+		AF0492C930CDD930008645FD /* QRAlgorithm */ = {
+			isa = PBXReferenceProxy;
+			fileType = "compiled.mach-o.executable";
+			path = QRAlgorithm;
+			remoteRef = AF0492C830CDD930008645FD /* PBXContainerItemProxy */;
+			sourceTree = BUILT_PRODUCTS_DIR;
+		};
+		AF0492CB30CDD930008645FD /* Example_SparseCholesky */ = {
+			isa = PBXReferenceProxy;
+			fileType = "compiled.mach-o.executable";
+			path = Example_SparseCholesky;
+			remoteRef = AF0492CA30CDD930008645FD /* PBXContainerItemProxy */;
+			sourceTree = BUILT_PRODUCTS_DIR;
+		};
+		AF0492CD30CDD930008645FD /* UnitTests */ = {
+			isa = PBXReferenceProxy;
+			fileType = "compiled.mach-o.executable";
+			path = UnitTests;
+			remoteRef = AF0492CC30CDD930008645FD /* PBXContainerItemProxy */;
+			sourceTree = BUILT_PRODUCTS_DIR;
+		};
+		AF0492CF30CDD930008645FD /* Unit_Test_SpMM */ = {
+			isa = PBXReferenceProxy;
+			fileType = "compiled.mach-o.executable";
+			path = Unit_Test_SpMM;
+			remoteRef = AF0492CE30CDD930008645FD /* PBXContainerItemProxy */;
+			sourceTree = BUILT_PRODUCTS_DIR;
+		};
+		AF0492D130CDD930008645FD /* DenseBLAS */ = {
+			isa = PBXReferenceProxy;
+			fileType = "compiled.mach-o.executable";
+			path = DenseBLAS;
+			remoteRef = AF0492D030CDD930008645FD /* PBXContainerItemProxy */;
+			sourceTree = BUILT_PRODUCTS_DIR;
+		};
+		AF0492D330CDD930008645FD /* Experiment_SpMM */ = {
+			isa = PBXReferenceProxy;
+			fileType = "compiled.mach-o.executable";
+			path = Experiment_SpMM;
+			remoteRef = AF0492D230CDD930008645FD /* PBXContainerItemProxy */;
+			sourceTree = BUILT_PRODUCTS_DIR;
+		};
+		AF0492D530CDD930008645FD /* Scratch */ = {
+			isa = PBXReferenceProxy;
+			fileType = "compiled.mach-o.executable";
+			path = Scratch;
+			remoteRef = AF0492D430CDD930008645FD /* PBXContainerItemProxy */;
+			sourceTree = BUILT_PRODUCTS_DIR;
+		};
+		AF0492D730CDD930008645FD /* Dev_UMFPACK */ = {
 			isa = PBXReferenceProxy;
 			fileType = "compiled.mach-o.executable";
 			path = Dev_UMFPACK;
-			remoteRef = AF00DE1F30CEA7660032510D /* PBXContainerItemProxy */;
+			remoteRef = AF0492D630CDD930008645FD /* PBXContainerItemProxy */;
 			sourceTree = BUILT_PRODUCTS_DIR;
 		};
-		AF0487A730CDD35E008645FD /* QRAlgorithm */ = {
+		AF4B930330B08BF900D82B2F /* QRAlgorithm */ = {
 			isa = PBXReferenceProxy;
 			fileType = "compiled.mach-o.executable";
 			path = QRAlgorithm;
-			remoteRef = AF0487A630CDD35E008645FD /* PBXContainerItemProxy */;
+			remoteRef = AF4B930230B08BF900D82B2F /* PBXContainerItemProxy */;
 			sourceTree = BUILT_PRODUCTS_DIR;
 		};
-		AF0487A930CDD35E008645FD /* Example_SparseCholesky */ = {
+		AF4B930530B08BF900D82B2F /* Example_SparseCholesky */ = {
 			isa = PBXReferenceProxy;
 			fileType = "compiled.mach-o.executable";
 			path = Example_SparseCholesky;
-			remoteRef = AF0487A830CDD35E008645FD /* PBXContainerItemProxy */;
+			remoteRef = AF4B930430B08BF900D82B2F /* PBXContainerItemProxy */;
 			sourceTree = BUILT_PRODUCTS_DIR;
 		};
-		AF0487AB30CDD35E008645FD /* UnitTests */ = {
+		AF4B930730B08BF900D82B2F /* UnitTests */ = {
 			isa = PBXReferenceProxy;
 			fileType = "compiled.mach-o.executable";
 			path = UnitTests;
-			remoteRef = AF0487AA30CDD35E008645FD /* PBXContainerItemProxy */;
+			remoteRef = AF4B930630B08BF900D82B2F /* PBXContainerItemProxy */;
 			sourceTree = BUILT_PRODUCTS_DIR;
 		};
-		AF0487AD30CDD35E008645FD /* Unit_Test_SpMM */ = {
+		AF4B930930B08BF900D82B2F /* Unit_Test_SpMM */ = {
 			isa = PBXReferenceProxy;
 			fileType = "compiled.mach-o.executable";
 			path = Unit_Test_SpMM;
-			remoteRef = AF0487AC30CDD35E008645FD /* PBXContainerItemProxy */;
+			remoteRef = AF4B930830B08BF900D82B2F /* PBXContainerItemProxy */;
 			sourceTree = BUILT_PRODUCTS_DIR;
 		};
-		AF0487AF30CDD35E008645FD /* DenseBLAS */ = {
+		AF4B930B30B08BF900D82B2F /* DenseBLAS */ = {
 			isa = PBXReferenceProxy;
 			fileType = "compiled.mach-o.executable";
 			path = DenseBLAS;
-			remoteRef = AF0487AE30CDD35E008645FD /* PBXContainerItemProxy */;
+			remoteRef = AF4B930A30B08BF900D82B2F /* PBXContainerItemProxy */;
 			sourceTree = BUILT_PRODUCTS_DIR;
 		};
-		AF0487B130CDD35E008645FD /* Experiment_SpMM */ = {
+		AF4B930D30B08BF900D82B2F /* Experiment_SpMM */ = {
 			isa = PBXReferenceProxy;
 			fileType = "compiled.mach-o.executable";
 			path = Experiment_SpMM;
-			remoteRef = AF0487B030CDD35E008645FD /* PBXContainerItemProxy */;
+			remoteRef = AF4B930C30B08BF900D82B2F /* PBXContainerItemProxy */;
 			sourceTree = BUILT_PRODUCTS_DIR;
 		};
-		AF0487B330CDD35E008645FD /* Scratch */ = {
+		AF4B930F30B08BF900D82B2F /* Scratch */ = {
 			isa = PBXReferenceProxy;
 			fileType = "compiled.mach-o.executable";
 			path = Scratch;
-			remoteRef = AF0487B230CDD35E008645FD /* PBXContainerItemProxy */;
+			remoteRef = AF4B930E30B08BF900D82B2F /* PBXContainerItemProxy */;
 			sourceTree = BUILT_PRODUCTS_DIR;
 		};
-		AF0487B530CDD35E008645FD /* Dev_UMFPACK */ = {
-			isa = PBXReferenceProxy;
-			fileType = "compiled.mach-o.executable";
-			path = Dev_UMFPACK;
-			remoteRef = AF0487B430CDD35E008645FD /* PBXContainerItemProxy */;
-			sourceTree = BUILT_PRODUCTS_DIR;
-		};
-		AF0906F130C43E9400AB28E6 /* QRAlgorithm */ = {
+		AF4F425230AB7D16007AC8EE /* QRAlgorithm */ = {
 			isa = PBXReferenceProxy;
 			fileType = "compiled.mach-o.executable";
 			path = QRAlgorithm;
-			remoteRef = AF0906F030C43E9400AB28E6 /* PBXContainerItemProxy */;
+			remoteRef = AF4F425130AB7D16007AC8EE /* PBXContainerItemProxy */;
 			sourceTree = BUILT_PRODUCTS_DIR;
 		};
-		AF0906F330C43E9400AB28E6 /* Example_SparseCholesky */ = {
+		AF4F425430AB7D16007AC8EE /* Example_SparseCholesky */ = {
 			isa = PBXReferenceProxy;
 			fileType = "compiled.mach-o.executable";
 			path = Example_SparseCholesky;
-			remoteRef = AF0906F230C43E9400AB28E6 /* PBXContainerItemProxy */;
+			remoteRef = AF4F425330AB7D16007AC8EE /* PBXContainerItemProxy */;
 			sourceTree = BUILT_PRODUCTS_DIR;
 		};
-		AF0906F530C43E9400AB28E6 /* UnitTests */ = {
+		AF4F425630AB7D16007AC8EE /* UnitTests */ = {
 			isa = PBXReferenceProxy;
 			fileType = "compiled.mach-o.executable";
 			path = UnitTests;
-			remoteRef = AF0906F430C43E9400AB28E6 /* PBXContainerItemProxy */;
+			remoteRef = AF4F425530AB7D16007AC8EE /* PBXContainerItemProxy */;
 			sourceTree = BUILT_PRODUCTS_DIR;
 		};
-		AF0906F730C43E9400AB28E6 /* Unit_Test_SpMM */ = {
+		AF4F425830AB7D16007AC8EE /* Unit_Test_SpMM */ = {
 			isa = PBXReferenceProxy;
 			fileType = "compiled.mach-o.executable";
 			path = Unit_Test_SpMM;
-			remoteRef = AF0906F630C43E9400AB28E6 /* PBXContainerItemProxy */;
+			remoteRef = AF4F425730AB7D16007AC8EE /* PBXContainerItemProxy */;
 			sourceTree = BUILT_PRODUCTS_DIR;
 		};
-		AF0906F930C43E9400AB28E6 /* DenseBLAS */ = {
+		AF4F425A30AB7D16007AC8EE /* DenseBLAS */ = {
 			isa = PBXReferenceProxy;
 			fileType = "compiled.mach-o.executable";
 			path = DenseBLAS;
-			remoteRef = AF0906F830C43E9400AB28E6 /* PBXContainerItemProxy */;
+			remoteRef = AF4F425930AB7D16007AC8EE /* PBXContainerItemProxy */;
 			sourceTree = BUILT_PRODUCTS_DIR;
 		};
-		AF0906FB30C43E9400AB28E6 /* Experiment_SpMM */ = {
+		AF4F425C30AB7D16007AC8EE /* Experiment_SpMM */ = {
 			isa = PBXReferenceProxy;
 			fileType = "compiled.mach-o.executable";
 			path = Experiment_SpMM;
-			remoteRef = AF0906FA30C43E9400AB28E6 /* PBXContainerItemProxy */;
+			remoteRef = AF4F425B30AB7D16007AC8EE /* PBXContainerItemProxy */;
 			sourceTree = BUILT_PRODUCTS_DIR;
 		};
-		AF0906FD30C43E9400AB28E6 /* Scratch */ = {
+		AF4F425E30AB7D16007AC8EE /* Scratch */ = {
 			isa = PBXReferenceProxy;
 			fileType = "compiled.mach-o.executable";
 			path = Scratch;
-			remoteRef = AF0906FC30C43E9400AB28E6 /* PBXContainerItemProxy */;
+			remoteRef = AF4F425D30AB7D16007AC8EE /* PBXContainerItemProxy */;
 			sourceTree = BUILT_PRODUCTS_DIR;
 		};
-		AF1C7A8630CBD03900F980FD /* QRAlgorithm */ = {
+		AF586BA730B1E0C700B6E337 /* QRAlgorithm */ = {
 			isa = PBXReferenceProxy;
 			fileType = "compiled.mach-o.executable";
 			path = QRAlgorithm;
-			remoteRef = AF1C7A8530CBD03900F980FD /* PBXContainerItemProxy */;
+			remoteRef = AF586BA630B1E0C700B6E337 /* PBXContainerItemProxy */;
 			sourceTree = BUILT_PRODUCTS_DIR;
 		};
-		AF1C7A8830CBD03900F980FD /* Example_SparseCholesky */ = {
+		AF586BA930B1E0C700B6E337 /* Example_SparseCholesky */ = {
 			isa = PBXReferenceProxy;
 			fileType = "compiled.mach-o.executable";
 			path = Example_SparseCholesky;
-			remoteRef = AF1C7A8730CBD03900F980FD /* PBXContainerItemProxy */;
+			remoteRef = AF586BA830B1E0C700B6E337 /* PBXContainerItemProxy */;
 			sourceTree = BUILT_PRODUCTS_DIR;
 		};
-		AF1C7A8A30CBD03900F980FD /* UnitTests */ = {
+		AF586BAB30B1E0C700B6E337 /* UnitTests */ = {
 			isa = PBXReferenceProxy;
 			fileType = "compiled.mach-o.executable";
 			path = UnitTests;
-			remoteRef = AF1C7A8930CBD03900F980FD /* PBXContainerItemProxy */;
+			remoteRef = AF586BAA30B1E0C700B6E337 /* PBXContainerItemProxy */;
 			sourceTree = BUILT_PRODUCTS_DIR;
 		};
-		AF1C7A8C30CBD03900F980FD /* Unit_Test_SpMM */ = {
+		AF586BAD30B1E0C700B6E337 /* Unit_Test_SpMM */ = {
 			isa = PBXReferenceProxy;
 			fileType = "compiled.mach-o.executable";
 			path = Unit_Test_SpMM;
-			remoteRef = AF1C7A8B30CBD03900F980FD /* PBXContainerItemProxy */;
+			remoteRef = AF586BAC30B1E0C700B6E337 /* PBXContainerItemProxy */;
 			sourceTree = BUILT_PRODUCTS_DIR;
 		};
-		AF1C7A8E30CBD03900F980FD /* DenseBLAS */ = {
+		AF586BAF30B1E0C700B6E337 /* DenseBLAS */ = {
 			isa = PBXReferenceProxy;
 			fileType = "compiled.mach-o.executable";
 			path = DenseBLAS;
-			remoteRef = AF1C7A8D30CBD03900F980FD /* PBXContainerItemProxy */;
+			remoteRef = AF586BAE30B1E0C700B6E337 /* PBXContainerItemProxy */;
 			sourceTree = BUILT_PRODUCTS_DIR;
 		};
-		AF1C7A9030CBD03900F980FD /* Experiment_SpMM */ = {
+		AF586BB130B1E0C700B6E337 /* Experiment_SpMM */ = {
 			isa = PBXReferenceProxy;
 			fileType = "compiled.mach-o.executable";
 			path = Experiment_SpMM;
-			remoteRef = AF1C7A8F30CBD03900F980FD /* PBXContainerItemProxy */;
+			remoteRef = AF586BB030B1E0C700B6E337 /* PBXContainerItemProxy */;
 			sourceTree = BUILT_PRODUCTS_DIR;
 		};
-		AF1C7A9230CBD03900F980FD /* Scratch */ = {
+		AF586BB330B1E0C700B6E337 /* Scratch */ = {
 			isa = PBXReferenceProxy;
 			fileType = "compiled.mach-o.executable";
 			path = Scratch;
-			remoteRef = AF1C7A9130CBD03900F980FD /* PBXContainerItemProxy */;
+			remoteRef = AF586BB230B1E0C700B6E337 /* PBXContainerItemProxy */;
 			sourceTree = BUILT_PRODUCTS_DIR;
 		};
-		AF433D0230CF17E400BE4989 /* QRAlgorithm */ = {
+		AF5880E230B1E1F300B6E337 /* QRAlgorithm */ = {
 			isa = PBXReferenceProxy;
 			fileType = "compiled.mach-o.executable";
 			path = QRAlgorithm;
-			remoteRef = AF433D0130CF17E400BE4989 /* PBXContainerItemProxy */;
+			remoteRef = AF5880E130B1E1F300B6E337 /* PBXContainerItemProxy */;
 			sourceTree = BUILT_PRODUCTS_DIR;
 		};
-		AF433D0430CF17E400BE4989 /* Example_SparseCholesky */ = {
+		AF5880E430B1E1F300B6E337 /* Example_SparseCholesky */ = {
 			isa = PBXReferenceProxy;
 			fileType = "compiled.mach-o.executable";
 			path = Example_SparseCholesky;
-			remoteRef = AF433D0330CF17E400BE4989 /* PBXContainerItemProxy */;
+			remoteRef = AF5880E330B1E1F300B6E337 /* PBXContainerItemProxy */;
 			sourceTree = BUILT_PRODUCTS_DIR;
 		};
-		AF433D0630CF17E400BE4989 /* UnitTests */ = {
+		AF5880E630B1E1F300B6E337 /* UnitTests */ = {
 			isa = PBXReferenceProxy;
 			fileType = "compiled.mach-o.executable";
 			path = UnitTests;
-			remoteRef = AF433D0530CF17E400BE4989 /* PBXContainerItemProxy */;
+			remoteRef = AF5880E530B1E1F300B6E337 /* PBXContainerItemProxy */;
 			sourceTree = BUILT_PRODUCTS_DIR;
 		};
-		AF433D0830CF17E400BE4989 /* Unit_Test_SpMM */ = {
+		AF5880E830B1E1F300B6E337 /* Unit_Test_SpMM */ = {
 			isa = PBXReferenceProxy;
 			fileType = "compiled.mach-o.executable";
 			path = Unit_Test_SpMM;
-			remoteRef = AF433D0730CF17E400BE4989 /* PBXContainerItemProxy */;
+			remoteRef = AF5880E730B1E1F300B6E337 /* PBXContainerItemProxy */;
 			sourceTree = BUILT_PRODUCTS_DIR;
 		};
-		AF433D0A30CF17E400BE4989 /* DenseBLAS */ = {
+		AF5880EA30B1E1F300B6E337 /* DenseBLAS */ = {
 			isa = PBXReferenceProxy;
 			fileType = "compiled.mach-o.executable";
 			path = DenseBLAS;
-			remoteRef = AF433D0930CF17E400BE4989 /* PBXContainerItemProxy */;
+			remoteRef = AF5880E930B1E1F300B6E337 /* PBXContainerItemProxy */;
 			sourceTree = BUILT_PRODUCTS_DIR;
 		};
-		AF433D0C30CF17E400BE4989 /* Experiment_SpMM */ = {
+		AF5880EC30B1E1F300B6E337 /* Experiment_SpMM */ = {
 			isa = PBXReferenceProxy;
 			fileType = "compiled.mach-o.executable";
 			path = Experiment_SpMM;
-			remoteRef = AF433D0B30CF17E400BE4989 /* PBXContainerItemProxy */;
+			remoteRef = AF5880EB30B1E1F300B6E337 /* PBXContainerItemProxy */;
 			sourceTree = BUILT_PRODUCTS_DIR;
 		};
-		AF433D0E30CF17E400BE4989 /* Scratch */ = {
+		AF5880EE30B1E1F300B6E337 /* Scratch */ = {
 			isa = PBXReferenceProxy;
 			fileType = "compiled.mach-o.executable";
 			path = Scratch;
-			remoteRef = AF433D0D30CF17E400BE4989 /* PBXContainerItemProxy */;
+			remoteRef = AF5880ED30B1E1F300B6E337 /* PBXContainerItemProxy */;
 			sourceTree = BUILT_PRODUCTS_DIR;
 		};
-		AF433D1030CF17E400BE4989 /* Dev_UMFPACK */ = {
-			isa = PBXReferenceProxy;
-			fileType = "compiled.mach-o.executable";
-			path = Dev_UMFPACK;
-			remoteRef = AF433D0F30CF17E400BE4989 /* PBXContainerItemProxy */;
-			sourceTree = BUILT_PRODUCTS_DIR;
-		};
-		AF8E82C730C498B200BDB139 /* QRAlgorithm */ = {
+		AFAE422430A623C1009F7975 /* QRAlgorithm */ = {
 			isa = PBXReferenceProxy;
 			fileType = "compiled.mach-o.executable";
 			path = QRAlgorithm;
-			remoteRef = AF8E82C630C498B200BDB139 /* PBXContainerItemProxy */;
+			remoteRef = AFAE422330A623C1009F7975 /* PBXContainerItemProxy */;
 			sourceTree = BUILT_PRODUCTS_DIR;
 		};
-		AF8E82C930C498B200BDB139 /* Example_SparseCholesky */ = {
+		AFAE422630A623C1009F7975 /* Example_SparseCholesky */ = {
 			isa = PBXReferenceProxy;
 			fileType = "compiled.mach-o.executable";
 			path = Example_SparseCholesky;
-			remoteRef = AF8E82C830C498B200BDB139 /* PBXContainerItemProxy */;
+			remoteRef = AFAE422530A623C1009F7975 /* PBXContainerItemProxy */;
 			sourceTree = BUILT_PRODUCTS_DIR;
 		};
-		AF8E82CB30C498B200BDB139 /* UnitTests */ = {
+		AFAE422830A623C1009F7975 /* UnitTests */ = {
 			isa = PBXReferenceProxy;
 			fileType = "compiled.mach-o.executable";
 			path = UnitTests;
-			remoteRef = AF8E82CA30C498B200BDB139 /* PBXContainerItemProxy */;
+			remoteRef = AFAE422730A623C1009F7975 /* PBXContainerItemProxy */;
 			sourceTree = BUILT_PRODUCTS_DIR;
 		};
-		AF8E82CD30C498B200BDB139 /* Unit_Test_SpMM */ = {
+		AFAE422A30A623C1009F7975 /* Unit_Test_SpMM */ = {
 			isa = PBXReferenceProxy;
 			fileType = "compiled.mach-o.executable";
 			path = Unit_Test_SpMM;
-			remoteRef = AF8E82CC30C498B200BDB139 /* PBXContainerItemProxy */;
+			remoteRef = AFAE422930A623C1009F7975 /* PBXContainerItemProxy */;
 			sourceTree = BUILT_PRODUCTS_DIR;
 		};
-		AF8E82CF30C498B200BDB139 /* DenseBLAS */ = {
+		AFAE422C30A623C1009F7975 /* DenseBLAS */ = {
 			isa = PBXReferenceProxy;
 			fileType = "compiled.mach-o.executable";
 			path = DenseBLAS;
-			remoteRef = AF8E82CE30C498B200BDB139 /* PBXContainerItemProxy */;
+			remoteRef = AFAE422B30A623C1009F7975 /* PBXContainerItemProxy */;
 			sourceTree = BUILT_PRODUCTS_DIR;
 		};
-		AF8E82D130C498B200BDB139 /* Experiment_SpMM */ = {
+		AFAE422E30A623C1009F7975 /* Experiment_SpMM */ = {
 			isa = PBXReferenceProxy;
 			fileType = "compiled.mach-o.executable";
 			path = Experiment_SpMM;
-			remoteRef = AF8E82D030C498B200BDB139 /* PBXContainerItemProxy */;
+			remoteRef = AFAE422D30A623C1009F7975 /* PBXContainerItemProxy */;
 			sourceTree = BUILT_PRODUCTS_DIR;
 		};
-		AF8E82D330C498B200BDB139 /* Scratch */ = {
+		AFAE423030A623C1009F7975 /* Scratch */ = {
 			isa = PBXReferenceProxy;
 			fileType = "compiled.mach-o.executable";
 			path = Scratch;
-			remoteRef = AF8E82D230C498B200BDB139 /* PBXContainerItemProxy */;
-			sourceTree = BUILT_PRODUCTS_DIR;
-		};
-		AF9CB56330CAEF0E0075D5C7 /* QRAlgorithm */ = {
-			isa = PBXReferenceProxy;
-			fileType = "compiled.mach-o.executable";
-			path = QRAlgorithm;
-			remoteRef = AF9CB56230CAEF0E0075D5C7 /* PBXContainerItemProxy */;
-			sourceTree = BUILT_PRODUCTS_DIR;
-		};
-		AF9CB56530CAEF0E0075D5C7 /* Example_SparseCholesky */ = {
-			isa = PBXReferenceProxy;
-			fileType = "compiled.mach-o.executable";
-			path = Example_SparseCholesky;
-			remoteRef = AF9CB56430CAEF0E0075D5C7 /* PBXContainerItemProxy */;
-			sourceTree = BUILT_PRODUCTS_DIR;
-		};
-		AF9CB56730CAEF0E0075D5C7 /* UnitTests */ = {
-			isa = PBXReferenceProxy;
-			fileType = "compiled.mach-o.executable";
-			path = UnitTests;
-			remoteRef = AF9CB56630CAEF0E0075D5C7 /* PBXContainerItemProxy */;
-			sourceTree = BUILT_PRODUCTS_DIR;
-		};
-		AF9CB56930CAEF0E0075D5C7 /* Unit_Test_SpMM */ = {
-			isa = PBXReferenceProxy;
-			fileType = "compiled.mach-o.executable";
-			path = Unit_Test_SpMM;
-			remoteRef = AF9CB56830CAEF0E0075D5C7 /* PBXContainerItemProxy */;
-			sourceTree = BUILT_PRODUCTS_DIR;
-		};
-		AF9CB56B30CAEF0E0075D5C7 /* DenseBLAS */ = {
-			isa = PBXReferenceProxy;
-			fileType = "compiled.mach-o.executable";
-			path = DenseBLAS;
-			remoteRef = AF9CB56A30CAEF0E0075D5C7 /* PBXContainerItemProxy */;
-			sourceTree = BUILT_PRODUCTS_DIR;
-		};
-		AF9CB56D30CAEF0E0075D5C7 /* Experiment_SpMM */ = {
-			isa = PBXReferenceProxy;
-			fileType = "compiled.mach-o.executable";
-			path = Experiment_SpMM;
-			remoteRef = AF9CB56C30CAEF0E0075D5C7 /* PBXContainerItemProxy */;
-			sourceTree = BUILT_PRODUCTS_DIR;
-		};
-		AF9CB56F30CAEF0E0075D5C7 /* Scratch */ = {
-			isa = PBXReferenceProxy;
-			fileType = "compiled.mach-o.executable";
-			path = Scratch;
-			remoteRef = AF9CB56E30CAEF0E0075D5C7 /* PBXContainerItemProxy */;
-			sourceTree = BUILT_PRODUCTS_DIR;
-		};
-		AFA6FB9530C1CA0E0064EC03 /* QRAlgorithm */ = {
-			isa = PBXReferenceProxy;
-			fileType = "compiled.mach-o.executable";
-			path = QRAlgorithm;
-			remoteRef = AFA6FB9430C1CA0E0064EC03 /* PBXContainerItemProxy */;
-			sourceTree = BUILT_PRODUCTS_DIR;
-		};
-		AFA6FB9730C1CA0E0064EC03 /* Example_SparseCholesky */ = {
-			isa = PBXReferenceProxy;
-			fileType = "compiled.mach-o.executable";
-			path = Example_SparseCholesky;
-			remoteRef = AFA6FB9630C1CA0E0064EC03 /* PBXContainerItemProxy */;
-			sourceTree = BUILT_PRODUCTS_DIR;
-		};
-		AFA6FB9930C1CA0E0064EC03 /* UnitTests */ = {
-			isa = PBXReferenceProxy;
-			fileType = "compiled.mach-o.executable";
-			path = UnitTests;
-			remoteRef = AFA6FB9830C1CA0E0064EC03 /* PBXContainerItemProxy */;
-			sourceTree = BUILT_PRODUCTS_DIR;
-		};
-		AFA6FB9B30C1CA0E0064EC03 /* Unit_Test_SpMM */ = {
-			isa = PBXReferenceProxy;
-			fileType = "compiled.mach-o.executable";
-			path = Unit_Test_SpMM;
-			remoteRef = AFA6FB9A30C1CA0E0064EC03 /* PBXContainerItemProxy */;
-			sourceTree = BUILT_PRODUCTS_DIR;
-		};
-		AFA6FB9D30C1CA0E0064EC03 /* DenseBLAS */ = {
-			isa = PBXReferenceProxy;
-			fileType = "compiled.mach-o.executable";
-			path = DenseBLAS;
-			remoteRef = AFA6FB9C30C1CA0E0064EC03 /* PBXContainerItemProxy */;
-			sourceTree = BUILT_PRODUCTS_DIR;
-		};
-		AFA6FB9F30C1CA0E0064EC03 /* Experiment_SpMM */ = {
-			isa = PBXReferenceProxy;
-			fileType = "compiled.mach-o.executable";
-			path = Experiment_SpMM;
-			remoteRef = AFA6FB9E30C1CA0E0064EC03 /* PBXContainerItemProxy */;
-			sourceTree = BUILT_PRODUCTS_DIR;
-		};
-		AFA6FBA130C1CA0E0064EC03 /* Scratch */ = {
-			isa = PBXReferenceProxy;
-			fileType = "compiled.mach-o.executable";
-			path = Scratch;
-			remoteRef = AFA6FBA030C1CA0E0064EC03 /* PBXContainerItemProxy */;
-			sourceTree = BUILT_PRODUCTS_DIR;
-		};
-		AFEBF54E30CDD2C1005CE2DD /* QRAlgorithm */ = {
-			isa = PBXReferenceProxy;
-			fileType = "compiled.mach-o.executable";
-			path = QRAlgorithm;
-			remoteRef = AFEBF54D30CDD2C1005CE2DD /* PBXContainerItemProxy */;
-			sourceTree = BUILT_PRODUCTS_DIR;
-		};
-		AFEBF55030CDD2C1005CE2DD /* Example_SparseCholesky */ = {
-			isa = PBXReferenceProxy;
-			fileType = "compiled.mach-o.executable";
-			path = Example_SparseCholesky;
-			remoteRef = AFEBF54F30CDD2C1005CE2DD /* PBXContainerItemProxy */;
-			sourceTree = BUILT_PRODUCTS_DIR;
-		};
-		AFEBF55230CDD2C1005CE2DD /* UnitTests */ = {
-			isa = PBXReferenceProxy;
-			fileType = "compiled.mach-o.executable";
-			path = UnitTests;
-			remoteRef = AFEBF55130CDD2C1005CE2DD /* PBXContainerItemProxy */;
-			sourceTree = BUILT_PRODUCTS_DIR;
-		};
-		AFEBF55430CDD2C1005CE2DD /* Unit_Test_SpMM */ = {
-			isa = PBXReferenceProxy;
-			fileType = "compiled.mach-o.executable";
-			path = Unit_Test_SpMM;
-			remoteRef = AFEBF55330CDD2C1005CE2DD /* PBXContainerItemProxy */;
-			sourceTree = BUILT_PRODUCTS_DIR;
-		};
-		AFEBF55630CDD2C1005CE2DD /* DenseBLAS */ = {
-			isa = PBXReferenceProxy;
-			fileType = "compiled.mach-o.executable";
-			path = DenseBLAS;
-			remoteRef = AFEBF55530CDD2C1005CE2DD /* PBXContainerItemProxy */;
-			sourceTree = BUILT_PRODUCTS_DIR;
-		};
-		AFEBF55830CDD2C1005CE2DD /* Experiment_SpMM */ = {
-			isa = PBXReferenceProxy;
-			fileType = "compiled.mach-o.executable";
-			path = Experiment_SpMM;
-			remoteRef = AFEBF55730CDD2C1005CE2DD /* PBXContainerItemProxy */;
-			sourceTree = BUILT_PRODUCTS_DIR;
-		};
-		AFEBF55A30CDD2C1005CE2DD /* Scratch */ = {
-			isa = PBXReferenceProxy;
-			fileType = "compiled.mach-o.executable";
-			path = Scratch;
-			remoteRef = AFEBF55930CDD2C1005CE2DD /* PBXContainerItemProxy */;
-			sourceTree = BUILT_PRODUCTS_DIR;
-		};
-		AFEBF55C30CDD2C1005CE2DD /* Dev_UMFPACK */ = {
-			isa = PBXReferenceProxy;
-			fileType = "compiled.mach-o.executable";
-			path = Dev_UMFPACK;
-			remoteRef = AFEBF55B30CDD2C1005CE2DD /* PBXContainerItemProxy */;
-			sourceTree = BUILT_PRODUCTS_DIR;
-		};
-		AFF0F58030CAAA2D00E0003B /* QRAlgorithm */ = {
-			isa = PBXReferenceProxy;
-			fileType = "compiled.mach-o.executable";
-			path = QRAlgorithm;
-			remoteRef = AFF0F57F30CAAA2D00E0003B /* PBXContainerItemProxy */;
-			sourceTree = BUILT_PRODUCTS_DIR;
-		};
-		AFF0F58230CAAA2D00E0003B /* Example_SparseCholesky */ = {
-			isa = PBXReferenceProxy;
-			fileType = "compiled.mach-o.executable";
-			path = Example_SparseCholesky;
-			remoteRef = AFF0F58130CAAA2D00E0003B /* PBXContainerItemProxy */;
-			sourceTree = BUILT_PRODUCTS_DIR;
-		};
-		AFF0F58430CAAA2D00E0003B /* UnitTests */ = {
-			isa = PBXReferenceProxy;
-			fileType = "compiled.mach-o.executable";
-			path = UnitTests;
-			remoteRef = AFF0F58330CAAA2D00E0003B /* PBXContainerItemProxy */;
-			sourceTree = BUILT_PRODUCTS_DIR;
-		};
-		AFF0F58630CAAA2D00E0003B /* Unit_Test_SpMM */ = {
-			isa = PBXReferenceProxy;
-			fileType = "compiled.mach-o.executable";
-			path = Unit_Test_SpMM;
-			remoteRef = AFF0F58530CAAA2D00E0003B /* PBXContainerItemProxy */;
-			sourceTree = BUILT_PRODUCTS_DIR;
-		};
-		AFF0F58830CAAA2D00E0003B /* DenseBLAS */ = {
-			isa = PBXReferenceProxy;
-			fileType = "compiled.mach-o.executable";
-			path = DenseBLAS;
-			remoteRef = AFF0F58730CAAA2D00E0003B /* PBXContainerItemProxy */;
-			sourceTree = BUILT_PRODUCTS_DIR;
-		};
-		AFF0F58A30CAAA2D00E0003B /* Experiment_SpMM */ = {
-			isa = PBXReferenceProxy;
-			fileType = "compiled.mach-o.executable";
-			path = Experiment_SpMM;
-			remoteRef = AFF0F58930CAAA2D00E0003B /* PBXContainerItemProxy */;
-			sourceTree = BUILT_PRODUCTS_DIR;
-		};
-		AFF0F58C30CAAA2D00E0003B /* Scratch */ = {
-			isa = PBXReferenceProxy;
-			fileType = "compiled.mach-o.executable";
-			path = Scratch;
-			remoteRef = AFF0F58B30CAAA2D00E0003B /* PBXContainerItemProxy */;
+			remoteRef = AFAE422F30A623C1009F7975 /* PBXContainerItemProxy */;
 			sourceTree = BUILT_PRODUCTS_DIR;
 		};
 /* End PBXReferenceProxy section */
@@ -1615,13 +1166,6 @@
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 		AF2DFB6E309CC7300045C4A1 /* Sources */ = {
-			isa = PBXSourcesBuildPhase;
-			buildActionMask = 2147483647;
-			files = (
-			);
-			runOnlyForDeploymentPostprocessing = 0;
-		};
-		AFA6FBE530C3FF8B0064EC03 /* Sources */ = {
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
@@ -1810,7 +1354,6 @@
 					"submodules/Min-Cost-Flow-Class/OPTUtils",
 					"submodules/Min-Cost-Flow-Class/MCFClass",
 					"submodules/Min-Cost-Flow-Class/MCFSimplex",
-					"submodules/Min-Cost-Flow-Class/RelaxIV",
 					"/usr/local/include/coin-or",
 				);
 				LIBRARY_SEARCH_PATHS = (
@@ -1911,7 +1454,6 @@
 					"submodules/Min-Cost-Flow-Class/OPTUtils",
 					"submodules/Min-Cost-Flow-Class/MCFClass",
 					"submodules/Min-Cost-Flow-Class/MCFSimplex",
-					"submodules/Min-Cost-Flow-Class/RelaxIV",
 					"/usr/local/include/coin-or",
 				);
 				LIBRARY_SEARCH_PATHS = (
@@ -1939,36 +1481,6 @@
 				);
 				SDKROOT = macosx;
 				STRING_CATALOG_GENERATE_SYMBOLS = YES;
-			};
-			name = Release;
-		};
-		AFA6FBEE30C3FF8B0064EC03 /* Debug */ = {
-			isa = XCBuildConfiguration;
-			buildSettings = {
-				ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS = YES;
-				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
-				CODE_SIGN_STYLE = Automatic;
-				DEVELOPMENT_TEAM = Y6DQ749ZRT;
-				ENABLE_HARDENED_RUNTIME = NO;
-				GCC_C_LANGUAGE_STANDARD = gnu17;
-				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
-				MACOSX_DEPLOYMENT_TARGET = 27.2;
-				PRODUCT_NAME = "$(TARGET_NAME)";
-			};
-			name = Debug;
-		};
-		AFA6FBEF30C3FF8B0064EC03 /* Release */ = {
-			isa = XCBuildConfiguration;
-			buildSettings = {
-				ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS = YES;
-				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
-				CODE_SIGN_STYLE = Automatic;
-				DEVELOPMENT_TEAM = Y6DQ749ZRT;
-				ENABLE_HARDENED_RUNTIME = NO;
-				GCC_C_LANGUAGE_STANDARD = gnu17;
-				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
-				MACOSX_DEPLOYMENT_TARGET = 27.2;
-				PRODUCT_NAME = "$(TARGET_NAME)";
 			};
 			name = Release;
 		};
@@ -2033,15 +1545,6 @@
 			buildConfigurations = (
 				AF5BC0B829D1AF1C008CA8B7 /* Debug */,
 				AF5BC0B929D1AF1C008CA8B7 /* Release */,
-			);
-			defaultConfigurationIsVisible = 0;
-			defaultConfigurationName = Release;
-		};
-		AFA6FBED30C3FF8B0064EC03 /* Build configuration list for PBXNativeTarget "Dev_Klutter" */ = {
-			isa = XCConfigurationList;
-			buildConfigurations = (
-				AFA6FBEE30C3FF8B0064EC03 /* Debug */,
-				AFA6FBEF30C3FF8B0064EC03 /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
