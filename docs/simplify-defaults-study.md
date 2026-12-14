@@ -797,7 +797,56 @@ below it.
    alongside), against today's defaults. This run measured only the re-embedding step on stuck
    diagrams; Stage C measures what a user sees.
 2. **The deck for Henrik** needs these numbers. Any note to him must pair uniform rotations with
-   the size rule: neither part works alone.
+   the size rule: neither part works alone. Done 2026-12-14 (next section).
+
+### The two samplers as distributions of tilt (2026-12-14)
+
+Written for the deck for Henrik, where JHC asked for a clean statement of how the proposed sampler
+differs from today's. `test/cluster/view_tilt_laws.py` computes every number here by exact
+integration (no simulation), and `test/cluster/view_tilt_figs.py` draws the deck's two figures.
+
+**What a retry chooses.**
+- Rotating an embedding by R and projecting to the xy-plane views it along v = R⁻¹e_z. The rest
+  of R spins the picture in its plane and doesn't change the diagram. So a rotation sampler
+  matters only through its law on the view axis.
+- Both samplers are unchanged by rotations about the vertical, and the axis is unoriented. So each
+  is described by one law: the tilt θ of the axis from vertical, in [0°, 90°].
+- Heights scaled by S (`scaling`, or `z_grid_size`) turn a view at tilt θ into one at tilt θ′ with
+  tan θ′ = S tan θ. On a log tan θ axis that is a shift by log S, so S moves a tilt law without
+  changing its shape.
+- θ = 0 gives back the stuck diagram, so tilt acts like a step size.
+
+**Today's sampler** (`Reapr::RandomRotation`: a uniform axis u, an angle α uniform on [0, π],
+S = 1). The view axis has cos γ = 1 − (1 − u_z²)(1 − cos α), and θ = arccos |cos γ|.
+
+**Uniform rotations** have angle density (1 − cos α)/π, and their view axis is uniform on the
+sphere: cos θ is uniform on [0, 1]. With heights scaled by S, P(θ ≤ φ) = 1 − 1/√(1 + tan²φ/S²),
+the angular central Gaussian with covariance diag(1, 1, S⁻²). Its median is arctan(√3 S).
+
+| S = 1 | P(θ < 1°) | P(θ < 10°) | P(θ < 45°) | tilt at 10%, 25%, 50%, 75%, 90% | tan θ, 90% over 10% |
+|---|---|---|---|---|---|
+| today's sampler | 0.88% | 9.1% | 46% | 11°, 26°, 49°, 70°, 82° | 36 |
+| uniform rotations | 0.02% | 1.5% | 29% | 26°, 41°, 60°, 76°, 84° | 20.5 |
+
+**The difference has two parts.**
+- **Where the tilts sit.** Today's law is the same for every diagram: median 49°. The proposed one,
+  uniform rotations with S = 3·n^−0.7, slides toward vertical as n grows: median 46° at 10
+  crossings, 12° at 100, 2.4° at 1,000, 0.47° at 10,000. This is most of the measured gain (21–36
+  times today above 300 crossings, at depths 1–8).
+- **How spread out they are.** Today's law is wider: its middle 80% spans a factor of 36 in
+  tan θ, against 20.5. With the same S it also sits lower. At n = 1,000 (S = 0.024) today's
+  rotations have median 1.5° and 10th percentile 0.26°, against 2.4° and 0.66° for uniform; views
+  that close to vertical barely change the diagram. Spreading the draws over more step sizes
+  plausibly explains why uniform rotations beat today's sampler at the same 1/√n by 3–36%, much
+  as spreading S itself cost the `sizemix` mixture 20–37% against its centre. That cause is not
+  measured directly.
+
+**The deck** (a private claude.ai artifact, 2026-12-14) has six slides: the pilot's pipeline, the
+pass phase, "A Reapr retry is a random view direction" (the height-scaling sketch), "Two samplers
+of view directions" (both tilt laws on a log tan θ axis), the depths 1–8 table above, and
+Stage C with three questions for Henrik: whether the angle uniform on [0, π] was deliberate,
+whether he would take uniform rotations with `scaling` = 3·n^−0.7 if Stage C agrees, and whether
+Height is still supported.
 
 ### What the smoke tests found (laptop, 2026-12-09)
 
