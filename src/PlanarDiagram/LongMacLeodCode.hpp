@@ -21,136 +21,25 @@ Tensor1<T,Int> LongMacLeodCode() const
     
     this-> template CheckMacLeodReturnType<T>();
     
-    Tensor1<T,Int> code( arc_count );
+    Tensor1<T,Int> code ( arc_count );
     
     this->WriteLongMacLeodCode(code.data());
     
     return code;
 }
 
-//template<bool countQ = false, IntQ T>
-//void WriteLongMacLeodCode( mptr<T> code ) const
-//{
-//    constexpr auto tag = ct_string("WriteLongMacLeodCode") + "<" + to_ct_string(countQ) + TypeName<T> + ">";
-//    
-//    TOOLS_PTIMER(timer,MethodName(tag));
-//    
-//    if( LinkComponentCount() > Int(1) )
-//    {
-//        Msgr::eprint(tag, "Not defined for links with multiple components. Aborting.");
-//        
-//        return;
-//    }
-//    
-//    if( !ValidQ() )
-//    {
-//        Msgr::wprint(tag, "Trying to compute long MacLeod code of invalid diagram. Returning empty vector.");
-//        return;
-//    }
-//    
-//    this->template CheckMacLeodReturnType<T>();
-//
-//    const T m = static_cast<T>(ArcCount());
-//
-//    Tensor1<Int,Int> workspace_buffer( CrossingCount() );
-//    mptr<Int> workspace = workspace_buffer.data();
-//    
-//    this->template Traverse<true,false>(
-//        [workspace,code,m,this](
-//            const Int arc, const Int arc_pos, const Int  lc,
-//            const Int c_0, const Int c_0_pos, const bool c_0_visitedQ,
-//            const Int c_1, const Int c_1_pos, const bool c_1_visitedQ
-//        )
-//        {
-//            (void)arc;
-//            (void)lc;
-//            (void)c_0;
-//            (void)c_1;
-//            (void)c_1_pos;
-//            (void)c_1_visitedQ;
-//            
-//            if( !c_0_visitedQ )
-//            {
-//                // Remember that arc_pos visited c_0_pos.
-//                workspace[c_0_pos] = arc_pos;
-//                
-//                code[arc_pos] =static_cast<T>(
-//                    (static_cast<T>(ArcOverQ(arc,Tail)) << T(1))
-//                    | static_cast<T>(ArcRightHandedQ(arc,Tail))
-//                );
-//            }
-//            else
-//            {
-//                const T a = static_cast<T>(workspace[c_0_pos]);
-//                const T b = static_cast<T>(arc_pos);
-//                   
-//                const T a_leap = b - a;
-//                const T b_leap = (m + a) - b;
-//                
-//                code[a] |= (a_leap << T(2));
-//                
-//                code[b] = static_cast<T>(
-//                          (static_cast<T>(ArcOverQ(arc,Tail)) << T(1))
-//                        | static_cast<T>(ArcRightHandedQ(arc,Tail))
-//                        | static_cast<T>(b_leap << T(2))
-//                );
-//            }
-//        }
-//    );
-//    
-//    // Now `code` contains the unrotated code.
-//    
-//    // Next, we are looking for the rotation that makes the code lexicographically maximal.
-//        
-//    Size_T counter = 0;
-//    
-//    auto greaterQ = [&counter,code,m]( T s, T t )
-//    {
-//        for( T i = 0; i < m; ++ i)
-//        {
-//            if constexpr ( countQ )
-//            {
-//                ++counter;
-//            }
-//            else
-//            {
-//                (void)counter;
-//            }
-//            
-//            const T s_i = (s + i < m) ? (s + i) : (s + i - m);
-//            const T t_i = (t + i < m) ? (t + i) : (t + i - m);
-//            
-//            const T g_s_i = code[s_i];
-//            const T g_t_i = code[t_i];
-//            
-//            if( g_s_i != g_t_i ) { return (g_s_i > g_t_i); }
-//        }
-//        
-//        return false;
-//    };
-//    
-//    T s = 0;
-//    
-//    for( T t = 0; t < m; ++t )
-//    {
-//        if( greaterQ(t,s) ) { s = t; }
-//    }
-//    
-//    if constexpr ( countQ )
-//    {
-//        this->template SetCache<false>("MacLeodComparisonCount", counter );
-//    }
-//    
-//    rotate_buffer<Side::Left>(code,s,m);
-//}
-
-
-template<bool countQ = false, IntQ T>
-void WriteLongMacLeodCode( mptr<T> code ) const
+/*@brief Write the __uncycled__ long MacLeodCode to buffer `code`; use `workspace` as scratch space.
+ *
+ * The two buffers must not overlap!
+ *
+ * @param code The output buffer. Must have enough storage for `ArcCount()` elements.
+ *
+ * @param workspace The scratch buffer. Must have enough storage for `CrossingCount()` elements.
+ */
+template<IntQ T>
+void LongMacLeodCode_WriteUncycled( mptr<T> code, mptr<Int> workspace ) const
 {
-    constexpr bool mod_out_180Q = true;
-    
-    constexpr auto tag = ct_string("WriteLongMacLeodCode") + "<" + to_ct_string(countQ) + TypeName<T> + ">";
+    constexpr auto tag = ct_string("LongMacLeodCode_WriteUncycled");
 
     TOOLS_PTIMER(timer,MethodName(tag));
 
@@ -170,9 +59,6 @@ void WriteLongMacLeodCode( mptr<T> code ) const
     this->template CheckMacLeodReturnType<T>();
 
     const T m = static_cast<T>(ArcCount());
-
-    Tensor1<Int,Int> workspace_buffer( CrossingCount() );
-    mptr<Int> workspace = workspace_buffer.data();
     
     this->template Traverse<true,false>(
         [workspace,code,m,this](
@@ -193,35 +79,51 @@ void WriteLongMacLeodCode( mptr<T> code ) const
                 // Remember that arc_pos visited c_0_pos.
                 workspace[c_0_pos] = arc_pos;
                 
-                code[arc_pos] =static_cast<T>(
+                code[arc_pos] = static_cast<T>(
                     (static_cast<T>(ArcOverQ(arc,Tail)) << T{1})
                     | static_cast<T>(ArcRightHandedQ(arc,Tail))
                 );
             }
             else
             {
-                const T a = static_cast<T>(workspace[c_0_pos]);
-                const T b = static_cast<T>(arc_pos);
+                const T    a      = static_cast<T>(workspace[c_0_pos]);
+                const T    b      = static_cast<T>(arc_pos);
                    
-                const T a_leap = b - a;
-                const T b_leap = (m + a) - b;
+                const T    a_leap = static_cast<T>(b - a);
+                const T    b_leap = static_cast<T>(m - a_leap);
                 
-                code[a] |= (a_leap << T{2});
+                code[a] |= static_cast<T>(a_leap << T{2});
+                
+                const bool b_overQ  = ArcOverQ(arc,Tail);
+                const bool b_rightQ = ArcRightHandedQ(arc,Tail);
                 
                 code[b] = static_cast<T>(
-                        (static_cast<T>(ArcOverQ(arc,Tail)) << T{1})
-                        | static_cast<T>(ArcRightHandedQ(arc,Tail))
-                        | static_cast<T>(b_leap << T{2})
+                    static_cast<T>(b_leap << T{2})
+                    | static_cast<T>(T(b_overQ) << T{1})
+                    | static_cast<T>(b_rightQ)
                 );
             }
         }
     );
     
-    // Now `code` contains the unrotated code.
+    // Now `code` contains the uncycled code.
+}
+
+template<bool mod_out_180Q = false, bool countQ = false, IntQ T, IntQ ExtInt>
+static Size_T LongMacLeodCode_Maximize( mptr<T> code, ExtInt a_count )
+{
+    // At the beginning, `code` contains the unrotated code.
     
-    // Next, we are looking for the rotation that makes the code lexicographically maximal.
+    // We are looking for the rotation that makes the code lexicographically maximal.
         
     [[maybe_unused]] Size_T counter = 0;
+    
+    const T m = static_cast<T>(a_count);
+    
+//    // DEBUGGING
+//    logprint("LongMacLeodCode_Maximize");
+//    logvalprint("code",OutString::FromVector(&code[0],m));
+//    TOOLS_LOGDUMP(a_count);
     
     auto greaterQ = [&counter,code,m]( T s, T t )
     {
@@ -283,10 +185,188 @@ void WriteLongMacLeodCode( mptr<T> code ) const
         for( T t = 0; t < m; ++t ) { code[t] ^= toggler; }
     }
     
+    return counter;
+}
+
+/*@brief Write the long MacLeodCode to buffer `code`; use `workspace` as scratch space.
+ *
+ * The two buffers must not overlap!
+ *
+ * @param code The output buffer. Must have enough storage for `ArcCount()` elements.
+ *
+ * @param workspace The scratch buffer. Must have enough storage for `CrossingCount()` elements.
+ */
+template<bool countQ = false, IntQ T>
+void WriteLongMacLeodCode( mptr<T> code, mptr<Int> workspace ) const
+{
+    [[maybe_unused]] constexpr auto tag = ct_string("WriteLongMacLeodCode") + "<" + to_ct_string(countQ) + "," + TypeName<T> + ">";
+
+    TOOLS_PTIMER(timer,MethodName(tag));
+
+    LongMacLeodCode_WriteUncycled(code,workspace);
+    
+    // Now `code` contains the unrotated code.
+    
+    // Next, we are looking for the rotation that makes the code lexicographically maximal.
+        
+    [[maybe_unused]]
+    Size_T counter = this->template LongMacLeodCode_Maximize<false,countQ>(code,ArcCount());
+    
     if constexpr ( countQ )
     {
         this->template SetCache<false>("MacLeodComparisonCount", counter);
     }
+}
+
+
+/*@brief Write the long MacLeodCode to buffer `code`; a scratch buffer is allocated internally. If you have to write many codes, then consider using a `WriteLongMacLeodCode( mptr<T> code, mptr<Int> workspace )` with a preallocated scratch space.
+ *
+ * @param code The output buffer. Must have enough storage for `ArcCount()` elements.
+ */
+template<bool countQ = false, IntQ T>
+void WriteLongMacLeodCode( mptr<T> code ) const
+{
+    Tensor1<Int,Int> workspace_buffer( CrossingCount() );
+    
+    this->template WriteLongMacLeodCode<countQ>(code,workspace_buffer.data());
+}
+
+
+/*!@brief For the input (maybe uncycled) long MacLeod code stored in `C_00`, write the cycled and 180-degree-modded long MacLeod codes to `C_00`, `C_10`, `C_10`, and `C_11`.
+ *
+ * We intentionally request 4 different, non-overlapping scratch space pointers so that the compiler can utilize instruction parallelism and vectorization. It is in the user's responsibility to ensure that these conditions are not violated.
+ *
+ * @param C_00 Input and output buffer. Must have room for `code_size` elements.
+ *
+ * @param C_10 Input and output buffer. Must have room for `code_size` elements.
+ *
+ * @param C_01 Input and output buffer. Must have room for `code_size` elements.
+ *
+ * @param C_11 Input and output buffer. Must have room for `code_size` elements.
+ *
+ * @param a_count Input length. (Number of arcs.)
+ */
+template<IntQ T, IntQ ExtInt>
+static void LongMacLeodCode_WriteChiralSiblings(
+    mptr<T> C_00, mptr<T> C_10, mptr<T> C_01, mptr<T> C_11, ExtInt a_count
+)
+{
+    const T m = static_cast<T>(a_count);
+    
+    for( T a = 0; a < m; ++a )
+    {
+        T a_code   = C_00[a];
+        T a_leap   = static_cast<T>(a_code >> T{2});
+        T a_bits   = static_cast<T>(a_code &  T{3});
+        
+//        TOOLS_LOGDUMP(a);
+//        TOOLS_LOGDUMP(a_code);
+//        TOOLS_LOGDUMP(a_leap);
+//        TOOLS_LOGDUMP(a_bits);
+        
+        C_10[a]    = static_cast<T>(a_code ^ T{1});
+        
+        T b_leap   = static_cast<T>(m - a_leap);   // reverse leap
+        T b        = static_cast<T>((m - T{1}) - a); // reverse traversal
+        T b_code   = static_cast<T>(static_cast<T>(b_leap << T{2}) | a_bits);
+        
+//        TOOLS_LOGDUMP(b);
+//        TOOLS_LOGDUMP(b_code);
+//        TOOLS_LOGDUMP(b_leap);
+        
+        // Beware: if a was an overarc, then b is an underarc. Therefore, we toggle also bit number 1.
+        // It does not matter if we mod out the 180-degree rotation; but this should work as expected also without modding it out.
+        C_01[b] = b_code;
+        C_11[b] = static_cast<T>(b_code ^ T{3});
+    }
+    
+//    logprint("pre");
+//    logvalprint("C_00", OutString::FromVector(C_00,m));
+//    logvalprint("C_10", OutString::FromVector(C_10,m));
+//    logvalprint("C_01", OutString::FromVector(C_01,m));
+//    logvalprint("C_11", OutString::FromVector(C_11,m));
+    
+    (void)LongMacLeodCode_Maximize<true>(C_00,m);
+    (void)LongMacLeodCode_Maximize<true>(C_10,m);
+    (void)LongMacLeodCode_Maximize<true>(C_01,m);
+    (void)LongMacLeodCode_Maximize<true>(C_11,m);
+    
+//    logprint("post");
+//    logvalprint("C_00", OutString::FromVector(C_00,m));
+//    logvalprint("C_10", OutString::FromVector(C_10,m));
+//    logvalprint("C_01", OutString::FromVector(C_01,m));
+//    logvalprint("C_11", OutString::FromVector(C_11,m));
+}
+
+/*!@brief For the input (maybe uncycled) long MacLeod code stored in `C_00`, find the lexicographically minimal one among all its chiral siblings, their cyclic permutations, and 180-degree rotations. Write the minimal code to buffer `C_00`. Use `C_10`, `C_10`, and `C_11` as scratch space.
+ *
+ * We intentionally request 4 different, non-overlapping scratch space pointers so that the compiler can utilize instruction parallelism and vectorization.
+ *
+ * @param C_00 Input and output buffer. Must have room for `code_size` elements.
+ *
+ * @param C_10 A scratch buffer. Must have room for `code_size` elements.
+ *
+ * @param C_01 A scratch buffer. Must have room for `code_size` elements.
+ *
+ * @param C_11 A scratch buffer. Must have room for `code_size` elements.
+ *
+ * @param a_count Input length. (Number of arcs.)
+ */
+template<IntQ T, IntQ ExtInt>
+static Chiral::Group LongMacLeodCode_MaximizeChiral(
+    mptr<T> C_00, mptr<T> C_10, mptr<T> C_01, mptr<T> C_11, ExtInt a_count
+)
+{
+    LongMacLeodCode_WriteChiralSiblings(C_00, C_10, C_01, C_11, a_count);
+    
+    const T m = static_cast<T>(a_count);
+    
+    auto lessQ = [m]( mptr<T> a, mptr<T> b ) -> bool
+    {
+        return std::lexicographical_compare(a, a+m, b, b+m);
+    };
+    
+    const bool m0 = lessQ(C_00,C_10);
+    const bool m1 = lessQ(C_01,C_11);
+    
+    const bool r  = lessQ(m0 ? C_10 : C_00, m1 ? C_11 : C_01);
+    
+    TOOLS_LOGDUMP(m0);
+    TOOLS_LOGDUMP(m1);
+    TOOLS_LOGDUMP(r);
+    
+    Chiral::Group g;
+    
+    if( r )
+    {
+        if( m1 )
+        {
+            copy_buffer(C_11, C_00, m);
+        }
+        else
+        {
+            copy_buffer(C_01, C_00, m);
+        }
+        g = Chiral::Transform(Chiral::Group::e,m1,r);
+    }
+    else
+    {
+        if( m0 )
+        {
+            copy_buffer(C_10, C_00, m);
+        }
+        else
+        {
+            // Nothing to be done.
+//            copy_buffer(C_00, C_00, m);
+        }
+        g = Chiral::Transform(Chiral::Group::e,m0,r);
+    }
+
+    
+    logvalprint("C_00", OutString::FromVector(C_00,m));
+    TOOLS_DUMP(g);
+    return g;
 }
 
 public:
@@ -419,9 +499,9 @@ int ReadLongMacLeodCode_Private(
         if( !A_visitedQ[a] )
         {
             const T    v               = code[a];
-            const T    v_leap          = v >> 2;
-            const bool a_right_handedQ = get_bit(v,0);
-            const bool a_overQ         = get_bit(v,1);
+            const T    v_leap          = static_cast<T>(v >> 2);
+            const bool a_right_handedQ = static_cast<T>(v & T{1});
+            const bool a_overQ         = static_cast<T>(v & T{2});
             
             if( v_leap < T(1) ) { invalid_leapQ = true; break; }
             

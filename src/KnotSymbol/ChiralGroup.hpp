@@ -14,79 +14,76 @@ namespace Knoodle
             mr = (1 << 3)  /**< Combined mirror reflection and reversal. */
         };
         
+        constexpr Group Transform( Group g, Group h )
+        {
+            switch( g )
+            {
+                case Group::e: return h;
+                case Group::m:
+                {
+                    UInt8 a = ToUnderlying(h);
+                    return Group(
+                        (get_bit(a,0)<<1) | (get_bit(a,1)<<0) | (get_bit(a,2)<<3) | (get_bit(a,3)<<2)
+                    );
+                }
+                case Group::r:
+                {
+                    UInt8 a = ToUnderlying(h);
+                    return Group(
+                        (get_bit(a,0)<<2) | (get_bit(a,1)<<3) | (get_bit(a,2)<<0) | (get_bit(a,3)<<1)
+                    );
+                }
+                case Group::mr:
+                {
+                    UInt8 a = ToUnderlying(h);
+                    return Group(
+                        (get_bit(a,0)<<3) | (get_bit(a,1)<<2) | (get_bit(a,2)<<1) | (get_bit(a,3)<<0)
+                    );
+                }
+            }
+        }
+        
+        constexpr Group Transform( Group g, bool mirrorQ, bool reverseQ )
+        {
+            if( mirrorQ )
+            {
+                if( reverseQ )
+                {
+                    return Transform(g,Group::mr);
+                }
+                else
+                {
+                    return Transform(g,Group::m);
+                }
+            }
+            else
+            {
+                if( reverseQ )
+                {
+                    return Transform(g,Group::r);
+                }
+                else
+                {
+                    return g;
+                }
+            }
+        }
+        
+        // Syntax sugar.
+        
+        constexpr Group operator*( Group g, Group h )
+        {
+            return Transform(g,h);
+        }
+        
+        constexpr Group operator/( Group g, Group h )
+        {
+            // Every element in the group is an involution, so division equals multiplication.
+            return Transform(g,h);
+        }
+        
     } // namespace Chiral
-    
-    constexpr Chiral::Group ChiralityTransform( Chiral::Group g, Chiral::Group h )
-    {
-        using Chiral::Group;
-        
-        switch( g )
-        {
-            case Group::e: return h;
-            case Group::m:
-            {
-                UInt8 a = ToUnderlying(h);
-                return Group(
-                    (get_bit(a,0)<<1) | (get_bit(a,1)<<0) | (get_bit(a,2)<<3) | (get_bit(a,3)<<2)
-                );
-            }
-            case Group::r:
-            {
-                UInt8 a = ToUnderlying(h);
-                return Group(
-                    (get_bit(a,0)<<2) | (get_bit(a,1)<<3) | (get_bit(a,2)<<0) | (get_bit(a,3)<<1)
-                );
-            }
-            case Group::mr:
-            {
-                UInt8 a = ToUnderlying(h);
-                return Group(
-                    (get_bit(a,0)<<3) | (get_bit(a,1)<<2) | (get_bit(a,2)<<1) | (get_bit(a,3)<<0)
-                );
-            }
-        }
-    }
-    
-    constexpr Chiral::Group ChiralityTransform( Chiral::Group g, bool mirrorQ, bool reverseQ )
-    {
-        using Chiral::Group;
-        
-        if( mirrorQ )
-        {
-            if( reverseQ )
-            {
-                return ChiralityTransform(g,Group::mr);
-            }
-            else
-            {
-                return ChiralityTransform(g,Group::m);
-            }
-        }
-        else
-        {
-            if( reverseQ )
-            {
-                return ChiralityTransform(g,Group::r);
-            }
-            else
-            {
-                return g;
-            }
-        }
-    }
-    
-    // Syntax sugar.
-    
-    constexpr Chiral::Group operator*( Chiral::Group g, Chiral::Group h )
-    {
-        return ChiralityTransform(g,h);
-    }
-    
-    constexpr Chiral::Group operator/( Chiral::Group g, Chiral::Group h )
-    {
-        // Every element in the group is an involution, so division equals multiplication.
-        return ChiralityTransform(g,h);
-    }
+
 
 } // namespace Knoodle
 

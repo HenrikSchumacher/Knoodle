@@ -202,8 +202,10 @@ void LoadPlantriPDCodes()
                         {
                             PDC_T pdc( pd.CachelessCopy() );
                             
+                            // TODO: We could speed this up by stopping the simplification as soon as one crossing is removed or a disconnected or split is found. Is it worth the effort?
+                            
                             // We only accept pass-reduced diagrams. But we don't run Reapr.
-                            //An instance of Reapr is sent only to prevent Simplify from creating its own instance (which will happen even if it the instance is not employed).
+                            // An instance of Reapr is sent only to prevent Simplify from creating its own instance (which will otherwise happen even if it the instance is not employed).
                             pdc.Simplify(reapr,
                                 {
                                     .compress_initialQ = false,
@@ -245,7 +247,9 @@ void LoadPlantriPDCodes()
                         };
                         
                         // TODO: How often do we find a key here that we already know?
-                        // TODO: If it happens sufficiently often, it might be worthwhile to push all the 4 diagrams below to a list if identified survivors.
+                        // TODO: If it happens sufficiently often, it might be worthwhile to push all the 4 diagrams below to a list of identified survivors.
+                        
+                        // TODO: Record only the minimum of the four keys. This shoudl reduce peek memory.
                         
                         // Handle transform {0,0} of original diagram.
                         record_survivor(pd);
