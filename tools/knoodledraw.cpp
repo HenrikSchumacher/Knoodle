@@ -2620,13 +2620,8 @@ OrthoDraw_T::Settings_T BuildSettings(const Config& config)
 {
     OrthoDraw_T::Settings_T s{};
 
-<<<<<<< HEAD
-    // Layer 1: Library defaults.
-
-=======
     // Layer 1: Library defaults
     
->>>>>>> b1accc9a9dd3fd98340834fde34ce9fa6da7eef1
     // Layer 2: Quality preset
     if (config.quality_preset)
     {
@@ -2684,11 +2679,7 @@ bool ValidateCLPSettings(const OrthoDraw_T::Settings_T& settings)
     return true;
 }
 
-<<<<<<< HEAD
 
-    
-=======
->>>>>>> b1accc9a9dd3fd98340834fde34ce9fa6da7eef1
 //==============================================================================
 // Drawing
 //==============================================================================
