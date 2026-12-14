@@ -2,8 +2,9 @@
 """study_plan.py -- write the task files for a run of the Simplify options study.
 
     python3 test/cluster/study_plan.py --out PLAN_DIR [--scale pilot|smoke] [--fingerprint]
+    python3 test/cluster/study_plan.py --out PLAN_DIR --scale views|views-smoke
 
-writes, into PLAN_DIR:
+The first form writes, into PLAN_DIR:
 
     configs/stageA.txt      Stage A: local_opt_level x compression, Reapr off
     configs/depth_eK.txt    one Reapr budget each, K = 1, 2, 4, 8 embeddings
@@ -21,6 +22,14 @@ Each task's TSV output goes where study.sh puts it, $STUDY_OUT/<run name>/.
 --scale smoke shrinks every size, for a run on a laptop with `study.sh local`.
 --fingerprint adds the Alexander check to Stage A; it needs the UMFPACK build
 (UMFPACK=1 in cluster.conf).
+
+--scale views writes the view-direction run instead (see VIEWS_SCALES below):
+a new corpus under $STUDY_OUT/corpus_views/, its stuck corpora at depths 0, 1,
+2, 4 and 8, and the paired trials of view-direction distributions on it and on
+the pilot's stuck corpora. Files: configs/depth0.txt, configs/depth_eK.txt,
+configs/views.txt, 1_generate.tasks, 2_stuck.tasks, 3_paired.tasks,
+3_paired_pilot.tasks and SUBMIT. It always fingerprints, so it needs the
+UMFPACK build. --scale views-smoke is the same at laptop sizes.
 
 See docs/simplify-defaults-study.md, section 5, for the design behind it.
 """
@@ -119,14 +128,14 @@ def stage_b_configs():
     ]
 
 
-def corpus(family, label):
+def corpus(family, label, root="corpus"):
     # ${STUDY_OUT:?} makes the task fail if STUDY_OUT is unset, rather than
     # (in the generate task's rm -rf) pointing somewhere else.
-    return f"${{STUDY_OUT:?}}/corpus/{family}/{label}"
+    return f"${{STUDY_OUT:?}}/{root}/{family}/{label}"
 
 
-def generate_task(family, label, param, count, seed):
-    c = corpus(family, label)
+def generate_task(family, label, param, count, seed, root="corpus"):
+    c = corpus(family, label, root)
     head = f"rm -rf {c} && mkdir -p {c}/xyz && cd {c}/xyz && "
     project = (f"$STUDY_BIN/simplify_study project --out-dir {c}/pd --seed {seed} "
                f"--family {family}")
@@ -158,10 +167,150 @@ def files_or_stop(glob, missing_status, limit=None):
     return s
 
 
+# The view-direction run (docs/simplify-defaults-study.md, "Today's sampler with
+# a per-diagram scaling"). On the laptop, uniform view directions with a
+# per-diagram scaling beat today's sampler, but each band above 300 crossings
+# rested on three source knots, and box knots had nothing between 170 and 13k
+# stuck crossings. This run generates more source knots, two box sizes in that
+# gap among them, makes their stuck corpora, and runs the paired trials on
+# them and on the pilot's stuck corpora. Its corpus has its own root, so the
+# pilot's is untouched (a generate task starts with rm -rf).
+#
+# Sizes: (label, generator parameter, samples, per_sample). per_sample gives
+# each sample its own tasks in phases 2 and 3, for the sizes where one sample
+# takes most of an hour: a box L = 52 sample takes 10-30 minutes per Reapr
+# depth to simplify (pilot, 2026-12-10), and its stuck diagram (13k-39k
+# crossings) about an hour of paired trials. At L = 36 (stuck diagrams of
+# 3k-7k crossings) depth 8 took 30-100 s and the trials about 1 s per
+# embedding on the laptop; L = 24 leaves 500-950 crossings.
+VIEWS_ROOT = "corpus_views"
+VIEWS_SCALES = {
+    "views": {
+        "box":         [("L16", 16, 30, False), ("L24", 24, 20, False),
+                        ("L36", 36, 12, False), ("L52", 52, 12, True)],
+        "equilateral": [("n6200", 6200, 30, False), ("n410000", 410000, 12, False)],
+    },
+    "views-smoke": {
+        "box":         [("L8", 8, 2, False), ("L12", 12, 2, True)],
+        "equilateral": [("n300", 300, 2, False), ("n1000", 1000, 2, False)],
+    },
+}
+# The pilot's stuck corpora (under corpus/) that also get the paired trials:
+# (family, size, samples, per_sample). Their source knots add to the new ones.
+VIEWS_PILOT = {
+    "views": [("box", "L16", 10, False), ("box", "L52", 3, True),
+              ("equilateral", "n6200", 10, False), ("equilateral", "n410000", 3, False)],
+    "views-smoke": [],
+}
+VIEWS_RELABELINGS = 4
+VIEWS_EMBEDDINGS = 12
+VIEWS_ROTATIONS = 25
+VIEWS_DEPTHS = ["lol0_t0"] + [f"reapr_e{k}" for k in DEPTHS]
+STEM = {"box": "box", "equilateral": "eq"}   # generate_task's file names
+
+
+def views_configs():
+    """The distributions compared, all with --shared-embeddings (only directions= differs)."""
+    return [
+        "# Paired view-direction trials: every configuration sees the same embeddings",
+        "# and random draws (simplify_study reapr --shared-embeddings).",
+        "# today is Simplify's own sampler: Reapr::RandomRotation, scaling 1.",
+        "today",
+        "# Uniform view directions with a per-diagram scaling S = min(1, C n^-A).",
+        "size_1_0.5 directions=size:1:0.5",
+        "size_3_0.7 directions=size:3:0.7",
+        "size_10_0.85 directions=size:10:0.85",
+        "# Uniform view directions with a fixed scaling.",
+        "acg_0.01 directions=acg:0.01",
+        "# Today's sampler with the per-diagram scaling: the one-part change.",
+        "reaprsize_1_0.5 directions=reaprsize:1:0.5",
+    ]
+
+
+def views_plan(out, scale, write):
+    write("configs/depth0.txt", ["# Depth 0: the library defaults, Reapr off.", "lol0_t0"])
+    for k in DEPTHS:
+        write(f"configs/depth_e{k}.txt", depth_config(k))
+    write("configs/views.txt", views_configs())
+
+    def paired(c, depth, glob, seed, family):
+        return (files_or_stop(f"{c}/stuck/{depth}/{glob}", 0)
+                + f"$STUDY_BIN/simplify_study reapr --configs {out}/configs/views.txt "
+                f"--seed {seed} --relabelings {VIEWS_RELABELINGS} --embeddings {VIEWS_EMBEDDINGS} "
+                f"--rotations {VIEWS_ROTATIONS} --family {family} --fingerprint --shared-embeddings "
+                f"\"${{f[@]}}\"")
+
+    def paired_tasks(c, family, label, count, per_sample, seed):
+        # One task per depth, or per (sample, depth). Each sample's stuck
+        # summands are <stem>_<sample>_s<k>.pd; no stuck diagrams is a result,
+        # so a task that finds none exits 0.
+        lines = []
+        for depth in VIEWS_DEPTHS:
+            if per_sample:
+                for i in range(1, count + 1):
+                    lines.append(paired(c, depth, f"{STEM[family]}_{label}_{i}_s*.pd", seed, family))
+            else:
+                lines.append(paired(c, depth, "*.pd", seed, family))
+        return lines
+
+    gen, stuck, pairs, pilot = [], [], [], []
+    for fi, family in enumerate(VIEWS_SCALES[scale]):
+        for si, (label, param, count, per_sample) in enumerate(VIEWS_SCALES[scale][family]):
+            # New seeds: 10000s, where the pilot's are 1000s.
+            seed = 10000 * (fi + 1) + si + 1
+            c = corpus(family, label, VIEWS_ROOT)
+            gen.append(f"# {family} {label}: {count} samples")
+            gen.append(generate_task(family, label, param, count, seed, VIEWS_ROOT))
+
+            # The stuck corpora: one Simplify run per sample and depth, timing
+            # not wanted (--warmups 0, --relabelings 1). Depth 0 is the pass
+            # phase alone and takes seconds even at L = 52.
+            def stuck_task(cfg, name, glob):
+                return (files_or_stop(f"{c}/pd/{glob}", 1)
+                        + f"$STUDY_BIN/simplify_study time --configs {out}/configs/{cfg} "
+                        f"--seed {seed} --relabelings 1 --warmups 0 --family {family} "
+                        f"--write-stuck {c}/stuck --stuck-config {name} --fingerprint \"${{f[@]}}\"")
+            stuck.append(f"# {family} {label}")
+            stuck.append(stuck_task("depth0.txt", "lol0_t0", "*.pd"))
+            for k in DEPTHS:
+                if per_sample:
+                    for i in range(1, count + 1):
+                        stuck.append(stuck_task(f"depth_e{k}.txt", f"reapr_e{k}",
+                                                f"{STEM[family]}_{label}_{i}.pd"))
+                else:
+                    stuck.append(stuck_task(f"depth_e{k}.txt", f"reapr_e{k}", "*.pd"))
+
+            pairs.append(f"# {family} {label}")
+            pairs += paired_tasks(c, family, label, count, per_sample, seed)
+
+    for pi, (family, label, count, per_sample) in enumerate(VIEWS_PILOT[scale]):
+        seed = 20001 + pi
+        pilot.append(f"# pilot corpus: {family} {label}")
+        pilot += paired_tasks(corpus(family, label), family, label, count, per_sample, seed)
+
+    head = [f"# Generated by study_plan.py --scale {scale}."]
+    write("1_generate.tasks", head + gen)
+    write("2_stuck.tasks", head + stuck)
+    write("3_paired.tasks", head + pairs)
+    write("3_paired_pilot.tasks", head + (pilot or ["# (none at this scale)"]))
+    write("SUBMIT", [
+        "# Run from the Knoodle checkout, after `test/cluster/study.sh build` (UMFPACK=1).",
+        "# Phases 1-3 run in order; the pilot corpora's trials need nothing new and start at once.",
+        f"test/cluster/study.sh submit {out}/1_generate.tasks {scale}_generate",
+        f"test/cluster/study.sh submit {out}/2_stuck.tasks {scale}_stuck {scale}_generate",
+        f"test/cluster/study.sh submit {out}/3_paired.tasks {scale}_paired {scale}_stuck",
+    ] + ([f"test/cluster/study.sh submit {out}/3_paired_pilot.tasks {scale}_paired_pilot"] if pilot else []) + [
+        f"# Then: python3 test/cluster/views_report.py {out}/configs/views.txt "
+        f"$STUDY_OUT/{scale}_paired" + (f" $STUDY_OUT/{scale}_paired_pilot" if pilot else ""),
+        "# On a laptop, `local` instead of `submit`, without the last argument.",
+    ])
+    return ["1_generate.tasks", "2_stuck.tasks", "3_paired.tasks", "3_paired_pilot.tasks"]
+
+
 def main(argv):
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("--out", required=True, help="the plan directory to write")
-    p.add_argument("--scale", choices=sorted(SCALES), default="pilot")
+    p.add_argument("--scale", choices=sorted(SCALES) + sorted(VIEWS_SCALES), default="pilot")
     p.add_argument("--fingerprint", action="store_true",
                    help="Alexander check in Stage A (needs the UMFPACK build)")
     a = p.parse_args(argv)
@@ -172,6 +321,15 @@ def main(argv):
     def write(name, lines):
         with open(os.path.join(out, name), "w") as f:
             f.write("\n".join(lines) + "\n")
+
+    def task_count(name):
+        with open(os.path.join(out, name)) as f:
+            return sum(1 for line in f if line.strip() and not line.lstrip().startswith("#"))
+
+    if a.scale in VIEWS_SCALES:
+        names = views_plan(out, a.scale, write)
+        print(f"wrote {out}: " + ", ".join(f"{task_count(n)} in {n}" for n in names))
+        return 0
 
     write("configs/stageA.txt", stage_a_configs())
     for k in DEPTHS:
@@ -222,12 +380,8 @@ def main(argv):
         "# On a laptop, `local` instead of `submit`, without the last argument.",
     ])
 
-    def count(name):
-        with open(os.path.join(out, name)) as f:
-            return sum(1 for line in f if line.strip() and not line.lstrip().startswith("#"))
-
-    print(f"wrote {out}: {count('1_generate.tasks')} generate, {count('2_stageA.tasks')} Stage A "
-          f"and {count('3_stageB.tasks')} Stage B tasks")
+    print(f"wrote {out}: {task_count('1_generate.tasks')} generate, {task_count('2_stageA.tasks')} Stage A "
+          f"and {task_count('3_stageB.tasks')} Stage B tasks")
     return 0
 
 

@@ -655,11 +655,65 @@ sweep move by up to 30%: `size` 1:0.5 at 100–300 went from 2.65 to 3.18, and `
     reaches 1,000.
 
 **Next (proposed):**
-1. **The cluster run,** with `--shared-embeddings` over all the box L = 52 and equilateral
-   n = 410,000 stuck diagrams. Specs: today; uniform rotations with `size` 1:0.5, 3:0.7 and
-   10:0.85; `acg` 0.01; and `reaprsize` 1:0.5. It needs JHC's OK.
+1. **The cluster run,** with `--shared-embeddings`. Specs: today; uniform rotations with `size`
+   1:0.5, 3:0.7 and 10:0.85; `acg` 0.01; and `reaprsize` 1:0.5. It needs JHC's OK. Planned in
+   the next section: it needs new source knots, not just the pilot's stuck diagrams.
 2. **End-to-end.** Stage C: the whole of Simplify, uniform rotations with the size rule
    against today's defaults.
+
+### The view-direction cluster run (planned 2026-12-13, not submitted)
+
+**Why new knots.** The laptop sweep above already covered every pilot stuck diagram with 30 or
+more crossings at n = 410,000 (4 relabelings × 12 embeddings × 25 rotations), and all 15 at box
+L = 52 (1 × 4 × 10). Rerunning them on the cluster would narrow the per-diagram intervals but not
+the source-knot ones, which is where the large bands are weak: three knots each. The pilot also
+has a hole in the box sizes. L = 16 leaves at most 170 stuck crossings and L = 52 leaves 13k–39k,
+so above 300 crossings the bands confound size with family.
+
+**The run** (`study_plan.py --scale views`, new corpus under `$STUDY_OUT/corpus_views/`, seeds
+10001 and up, so the pilot's corpus is untouched):
+
+| corpus | new source knots | stuck crossings | note |
+|---|---|---|---|
+| box L = 16 | 30 | ≤ 170 | |
+| box L = 24 | 20 | 500–950 (laptop, 2 knots) | new size |
+| box L = 36 | 12 | 2.9k–6.6k (laptop, 2 knots) | new size |
+| box L = 52 | 12 | 13k–39k | one task per sample |
+| equilateral n = 6,200 | 30 | ≤ 140 | |
+| equilateral n = 410,000 | 12 | 29–3.2k, ~25 summands of 30+ per knot and depth | |
+| pilot stuck corpora (L = 16, 52; n = 6,200, 410,000) | 3–10 each | as above | trials only |
+
+1. **Generate** (6 tasks): as the pilot. n = 410,000 is the slow one, about 11 minutes a sample,
+   so about 2.2 hours for this phase.
+2. **Stuck corpora** (74 tasks): one Simplify run per sample and depth, `--relabelings 1
+   --warmups 0 --fingerprint`: depth 0 (Reapr off), then Reapr budgets of 1, 2, 4 and 8
+   embeddings. L = 52 runs took 11–27 minutes each in the pilot, so each L = 52 sample gets its
+   own tasks. L = 36 took 30–100 s at depth 8 on the laptop.
+3. **Paired trials** (85 tasks, plus 30 on the pilot corpora that can start at once):
+   `simplify_study reapr --shared-embeddings --fingerprint`, 4 relabelings × 12 embeddings ×
+   25 rotations, the six specs above (`configs/views.txt`). One task per depth, and per sample at
+   L = 52.
+4. **Report:** `test/cluster/views_report.py`, the laptop analysis made path-agnostic. It takes
+   each diagram's source knot from its path, so the pilot's knots and the new ones stay apart,
+   and exits 1 on any fingerprint disagreement or failed task. On the laptop sweep's L = 16 and
+   n = 6,200 output it gives the same rates and ratios as `analyze_crn2.py`.
+
+**Cost (estimated from the pilot and the laptop):**
+- About 16 CPU-hours for the stuck corpora, nearly all at L = 52.
+- About 95 for the paired trials. Of that, about 90 is the 75 L = 52 diagrams, at roughly 90 s
+  per embedding for all six specs (36 s on the laptop for eight specs with 10 rotations).
+- Wall clock about 5–7 hours if the queue runs some 100 single-core tasks at once.
+- Memory: under 1 GB per task in the pilot's Stage A at L = 52. The request stays at 16 GB, as
+  in the pilot.
+
+**Before submitting (each step on the cluster needs JHC's OK):**
+1. Push `simplify-study`. On sapelo2, update `~/simplify-study/Knoodle` to it and drop the local
+   Tensors patch: the pinned Tensors has Henrik's UMFPACK leak fix. Keep the pilot's binaries as
+   `bin_pilotB_5bd07cb4`.
+2. Build on a Milan node (`study.sh build`, UMFPACK=1). Use a conf with `STUDY_TIME=12:00:00`,
+   `STUDY_MEM=16G` and `EXCLUSIVE=0`.
+3. Run `--scale views-smoke` through `study.sh submit` (a few minutes; it ran clean with
+   `study.sh local` on the laptop), then the four arrays in `plan_views/SUBMIT`.
 
 ### What the smoke tests found (laptop, 2026-12-09)
 
