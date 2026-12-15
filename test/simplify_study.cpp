@@ -73,14 +73,32 @@
  *       embedding with z multiplied by the S that zgrid:G computes from it
  *       (rows labelled zgrid:G in the scaling column).
  *
+ *   simplify_study embed-check --configs CFG --seed S [--embeddings 3] PDFILE...
+ *       For Stage C's checks. For each PD file and configuration, one Reapr
+ *       built as Simplify builds it embeds the compressed diagram
+ *       --embeddings times in a row, as Rattle does with a stuck diagram, and
+ *       prints the time and a hash of each embedding's coordinates (FNV-1a
+ *       over their bytes). Equal hashes within a configuration mean Reapr
+ *       built the same embedding every time. Different hashes between two
+ *       configurations that differ in one solver key mean that key reached a
+ *       different solver; equal ones, between Bends_MCF and
+ *       Bends_MCF_Simplex say, that the two name the same solver.
+ *
  * Configuration file: one configuration per line, `name key=value ...`, with
  * `#` comments. Unset keys keep the library defaults (Simplify_Args_T{}).
+ * PR #72 changed three of them (permute_randomQ and randomize_virtual_edgesQ
+ * true -> false, randomize_bends 2 -> 0); configurations written before it
+ * was merged into this branch assumed the old ones, so set them explicitly.
  * Keys: local_opt_level, compress_initialQ, compressQ, compression_threshold,
  * permute_randomQ, scaling, z_grid_size, randomize_bends,
- * randomize_virtual_edgesQ, energy (TV, TV_MCF, Dirichlet, Bending, Height,
- * TV_CLP), compaction_method (TopologicalNumbering, TopologicalOrdering,
- * Length_MCF, Length_CLP, AreaAndLength_CLP), embedding_trials,
- * rotation_trials, disconnectQ, splitQ, rerouteQ, canonicalizeQ.
+ * randomize_virtual_edgesQ, energy (TV, TV_MCF, TV_MCF_Simplex,
+ * TV_MCF_RelaxIV, Dirichlet, Bending, Height, TV_CLP), compaction_method
+ * (TopologicalNumbering, TopologicalOrdering, Length_MCF, Length_MCF_Simplex,
+ * Length_MCF_RelaxIV, Length_CLP, AreaAndLength_CLP), bend_method (Bends_MCF,
+ * Bends_MCF_Simplex, Bends_MCF_RelaxIV, Bends_CLP), layout (Orthogonal,
+ * Rectangular, NorthEast), embedding_trials, rotation_trials, disconnectQ,
+ * splitQ, rerouteQ, canonicalizeQ. The plain MCF names (TV, TV_MCF,
+ * Length_MCF, Bends_MCF) mean the library's default solver, MCFSimplex.
  * Booleans are 0/1 or false/true. Stage B also takes `directions=` (reapr,
  * reapr:S, reaprsize:C:A, uniform, acg:S, logmix:LO:HI, widen:S0:F, size:C:A,
  * sizemix:C:A:W, zgrid:G; see
@@ -150,6 +168,8 @@ using PRNG_T     = Knoodle::PRNG_T;
 using Args_T     = PDC_T::Simplify_Args_T;
 using Energy_T   = PDC_T::Energy_T;
 using Compact_T  = PDC_T::Compaction_T;
+using Bend_T     = PDC_T::BendMethod_T;
+using Layout_T   = PDC_T::Layout_T;
 using Sampler_T  = Knoodle::ActionAngleSampler<Real, Int, PRNG_T, true>;
 
 namespace fs = std::filesystem;
@@ -239,7 +259,7 @@ Options ParseCommandLine(int argc, char** argv)
     // Options that are flags (take no value).
     static const std::vector<std::string> kFlags = { "fingerprint", "shared-embeddings" };
 
-    if (argc < 2) { Die("usage: simplify_study {gen-equilateral|project|time|reapr|equivalence} [options] [files]"); }
+    if (argc < 2) { Die("usage: simplify_study {gen-equilateral|project|time|reapr|equivalence|embed-check} [options] [files]"); }
     Options o;
     o.mode = argv[1];
     for (int i = 2; i < argc; ++i)
@@ -371,6 +391,8 @@ std::optional<Energy_T> ParseEnergy(std::string_view s)
     if (s == "TV")        { return Energy_T::TV; }
     if (s == "TV_MCF")    { return Energy_T::TV_MCF; }
     if (s == "TV_CLP")    { return Energy_T::TV_CLP; }
+    if (s == "TV_MCF_Simplex") { return Energy_T::TV_MCF_Simplex; }
+    if (s == "TV_MCF_RelaxIV") { return Energy_T::TV_MCF_RelaxIV; }
     if (s == "Dirichlet") { return Energy_T::Dirichlet; }
     if (s == "Bending")   { return Energy_T::Bending; }
     if (s == "Height")    { return Energy_T::Height; }
@@ -384,6 +406,25 @@ std::optional<Compact_T> ParseCompaction(std::string_view s)
     if (s == "Length_MCF")           { return Compact_T::Length_MCF; }
     if (s == "Length_CLP")           { return Compact_T::Length_CLP; }
     if (s == "AreaAndLength_CLP")    { return Compact_T::AreaAndLength_CLP; }
+    if (s == "Length_MCF_Simplex")   { return Compact_T::Length_MCF_Simplex; }
+    if (s == "Length_MCF_RelaxIV")   { return Compact_T::Length_MCF_RelaxIV; }
+    return std::nullopt;
+}
+
+std::optional<Bend_T> ParseBendMethod(std::string_view s)
+{
+    if (s == "Bends_MCF")         { return Bend_T::Bends_MCF; }
+    if (s == "Bends_CLP")         { return Bend_T::Bends_CLP; }
+    if (s == "Bends_MCF_Simplex") { return Bend_T::Bends_MCF_Simplex; }
+    if (s == "Bends_MCF_RelaxIV") { return Bend_T::Bends_MCF_RelaxIV; }
+    return std::nullopt;
+}
+
+std::optional<Layout_T> ParseLayout(std::string_view s)
+{
+    if (s == "Orthogonal")  { return Layout_T::Orthogonal; }
+    if (s == "Rectangular") { return Layout_T::Rectangular; }
+    if (s == "NorthEast")   { return Layout_T::NorthEast; }
     return std::nullopt;
 }
 
@@ -426,6 +467,20 @@ bool SetKey(Args_T& a, std::string_view key, std::string_view v)
         auto c = ParseCompaction(v);
         if (!c) { return false; }
         a.compaction_method = *c;
+        return true;
+    }
+    if (key == "bend_method")
+    {
+        auto b = ParseBendMethod(v);
+        if (!b) { return false; }
+        a.bend_method = *b;
+        return true;
+    }
+    if (key == "layout")
+    {
+        auto l = ParseLayout(v);
+        if (!l) { return false; }
+        a.layout = *l;
         return true;
     }
     return false;
@@ -486,7 +541,9 @@ Reapr_T MakeReapr(const Args_T& args, std::uint64_t seed, std::uint64_t stream)
     Reapr_T reapr ({
         .permute_randomQ     = args.permute_randomQ,
         .energy              = args.energy,
-        .ortho_draw_settings = {
+        .ortho_draw_settings = {   // as Simplify(args) builds it
+            .bend_method              = args.bend_method,
+            .layout                   = args.layout,
             .randomize_bends          = args.randomize_bends,
             .randomize_virtual_edgesQ = args.randomize_virtual_edgesQ,
             .compaction_method        = args.compaction_method
@@ -1291,6 +1348,55 @@ int Equivalence(const Options& o)
     return status;
 }
 
+// FNV-1a, 64 bits, over the bytes of n doubles.
+std::uint64_t HashDoubles(const Real* x, std::size_t n)
+{
+    std::uint64_t h = 14695981039346656037ull;
+    const auto* b = reinterpret_cast<const unsigned char*>(x);
+    for (std::size_t i = 0; i < n * sizeof(Real); ++i)
+    {
+        h ^= b[i];
+        h *= 1099511628211ull;
+    }
+    return h;
+}
+
+int EmbedCheck(const Options& o)
+{
+    const std::vector<Config> configs = ReadConfigs(o.Get("configs"));
+    const auto seed       = o.Required<std::uint64_t>("seed");
+    const Int  embeddings = o.Number<Int>("embeddings", 3);
+    if (embeddings < 1) { Die("need --embeddings >= 1"); }
+
+    std::cout << "file\tconfig\tembedding\tin_crossings\tedges\tembed_seconds\thash\n";
+    for (const std::string& file : o.files)
+    {
+        const PDC_T input = LoadOneDiagram(file);
+        PD_T pd = input.Diagram(0);
+        // As Rattle does: Reapr's Embedding needs a compressed diagram when
+        // permute_randomQ is false (src/PlanarDiagramComplex/Simplify.hpp).
+        pd.Compress();
+        const std::string stem = Stem(file);
+        for (const Config& c : configs)
+        {
+            Reapr_T reapr = MakeReapr(c.args, seed, Stream(stem, 0, 2));
+            for (Int e = 0; e < embeddings; ++e)
+            {
+                const double t0 = Now();
+                LinkEmb_T emb = reapr.Embedding(pd);
+                const auto x = Coordinates(emb);
+                const double seconds = Now() - t0;
+                char hex[17];
+                std::snprintf(hex, sizeof hex, "%016llx",
+                              static_cast<unsigned long long>(HashDoubles(x.data(), static_cast<std::size_t>(emb.EdgeCount()) * 3)));
+                std::cout << file << "\t" << c.name << "\t" << e << "\t" << pd.CrossingCount() << "\t"
+                          << emb.EdgeCount() << "\t" << seconds << "\t" << hex << "\n" << std::flush;
+            }
+        }
+    }
+    return 0;
+}
+
 } // namespace
 
 int main(int argc, char** argv)
@@ -1301,5 +1407,6 @@ int main(int argc, char** argv)
     if (o.mode == "time")            { return Time(o); }
     if (o.mode == "reapr")           { return ReaprTrials(o); }
     if (o.mode == "equivalence")     { return Equivalence(o); }
-    Die("unknown mode " + o.mode + " (gen-equilateral, project, time, reapr, equivalence)");
+    if (o.mode == "embed-check")     { return EmbedCheck(o); }
+    Die("unknown mode " + o.mode + " (gen-equilateral, project, time, reapr, equivalence, embed-check)");
 }

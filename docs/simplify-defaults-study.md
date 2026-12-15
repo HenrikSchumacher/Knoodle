@@ -1013,7 +1013,7 @@ aside in a git stash.
 - **Summary figure** (one slide, house style): `test/cluster/study_summary_fig.py
   zgrid_report.txt views_report.txt OUT.svg`. A copy is in `$STUDY_OUT/study_summary.png`.
 
-### Stage C: solver × randomization (designed 2026-12-14; not yet run)
+### Stage C: solver × randomization (designed 2026-12-14; built and checked 2026-12-15)
 
 **Why one more run.** Stage B measured the speed of one Reapr retry on stuck diagrams. It did not
 measure three things:
@@ -1099,7 +1099,8 @@ is false.
    number.
 2. **End to end** (`simplify_study time`, whole knots). Fresh samples with new seeds, every family
    and size of section 2, three relabelings each. For each arm:
-   - wall time, and Reapr's share of it (the Tools profiler);
+   - wall time (the harness times the whole of Simplify; Reapr's own cost comes from the retries
+     layer);
    - final crossings and summands;
    - unknots recognised;
    - diagrams left stuck;
@@ -1107,18 +1108,43 @@ is false.
 
    Fingerprint every output (section 4).
 
-**Before it runs.**
+**Built (2026-12-14/15).**
 
-- Build on PR #72's code: merge `ortho_draw_layout3` into `simplify-study`. Study branches may carry
-  `src/` changes; nothing here goes to `main`.
-- The harness's config parser needs a `bend_method` key, the new names for `energy`
-  (TV_MCF_Simplex, TV_MCF_RelaxIV) and `compaction_method` (Length_MCF_Simplex, Length_MCF_RelaxIV),
-  and `layout`. `permute_randomQ` and `randomize_virtual_edgesQ` are already keys.
-- Laptop checks:
-  - with both randomizations off, two embeddings of one diagram are identical;
-  - each solver key reaches its solver;
-  - a smoke run of all four arms on a few diagrams.
-- Then the cluster, with JHC's OK.
+- PR #72's branch `ortho_draw_layout3` is merged into `simplify-study` (96d623fb). Its Tensors pin
+  already contains the leak fix this branch had pinned. Nothing here goes to `main`.
+- The harness takes `bend_method` (Bends_MCF, Bends_MCF_Simplex, Bends_MCF_RelaxIV, Bends_CLP),
+  `layout`, and the new `energy` (TV_MCF_Simplex, TV_MCF_RelaxIV) and `compaction_method`
+  (Length_MCF_Simplex, Length_MCF_RelaxIV) names. Its Reapr now gets `bend_method` and `layout` as
+  Simplify's does; before, it would have dropped them.
+- `simplify_study embed-check` embeds a diagram several times with one Reapr, as Rattle does, and
+  hashes each embedding's coordinates.
+- `study_plan.py --scale stagec` writes the run. The arms are `rand_simplex` (C1), `fixed_simplex`
+  (C2), `rand_relaxiv` (C3) and `fixed_relaxiv` (C4), in `configs/stagec.txt`. Every arm sets every
+  key that differs between arms or that PR #72 changed in `Simplify_Args_T`.
+
+**Checks (laptop, 2026-12-15).** `embed-check` on six stuck diagrams of 61 to 15,383 crossings,
+three embeddings each:
+
+- With both randomizations off, all three embeddings of every diagram were identical, under both
+  solvers. With them on, all three differed.
+- Bends_MCF, Length_MCF and TV gave the same embeddings as the `_Simplex` names: the plain names are
+  MCFSimplex. Switching any one of the three solves to RelaxIV changed the embedding of every
+  diagram, so each key reaches its solver.
+- Seconds per embedding at 13–15k crossings: 0.38–0.51 with MCFSimplex, 0.06–0.08 with RelaxIV for
+  all three. Nearly all of the saving is in the levels (TV_MCF_RelaxIV alone: 0.06–0.08); RelaxIV
+  for the bends or the compaction alone saves nothing measurable.
+
+The smoke plan (`--scale stagec-smoke`: 25 retry tasks on the views-smoke corpora, 5 generate and
+6 end-to-end tasks, box, equilateral and PolyFold) ran on the laptop with every task exiting 0:
+54,430 fingerprinted projections, 0 mismatches. In the retries, the 8 embeddings of each
+relabeling had one shape (length, width, levels) in all 80 relabelings under the fixed arms, and
+more than one in 75 and 76 of 80 under the random arms. In the end-to-end runs every arm and relabeling of each knot
+gave the same fingerprint.
+
+**Running it.** 180 retry tasks (140 on the views run's corpora, 40 on the pilot's; L52 and n410000
+one task per sample and depth), 7 generate tasks and 40 end-to-end tasks (L36, L52 and n410000 one
+per sample). The retries start at once; the end-to-end tasks wait for the fresh samples and get a
+48-hour limit. The views run's L52 Simplify runs peaked at 504 MiB.
 
 **What it decides.** Which solver, and whether to randomize, go into the proposal to Henrik with the
 new `RandomRotation`, bends 0 and `z_grid_size` = 20. The end-to-end numbers are the demo for merging
