@@ -1146,6 +1146,13 @@ one task per sample and depth), 7 generate tasks and 40 end-to-end tasks (L36, L
 per sample). The retries start at once; the end-to-end tasks wait for the fresh samples and get a
 48-hour limit. The views run's L52 Simplify runs peaked at 504 MiB.
 
+`test/cluster/stagec_report.py RUN_DIR...` reports both layers (it tells them apart by the task files'
+headers). The retries finished on 2026-12-15 with every task exiting 0. Six end-to-end tasks (box L52
+samples 2–6 and 11) were caught in a cluster-wide SLURM suspension that began at about 10:29Z. The
+harness times runs by the wall clock, so the run each task was in the middle of carries the pause.
+Those six runs are listed in `$STUDY_OUT/stagec_e2e/untimed_runs.tsv`. The report leaves those knot
+and relabeling pairs out of every arm's timing and keeps them for outcomes and fingerprints.
+
 **What it decides.** Which solver, and whether to randomize, go into the proposal to Henrik with the
 new `RandomRotation`, bends 0 and `z_grid_size` = 20. The end-to-end numbers are the demo for merging
 the new defaults. If randomization matters, a follow-up separates relabeling from virtual-edge
