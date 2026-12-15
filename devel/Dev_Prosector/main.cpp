@@ -124,20 +124,20 @@ int main()
     
     
     
-//    TOOLS_DUMP(Stringy<std::string>);
-//    TOOLS_DUMP(Stringy<std::string &>);
-//    TOOLS_DUMP(Stringy<const std::string &>);
-//    TOOLS_DUMP(Stringy<std::string &&>);
+//    TOOLS_DUMP(StringyQ<std::string>);
+//    TOOLS_DUMP(StringyQ<std::string &>);
+//    TOOLS_DUMP(StringyQ<const std::string &>);
+//    TOOLS_DUMP(StringyQ<std::string &&>);
 //
-//    TOOLS_DUMP(Stringy<OutString>);
-//    TOOLS_DUMP(Stringy<OutString &>);
-//    TOOLS_DUMP(Stringy<const OutString &>);
-//    TOOLS_DUMP(Stringy<OutString &&>);
+//    TOOLS_DUMP(StringyQ<OutString>);
+//    TOOLS_DUMP(StringyQ<OutString &>);
+//    TOOLS_DUMP(StringyQ<const OutString &>);
+//    TOOLS_DUMP(StringyQ<OutString &&>);
 //
-//    TOOLS_DUMP(Stringy<int>);
-//    TOOLS_DUMP(Stringy<int &>);
-//    TOOLS_DUMP(Stringy<const int &>);
-//    TOOLS_DUMP(Stringy<int &&>);
+//    TOOLS_DUMP(StringyQ<int>);
+//    TOOLS_DUMP(StringyQ<int &>);
+//    TOOLS_DUMP(StringyQ<const int &>);
+//    TOOLS_DUMP(StringyQ<int &&>);
     
     
 }

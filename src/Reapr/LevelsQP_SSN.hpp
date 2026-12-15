@@ -96,7 +96,7 @@ Tensor1<Real,Int> LevelsQP_SSN_LevelsAndLagrangeMultipliers(
         
         if( umfpack.NumericStatus() != UMFPACK_OK )
         {
-            eprint(MethodName("LevelsQP_SSN_LevelsAndLagrangeMultipliers")+": Aborting because numeric factorization failed.");
+            Msgr::eprint("LevelsQP_SSN_LevelsAndLagrangeMultipliers", "Aborting because numeric factorization failed.");
             
             return Tensor1<Real,Int>();
         }
@@ -150,7 +150,7 @@ Tensor1<Real,Int> LevelsQP_SSN_LevelsAndLagrangeMultipliers(
         
         if( (phi_tau > (Real(1) - settings.armijo_slope * tau) * phi_0) && (SSN_b_iter >= settings.SSN_max_b_iter) )
         {
-            wprint(MethodName("LevelsQP_SSN_LevelsAndLagrangeMultipliers")+": Maximal number of backtrackings reached.");
+            Msgr::wprint("LevelsQP_SSN_LevelsAndLagrangeMultipliers", "Maximal number of backtrackings reached.");
             
             TOOLS_DDUMP( SSN_iter );
             TOOLS_DDUMP( u.FrobeniusNorm() );
@@ -168,7 +168,7 @@ Tensor1<Real,Int> LevelsQP_SSN_LevelsAndLagrangeMultipliers(
     
     if( (phi_0 > threshold) && (SSN_iter >= settings.SSN_max_iter))
     {
-        wprint(MethodName("LevelsQP_SSN_LevelsAndLagrangeMultipliers")+": Maximal number of iterations reached without reaching the stopping criterion.");
+        Msgr::wprint("LevelsQP_SSN_LevelsAndLagrangeMultipliers", ": Maximal number of iterations reached without reaching the stopping criterion.");
     }
     
     return x;
@@ -206,8 +206,7 @@ Sparse::MatrixCSR<R,I,J,Sequential> LevelsQP_SSN_Matrix( cref<PD_T> pd ) const
         }
         default:
         {
-            wprint(MethodName("LevelsQP_SSN_Matrix")+": Energy flag " + ToString(settings.energy) + " is unknown or invalid for LevelsQP_SSN_Matrix. Returning empty matrix." );
-            
+            Msgr::wprint("LevelsQP_SSN_Matrix", "Energy flag ", ToString(settings.energy), " is unknown or invalid for LevelsQP_SSN_Matrix. Returning empty matrix." );
 
             return Sparse::MatrixCSR<R,I,J,Sequential>();
         }

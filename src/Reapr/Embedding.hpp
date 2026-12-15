@@ -17,7 +17,7 @@ LinkEmbedding_T Embedding( cref<PD_T> pd, Matrix_T && A )
     
     if( pd.DiagramComponentCount() > Int(1) )
     {
-        eprint(MethodName("Embedding") + ": input diagram has " + ToString(pd.DiagramComponentCount()) + " > 1 diagram components. Split it first.");
+        Msgr::eprint("Embedding", "input diagram has ", pd.DiagramComponentCount(), " > 1 diagram components. Split it first.");
         return LinkEmbedding_T();
     }
     

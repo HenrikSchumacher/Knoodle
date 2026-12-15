@@ -1,14 +1,21 @@
 public:
 
+// Some switches only meant for debugging.
+static constexpr bool saturate_regionsQ = true;
+static constexpr bool saturate_exterior_regionQ = true;
+
+static constexpr Int Uninitialized = PD_T::Uninitialized;
+static constexpr Int MaxValidIndex = PD_T::MaxValidIndex;
+
+static constexpr bool ValidIndexQ( const Int i )
+{
+    return PD_T::ValidIndexQ(i);
+}
+
 static constexpr Dir_T East      =  0;
 static constexpr Dir_T North     =  1;
 static constexpr Dir_T West      =  2;
 static constexpr Dir_T South     =  3;
-
-static constexpr Dir_T NorthEast =  4;  // only for softened virtual edges
-static constexpr Dir_T NorthWest =  5;  // only for softened virtual edges
-static constexpr Dir_T SouthWest =  6;  // only for softened virtual edges
-static constexpr Dir_T SouthEast =  7;  // only for softened virtual edges
 
 static constexpr Dir_T NoDir     = Scalar::Max<Dir_T>;
 
@@ -39,3 +46,4 @@ static constexpr EdgeFlag_T EdgeVirtualMask
                             = EdgeFlag_T(1) << EdgeVirtualBit;
 static constexpr EdgeFlag_T EdgeUnconstrainedMask
                             = EdgeFlag_T(1) << EdgeUnconstrainedBit;
+

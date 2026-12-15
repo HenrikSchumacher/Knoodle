@@ -223,6 +223,8 @@ SimplifiedKnot SimplifyKnot(InputKnot& input, const Config& config,
                     .permute_randomQ     = args.permute_randomQ,
                     .energy              = args.energy,
                     .ortho_draw_settings = {
+                        .bend_method              = args.bend_method,
+                        .layout                   = args.layout,
                         .randomize_bends          = args.randomize_bends,
                         .randomize_virtual_edgesQ = args.randomize_virtual_edgesQ,
                         .compaction_method        = args.compaction_method

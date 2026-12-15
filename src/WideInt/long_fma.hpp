@@ -55,8 +55,8 @@ long_fma_unsigned(
 {
     using Tools::NegativeQ;
     
-    assert(!NegativeQ(a));
-    assert(!NegativeQ(b));
+//    assert(!NegativeQ(a));
+//    assert(!NegativeQ(b));
     
     constexpr Idx m = limb_count;
     constexpr Idx n = static_cast<Idx>(other_limb_count);

@@ -1,8 +1,6 @@
-#define TOOLS_ENABLE_PROFILER
-
-#define TOOLS_AGGRESSIVE_INLINING
-
 //#define TOOLS_ENABLE_PROFILER
+#define TOOLS_AGGRESSIVE_INLINING
+#define TOOLS_USE_BOOST_UNORDERED
 
 //#define PD_DEBUG
 //#define PD_VERBOSE
@@ -21,84 +19,63 @@
 
 
 #include "../../Knoodle.hpp"
-#include "../../src/KnotInvariants/Alexander_UMFPACK.hpp"
+#include "../../experimental/PerfectBinaryTree.hpp"
+#include "../../experimental/IntegerByteSequenceConversion.hpp"
+#include "../../experimental/IntegerKey.hpp"
+#include "../../experimental/ByteSequence.hpp"
+#include "../../experimental/LookupTree.hpp"
+//#include "../../experimental/FrontCodedLookupTable.hpp"
+#include "../../experimental/Klut2.hpp"
+#include "../../experimental/Klutter2.hpp"
 
 using namespace Knoodle;
 using namespace Tensors;
 using namespace Tools;
 
-using Real  = Real64; // scalar type used for positions of polygon
-using Int   = Int64;  // integer type used, e.g., for indices
-using LInt  = Int64;  // integer type for counting objects
+using Int = Int32;
+using CodeInt = Int32;
+using PD_T = PlanarDiagram<Int>;
 
-using Complex = Complex64;
+//using OrthoDraw_T = OrthoDraw<PlanarDiagram<Int>>;
 
-using PDC_T           = PlanarDiagramComplex<Int>;
-using LinkEmbedding_T = PDC_T::LinkEmbedding_T;
-using PD_T            = PDC_T::PD_T;
-using OrthoDraw_T     = OrthoDraw<PD_T>;
-using Alex_T          = Alexander_UMFPACK<Complex,Int>;
+using Klutter_T    = Knoodle::Klutter2<1>;
+using Klut_T       = Klutter_T::Klut_T;
+using Path_T       = std::filesystem::path;
+
+
+//using KnotSymbol_T = Klut_T::KnotSymbol_T;
+//
+//using Group_T      = KnotSymbol_T::Group_T;
+//using Coset_T      = KnotSymbol_T::Coset_T;
+
+
+constexpr Int n = 12;
+constexpr Int m = 2 * n;
+
+using KeyVec_T     = std::array<CodeInt,n>;
+using LongKeyVec_T = std::array<CodeInt,m>;
 
 int main()
 {
-    std::filesystem::path path      = std::filesystem::path(__FILE__);
-    Tools::valprint("working directory", path );
+//    std::array<Int,m> workspace;
     
-    std::filesystem::path data_path = path.parent_path().parent_path().parent_path() / "examples" / "Example_Knoodle";
-    Tools::valprint("data directory", data_path );
+    //    Path_T path = "/Volumes/RamDisk";
+//    Path_T path = "/Users/Henrik/Experiments/Klut";
     
-    // Load a knot from file.
-    std::vector<Int> pd_code;
+    Profiler::Clear();
+    KeyVec_T s_mac_leod0 = {86, 45, 47, 53, 15, 60, 54, 14, 20, 22, 20, 22};
+    valprint("s_mac_leod0", s_mac_leod0);
     
-    {
-        std::string filename ( data_path / "ExampleKnot.tsv" );
-        std::ifstream s ( filename );
-        Int number;
-        
-        if(!s)
-        {
-            Tools::eprint( "File ", filename, " not found." );
-            return EXIT_FAILURE;
-        }
-        
-        while( s )
-        {
-            if( s >> number )
-            {
-                pd_code.push_back(number);
-            }
-        }
-    }
+    auto [key,g] = Klut_T::ToMaximalKey(&s_mac_leod0[0], n);
     
-    Int c_count = static_cast<Int>( pd_code.size()/5 );
+    valprint("key", ToString(key) );
+    valprint("g", ToString(g) );
     
-    // Create an instance of PlanarDiagram.
-    PDC_T pdc ( PD_T::FromSignedPDCode(
-        &pd_code[0],     // pointer to array of pd code.
-        c_count          // number of crossingss
-    ));
+    KeyVec_T s_mac_leod1;
     
-    pdc.Simplify();
+    Klut_T::KeyToMacLeodCode(key,&s_mac_leod1[0], n);
+    valprint("s_mac_leod1", s_mac_leod1);
     
-    PD_T pd = pdc.Diagram(0);
-    
-    Alex_T alex;
-    
-    
-    Complex mantissa;
-    Int     exponent;
-    
-    alex.Alexander(pd, Complex(0.4), mantissa, exponent, false );
-    
-    TOOLS_DUMP(mantissa);
-    TOOLS_DUMP(exponent);
-    
-    
-    TOOLS_DUMP(std::cmp_equal(-1, Size_T(-1)));
-    
-    TOOLS_DUMP(std::cmp_equal(1, Size_T(1)));
-    
-    TOOLS_DUMP(std::cmp_equal(300, static_cast<Int8>(300)));
     
     return EXIT_SUCCESS;
 }

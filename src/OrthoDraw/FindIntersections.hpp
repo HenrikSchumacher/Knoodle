@@ -66,11 +66,8 @@ Tiny::VectorList_AoS<3,Int,Int> FindAllIntersections(
 {
     std::vector<std::array<Int,3>> agg;
 
-    // TODO: Better use TraverseAllRegions!
     
-    
-    // If we soften the virtual edges, then we should walk along the regions of the turn-nonregularized regions. Otherwise we risk detecting some intersections. (And the Manhattan distance won't work on the virtual edges are they might be diagonal.)
-    cref<RaggedList<Int,Int>> R_dE = RegionDedges(settings.soften_virtual_edgesQ);
+    cref<RaggedList<Int,Int>> R_dE = RegionDedges(false);
     
     const Int r_count = R_dE.SublistCount();
     
@@ -99,7 +96,6 @@ void FindIntersections(
     const Int r
 )
 {
-//    print("===============================================");
     if constexpr ( verboseQ )
     {
         print("FindIntersections("+ToString(r)+")");
@@ -123,39 +119,15 @@ void FindIntersections(
         const Int de_i = R_dE.Elements()[region_begin + i];
         auto [e_i,d_i] = FromDarc(de_i);
         
-        if( settings.soften_virtual_edgesQ && DedgeVirtualQ(de_i) )
-        {
-            print("!");
-            continue;
-        }
-        
         Int da = Uninitialized;
         Int db = Uninitialized;
         
-//        TOOLS_DUMP(i);
-//        TOOLS_DUMP(de_i);
-//        TOOLS_DUMP(e_i);
-        
         for( Int delta = Int(2); delta < n - Int(1); ++delta )
         {
-//            print("forward run");
-//            TOOLS_DUMP(delta);
-//            TOOLS_DUMP(i + delta);
             Int j = (i + delta < n) ? (i + delta) : (i + delta - n);
             const Int de_j = R_dE.Elements()[region_begin + j];
             
-            if( settings.soften_virtual_edgesQ && DedgeVirtualQ(de_j) )
-            {
-                print("!");
-                continue;
-            }
-            
             auto [e_j,d_j] = FromDarc(de_j);
-            
-//            TOOLS_DUMP(j);
-//            TOOLS_DUMP(de_j);
-//            TOOLS_DUMP(e_j);
-//            TOOLS_DUMP(ModDistance(n,i,j));
             
             const Int dist = EdgeEdgeManhattanDistance(coords,e_i,e_j);
             
@@ -168,34 +140,15 @@ void FindIntersections(
         
         if( da == Uninitialized )
         {
-//            print(">>>>>>>>>>>> forward run found no intersection for de_i = " + ToString(de_i));
             continue;
         }
         
-//        print(">>>>>>>>>>>> forward run found intersection for de_i = " + ToString(de_i) + " at da = " + ToString(da));
-        
         for( Int delta = n - Int(1); delta --> Int(2); )
         {
-//            print("backward run");
-//            TOOLS_DUMP(delta);
-//            TOOLS_DUMP(i + delta);
-            
             Int j = (i + delta < n) ? (i + delta) : (i + delta - n);
             const Int de_j = R_dE.Elements()[region_begin + j];
             
-            if( settings.soften_virtual_edgesQ && DedgeVirtualQ(de_j) )
-            {
-                print("!");
-                continue;
-            }
-            
             auto [e_j,d_j] = FromDarc(de_j);
-            
-//            TOOLS_DUMP(delta);
-//            TOOLS_DUMP(j);
-//            TOOLS_DUMP(de_j);
-//            TOOLS_DUMP(e_j);
-//            TOOLS_DUMP(ModDistance(n,i,j));
             
             const Int dist = EdgeEdgeManhattanDistance(coords,e_i,e_j);
             

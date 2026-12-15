@@ -252,38 +252,39 @@ namespace Knoodle
             return i - static_cast<Int>(PrevPow(k) - UInt{1});
         }
         
-        inline Int ActualDepth() const
+        Int ActualDepth() const
         {
             return actual_depth;
         }
         
-        inline Int LevelCount() const
+        Int LevelCount() const
         {
             return actual_depth + Int{1};
         }
         
-        inline Int LevelPointer( const Int level ) const
+        Int LevelPointer( const Int level ) const
         {
             return (Int{1} << level) - Int{1};
         }
-        inline Int LevelBegin( const Int level ) const
+        
+        Int LevelBegin( const Int level ) const
         {
             return LevelPointer(level);
         }
         
-        inline Int LevelEnd( const Int level ) const
+        Int LevelEnd( const Int level ) const
         {
             return LevelPointer( level + Int{1} );
         }
         
-        inline std::pair<Int,Int> LevelRange( const Int level ) const
+        std::pair<Int,Int> LevelRange( const Int level ) const
         {
             const Int begin = LevelPointer(level);
             
             return { begin, (begin << Int{1}) + Int{1} };
         }
         
-        inline  Int RegularLeafNodeCount( const Int i ) const
+        Int RegularLeafNodeCount( const Int i ) const
         {
             // I a full binary tree this node would contain this many leaf nodes.
             return regular_leaf_node_count >> Depth(i);
@@ -292,7 +293,7 @@ namespace Knoodle
     private:
         
         // Helper function for NodeBegin, NodeEnd etc.
-        inline Int nodeBoundaryCorrection( const Int r ) const
+        Int nodeBoundaryCorrection( const Int r ) const
         {
             return r >= last_row_count
             ? r - ((r - last_row_count) >> Int{1})
@@ -302,7 +303,7 @@ namespace Knoodle
     public:
         
         /*!@brief Returns the index of the first primitive of node `i`.*/
-        inline Int NodeBegin( const Int i ) const
+        Int NodeBegin( const Int i ) const
         {
             if constexpr ( precompute_rangesQ )
             {
@@ -318,7 +319,7 @@ namespace Knoodle
         }
         
         /*!@brief Returns the index after the lase primitive of node `i`.*/
-        inline Int NodeEnd( const Int i ) const
+        Int NodeEnd( const Int i ) const
         {
             if constexpr ( precompute_rangesQ )
             {
@@ -345,7 +346,7 @@ namespace Knoodle
             }
         }
 
-        inline std::pair<Int,Int> ComputeNodeRange( const Int i ) const
+        std::pair<Int,Int> ComputeNodeRange( const Int i ) const
         {
             const Int reg_leaf_count = RegularLeafNodeCount(i);
             const Int reg_begin      = reg_leaf_count * Column(i);
@@ -357,7 +358,7 @@ namespace Knoodle
             };
         }
         
-        inline std::pair<Int,Int> ComputeNodeRange( const Int depth, const Int column ) const
+        std::pair<Int,Int> ComputeNodeRange( const Int depth, const Int column ) const
         {
             const Int reg_leaf_count = regular_leaf_node_count >> depth;
             const Int reg_begin      = reg_leaf_count * (column + Int{0});
@@ -369,7 +370,7 @@ namespace Knoodle
             };
         }
         
-        inline std::pair<Int,Int> NodeRange( const Int i ) const
+        std::pair<Int,Int> NodeRange( const Int i ) const
         {
             if constexpr ( precompute_rangesQ )
             {
@@ -388,17 +389,17 @@ namespace Knoodle
             return (begin <= leafnode) && (leafnode < end);
         }
         
-        inline bool InternalNodeQ( const Int node ) const
+        bool InternalNodeQ( const Int node ) const
         {
             return (node < int_node_count);
         }
         
-        inline bool LeafNodeQ( const Int node ) const
+        bool LeafNodeQ( const Int node ) const
         {
             return node >= int_node_count;
         }
         
-        inline Int PrimitiveNode( const Int primitive ) const
+        Int PrimitiveNode( const Int primitive ) const
         {
             if( primitive < last_row_count )
             {

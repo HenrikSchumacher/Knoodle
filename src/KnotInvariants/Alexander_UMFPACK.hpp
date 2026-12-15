@@ -22,6 +22,7 @@ namespace Knoodle
         using LInt    = Int_;
         
         using Int_UMF = ToSigned<Int>;
+        
         using Complex = Scalar::Complex<Real>;
 
         using Class_T = Alexander_UMFPACK;
@@ -62,7 +63,6 @@ namespace Knoodle
         // Default constructor
         Alexander_UMFPACK()
         :   sparsity_threshold ( 256 )
-//        :   sparsity_threshold ( 1 )
         ,   LU_buffer ( sparsity_threshold * sparsity_threshold )
         ,   LU_ipiv   ( sparsity_threshold )
         {}
@@ -91,6 +91,23 @@ namespace Knoodle
         
     public:
 
+        /*!@brief Evaluate the Alexander polynomial of the planar diagram `pd` at position `arg` and store the result's mantissa in `mantissa` and its exponent for base 10 in `exponent`.
+         *
+         * We normalize the Alexander polynomial \f$\Delta\f$ so that
+         * \f$\Delta(1) = 1\f$ and \f$\Delta(1/t) = \Delta(t)\f$.
+         *
+         * @param pd Planar diagram whose invariant shall be computed.
+         *
+         * @param arg Position in the complex plane where to evaluate.
+         *
+         * @param mantissa Where to write the mantissa of the result.
+         *
+         * @param exponent Where to write the exponent of the result.
+         *
+         * @param multiply_toQ If set to `true`, the resulting value of the Alexander polynomial is multiplied into the value already stored in `mantissa` and `exponent`. The use case is to evaluate the Alexander polynomial of the connected sum as the product of the Alexander polynomials of the connected summands.
+         *
+         * @return `0` if no error occurred, nonzero otherwise.
+         */
         template<typename ExtScal, IntQ ExtInt>
         int Alexander(
             cref<PD_T>    pd,
@@ -100,9 +117,9 @@ namespace Knoodle
             bool          multiply_toQ
         ) const
         {
-            if( pd.LinkComponentCount() > Int(1) )
+            if( pd.LinkComponentCount() > Int{1} )
             {
-                Msgr::eprint("Alexander","Argument pd represents a multiple-component link for with the Alexander polynomial is not defined. Aborting.");
+                Msgr::eprint("Alexander", "Argument pd represents a multiple-component link for with the Alexander polynomial is not defined. Aborting.");
                 return 1;
             }
             
@@ -120,6 +137,25 @@ namespace Knoodle
             return 0;
         }
         
+        /*!@brief Evaluate the Alexander polynomial of the planar diagram `pd` at the first `arg_count` positions in `args`; then store the resultss mantissas in `mantissas` and their exponents for base 10 in `exponents`.
+         *
+         * We normalize the Alexander polynomial \f$\Delta\f$ so that
+         * \f$\Delta(1) = 1\f$ and \f$\Delta(1/t) = \Delta(t)\f$.
+         *
+         * @param pd Planar diagram whose invariant shall be computed.
+         *
+         * @param args Positions in the complex plane where to evaluate.
+         *
+         * @param arg_count The number of positions on which to evaluate the Alexander polynomial.
+         *
+         * @param mantissas Where to write the mantissas of the results.
+         *
+         * @param exponents Where to write the exponents of the results.
+         *
+         * @param multiply_toQ If set to `true`, the resulting values of the Alexander polynomial are multiplied into with the values already stored in `mantissas` and `exponents`. The use case is to evaluate the Alexander polynomial of the connected sum as the product of the Alexander polynomials of the connected summands.
+         *
+         * @return `0` if no error occurred, nonzero otherwise.
+         */
         template<typename ExtScal, IntQ ExtInt>
         int Alexander(
             cref<PD_T>    pd,
@@ -130,27 +166,72 @@ namespace Knoodle
             bool          multiply_toQ
         ) const
         {
-            if( pd.LinkComponentCount() > Int(1) )
+            if( pd.LinkComponentCount() > Int{1} )
             {
-                Msgr::eprint("Alexander","Argument pd represents a multiple-component link for with the Alexander polynomial is not defined. Aborting.");
+                Msgr::eprint("Alexander", "Argument pd represents a multiple-component link for with the Alexander polynomial is not defined. Aborting.");
                 return 1;
             }
             
-            if( pd.CrossingCount() > sparsity_threshold + 1 )
+            if( pd.CrossingCount() > sparsity_threshold + Int{1} )
             {
                 // Use sparse code path.
-                Alexander_Strands<true >( pd, args, arg_count, mantissas, exponents, multiply_toQ );
+                Alexander_Strands<true >(pd, args, arg_count, mantissas, exponents, multiply_toQ);
             }
             else
             {
                 // Use dense code path.
-                Alexander_Strands<false>( pd, args, arg_count, mantissas, exponents, multiply_toQ );
+                Alexander_Strands<false>(pd, args, arg_count, mantissas, exponents, multiply_toQ);
             }
             
             return 0;
         }
         
-        
+        /*!@brief Compute knot determinant of planar diagram `pd` and store its mantissa in `mantissa` and its exponent for base 10 in `exponent`.
+         *
+         * This routine needs to evaluate onlu the absolute value of Alexander polynomial and only at `t = -1`. This equals the absolute value of the determinant of the Alexander strand matrix, so we can skip the normalization here.
+         *
+         * @param pd Planar diagram whose invariant shall be computed.
+         *
+         * @param mantissa Mantissa of the knot determinant.
+         *
+         * @param exponent Exponent of the knot determinant, base 10.
+         *
+         * @return `0` if no error occurred, nonzero otherwise.
+         */
+        template<typename ExtReal, IntQ ExtInt>
+        int KnotDeterminant(
+            cref<PD_T>    pd,
+            mref<ExtReal> mantissa,
+            mref<ExtInt>  exponent
+        ) const
+        {
+            if( pd.LinkComponentCount() > Int{1} )
+            {
+                Msgr::eprint("KnotDeterminant", "Argument pd represents a multiple-component link for with the Alexander polynomial is not defined. Aborting.");
+                return 1;
+            }
+            
+            Multiplier_T multiplier;
+            
+            if( pd.CrossingCount() > sparsity_threshold + 1 )
+            {
+                // Use sparse code path.
+                multiplier = Alexander_Strands_Det<true >(pd, Scal{-1});
+            }
+            else
+            {
+                // Use dense code path.
+                multiplier = Alexander_Strands_Det<false>(pd, Scal{-1});
+            }
+
+            auto [m,e] = multiplier.MantissaExponent10();
+            
+            // Taking the absolute value is crucial here.
+            mantissa = static_cast<ExtReal>(Abs(m));
+            exponent = int_cast<ExtInt>(e);
+            
+            return 0;
+        }
         
     public:
         

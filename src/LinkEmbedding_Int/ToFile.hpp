@@ -13,16 +13,18 @@ bool WriteToFile( cref<std::filesystem::path> file, const bool colorQ = true ) c
 
     stream.open(file, std::ofstream::out );
 
+    constexpr auto msg = ct_string(" Aborting.");
+    
     if( !stream )
     {
         
-        Msgr::eprint("WriteToFile","Could not open file ", file, ". Aborting.");
+        Msgr::eprint("WriteToFile", "Could not open file ", file, ".", msg);
         return false;
     }
     
     if( component_ptr.Dim(0) <= Int{1} )
     {
-        Msgr::eprint("WriteToFile","Diagram is invalid. Aborting.");
+        Msgr::eprint("WriteToFile", "Diagram is invalid.", msg);
         return false;
     };
 
@@ -32,13 +34,30 @@ bool WriteToFile( cref<std::filesystem::path> file, const bool colorQ = true ) c
     
     if( !stream )
     {
-        Msgr::eprint("WriteToFile","Failed to write to file. Aborting.");
+        Msgr::eprint("WriteToFile", "Failed to write to file.", msg);
         return false;
     }
     
     return true;
 }
 
+/*!@brief Export to `OutString`.*/
+friend OutString & operator<<( OutString & s, const Class_T & c )
+{
+    (void)c.WriteToOutString(s);
+    return s;
+}
+
+/*!@brief Export to `std::basic_ostream`.*/
+template<typename C, typename T>
+friend std::basic_ostream<C,T> & operator<<(
+    std::basic_ostream<C,T> & stream, const Class_T & c
+)
+{
+    OutString s;
+    s << c;
+    return stream << s;
+}
 
 /*!@brief Write the vertex coordinates of the link to `OutString` `s`. The vertex coordinates of each link component are written in `x y z` lines in the order they appear in the link component. Link components are separated by blank lines.
  *
@@ -82,22 +101,4 @@ bool WriteToOutString( mref<OutString> s, const bool colorQ = true ) const
     }
     
     return true;
-}
-
-/*!@brief Export to `OutString`, using default options.*/
-friend OutString & operator<<( OutString & s, const LinkEmbedding_T & L )
-{
-    (void)L.WriteToOutString(s);
-    return s;
-}
-
-/*!@brief Export to `std::basic_ostream`, using default options.*/
-template<typename C, typename T>
-friend std::basic_ostream<C,T> & operator<<(
-    std::basic_ostream<C,T> & stream, const LinkEmbedding_T & L
-)
-{
-    OutString s;
-    s << L;
-    return stream << s;
 }
