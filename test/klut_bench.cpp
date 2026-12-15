@@ -341,7 +341,7 @@ const char* CompactionName(PDC_T::Compaction_T c)
     using C = PDC_T::Compaction_T;
     switch (c)
     {
-        case C::TopologicalNumbering: return "topo-numering";
+        case C::TopologicalNumbering: return "topological-numbering";
         case C::TopologicalOrdering:  return "topo-ordering";
         case C::Length_MCF:           return "length-mcf";
         case C::Length_MCF_Simplex:   return "length-mcf-simplex";

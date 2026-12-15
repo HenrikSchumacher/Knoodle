@@ -1174,8 +1174,8 @@ bool ParseNumericLine(const std::string& line,
 #ifdef KNOODLE_USE_CLP
     + "TV_CLP, "
 #endif
-    + "TV_MCF"
-    + "TV_MCF_Simplex"
+    + "TV_MCF, "
+    + "TV_MCF_Simplex, "
     + "TV_MCF_RelaxIV";
 }
 
