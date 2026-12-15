@@ -30,7 +30,7 @@ void ComputeBends( cref<PD_T> pd )
 #endif // KNOODLE_USE_CLP
         default:
         {
-            Msgr::wprint("ComputeBends", "Unknown bend minimization method ", ToString(settings.bend_method), ". Using default (BendMethod_T::Bends_MCF_Simplex).");
+            Msgr::wprint("ComputeBends", "Unknown bend minimization method ", ToString(settings.bend_method), ". Using default (BendMethod_T::Bends_MCF).");
             
             A_bends = Bends_MCF_Default(pd,exterior_face);
             break;

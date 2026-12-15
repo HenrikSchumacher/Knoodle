@@ -19,12 +19,8 @@ Tensor1<Turn_T,Int> Bends_MCF(
 )
 {
     TOOLS_MAKE_FP_STRICT();
-    
-    constexpr bool simplexQ = SameQ<Solver_T,MCF::MCFSimplex>;
-    constexpr bool relaxivQ = SameQ<Solver_T,MCF::RelaxIV>;
-    static_assert(simplexQ || relaxivQ, "");
 
-    constexpr auto tag = ct_string("ComputeVertexCoordinates_Compaction_MCF<") + COND(simplexQ,ct_string("Simplex"),ct_string("RelaxIV")) + ">";
+    constexpr auto tag = ct_string("Bends_MCF<") + MCF::SolverTag<Solver_T> + ">";
     
     TOOLS_PTIMER(timer,MethodName(tag));
     
@@ -100,6 +96,11 @@ Tensor1<Turn_T,Int> Bends_MCF(
         );
         
         mcf.SolveMCF();
+    }
+    
+    if( mcf.MCFGetStatus() )
+    {
+        Msgr::wprint("Bends_MCF", "Min-cost-flow solver ", MCF::SolverTag<Solver_T>, " reported status code ", mcf.MCFGetStatus(), ".");
     }
 
     Tensor1<R,Int> s ( Int(2) * a_count );

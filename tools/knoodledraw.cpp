@@ -318,7 +318,7 @@ void PrintUsage()
     std::cerr << "  --bend-method=METHOD        mcf (default), clp, mcf-simplex, mcf-relaxiv\n";
     std::cerr << "  --layout=METHOD             orthogonal (default), rectangular, north-east\n";
     std::cerr << "  --compaction=METHOD         topo-number, topo-order, length-mcf (default),\n";
-    std::cerr << "                              length-mcf-simplex, length-mcf-relaxiv\n";
+    std::cerr << "                              length-mcf-simplex, length-mcf-relaxiv,\n";
     std::cerr << "                              length-clp, area-length-clp\n";
     std::cerr << "  --randomize-bends=N         [experimental] Randomization rounds (default: 0)\n";
     std::cerr << "  --exterior-face=N           Face to lay out as the unbounded exterior region\n";
@@ -698,7 +698,7 @@ std::optional<Config> ParseArguments(int argc, char* argv[])
             std::string val(arg.substr(13));
             if (TokenIs(val, "topo-number"))
                 config.compaction_method = OrthoDraw_T::CompactionMethod_T::TopologicalNumbering;
-            if (TokenIs(val, "topological-numbering"))
+            else if (TokenIs(val, "topological-numbering"))
                 config.compaction_method = OrthoDraw_T::CompactionMethod_T::TopologicalNumbering;
             else if (TokenIs(val, "topo-order"))
                 config.compaction_method = OrthoDraw_T::CompactionMethod_T::TopologicalOrdering;
@@ -2678,6 +2678,7 @@ bool ValidateCLPSettings(const OrthoDraw_T::Settings_T& settings)
     (void)settings;
     return true;
 }
+
 
 //==============================================================================
 // Drawing
@@ -4722,6 +4723,20 @@ int main(int argc, char* argv[])
     const std::set<std::string> bundles_before = ListDiagnosticBundles(diag_dir);
 
     g_quiet = config.quiet;
+
+    // OrthoDraw's rectangular layout always compacts by topological ordering
+    // (LoadPlanarDiagram.hpp), whatever compaction it is given. Say so once,
+    // here, rather than once per diagram in BuildSettings. --embedding ignores
+    // --layout altogether (see BuildReaprSettings), so it needs no notice.
+    if (!config.embedding_mode
+        && config.layout == OrthoDraw_T::Layout_T::Rectangular
+        && config.compaction_method
+        && *config.compaction_method != OrthoDraw_T::CompactionMethod_T::TopologicalOrdering)
+    {
+        Warn() << "Warning: --layout=rectangular always uses topo-order compaction,"
+                  " so --compaction=" << ToString(*config.compaction_method)
+               << " is ignored.\n";
+    }
 
     // Every random choice follows from this one seed (see SeededEngine), except
     // OrthoDraw's: it seeds its own engine, which --seed cannot reach (see --help).

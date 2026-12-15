@@ -165,7 +165,7 @@ void PrintUsage()
     Log("  --reapr-z-grid-size=N       Put consecutive levels of Reapr's embeddings N units");
     Log("                              apart (z = N*level; its x and y grid is 20 units)");
     Log("                              instead of scaling them. Not with --reapr-scaling.");
-    Log("  --randomize-bends=N         Bend randomization iterations (default: 4)");
+    Log("  --randomize-bends=N         Bend randomization iterations (default: 0)");
     Log("  --randomize-virtual-edges / --no-randomize-virtual-edges");
     Log("                              Randomize virtual edges in OrthoDraw");
     Log("  --compaction-method=M       unknown, topological-numbering, topological-ordering,");
@@ -481,7 +481,7 @@ std::optional<Config> ParseArguments(int argc, char* argv[])
             {
                 LogError("Unknown compaction-method: '" + std::string(arg.substr(20)) + "'");
                 LogError("Valid options: unknown, topological-numbering, topological-ordering, "
-                         "length-mcf, length-mcf-simplex, length-mcf-relaxiv, length-clp, area-clp");
+                         "length-mcf, length-mcf-simplex, length-mcf-relaxiv, length-clp, area-length-clp");
                 return std::nullopt;
             }
         }
