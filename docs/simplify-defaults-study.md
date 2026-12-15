@@ -120,7 +120,8 @@ configurations, so:
 3. **B3:** the best ~5 go to Stage C.
 
 **Stage C: end-to-end.** The best combinations against today's settings, on fresh samples with new
-seeds, every family and size, with Reapr on at knoodlesimplify level 6's trial counts.
+seeds, every family and size, with Reapr on at knoodlesimplify level 6's trial counts. Designed
+2026-12-14 as a 2×2 of solver and randomization: section 5, "Stage C: solver × randomization".
 
 ## 4. Measurements and checks
 
@@ -848,7 +849,7 @@ Stage C with three questions for Henrik: whether the angle uniform on [0, π] wa
 whether he would take uniform rotations with `scaling` = 3·n^−0.7 if Stage C agrees, and whether
 Height is still supported.
 
-### Fixed z spacing (planned 2026-12-14, not submitted)
+### Fixed z spacing (2026-12-14: jobs 51054788–91)
 
 **Why.**
 - Henrik prefers "uniform rotations on a fixed z grid" to a power law in n (JHC, 2026-12-14).
@@ -921,11 +922,208 @@ arm 1.2–1.8 of rotations, embeddings 15 and fingerprints about 27. Without tod
 uniform arms in each of 2 groups (230 tasks) should take about 120–180 CPU-hours, the longest
 task well under the views run's 4.5 hours.
 
+**Running it.** Committed and pushed as 1f77419f; built on sapelo2 as v1.2.1-64-g1f77419f in
+`$STUDY_OUT/bin` (the views run's binaries kept in `bin_views_19f4b624`); plan
+`$STUDY_OUT/plan_zgrid`, conf `cluster-views.conf` (12 h, 16 GB, not exclusive). Submitted
+2026-12-14: `zgrid_b2` 51054788 (85 tasks), `zgrid_b2_pilot` 51054789 (30), `zgrid_b0` 51054790
+(85) and `zgrid_b0_pilot` 51054791 (30). All 230 tasks' inputs exist: 7,771 views-run and 1,777
+pilot stuck diagrams per group. Report:
+`python3 test/cluster/views_report.py --baseline size_3_0.7 $STUDY_OUT/plan_zgrid/configs/zgrid_all.txt $STUDY_OUT/zgrid_b2 $STUDY_OUT/zgrid_b2_pilot $STUDY_OUT/zgrid_b0 $STUDY_OUT/zgrid_b0_pilot`.
+
 **What it decides.** The spacing G for each bend setting, and whether 1, 2 and 3 grid cells
 differ; what the fixed spacing gives up against the size rule; and l : w : h by size. Stage C
 then runs the whole Simplify with Henrik's uniform sampler and the chosen `z_grid_size`. The
 study branch's Rattle patch (uniform rotations and the size rule, with a per-call log) is set
 aside in a git stash.
+
+**Results (2026-12-14).**
+- All 230 tasks exit 0: 85.8 CPU-hours, 5.1 hours of wall time, the longest task 4.9 hours. They
+  cover the views run's 9,548 stuck diagrams, with 179,871,281 projections fingerprinted and 0
+  mismatches. The report ran on the laptop from copies of the task files (8.6 minutes; a
+  preliminary run took 24 minutes on the sapelo2 login node, too much for a login node). It is
+  saved as `$STUDY_OUT/zgrid_report.txt`.
+- **With bends 2, `z_grid_size` = 40 (G = 2) is the size rule.** It is 0.98–1.03 times
+  `size_3_0.7` in all ten bands (geometric mean 1.004). G = 1 loses 3–14% in seven bands and
+  gains 4–10% in the other three (100–3,000 crossings at depths 1–8, under 30 at depth 0). G = 3
+  loses 13–14% at 100–3,000 crossings, depths 1–8.
+- **Bends 0 is faster at every size, and its best spacing is one grid cell.** Rates as multiples
+  of `size_3_0.7` with bends 2, on the same stuck diagrams (not the same embeddings):
+
+| arm | 1–8: < 30 | 30–100 | 100–300 | 300–3k | ≥ 3k | 0: < 30 | 30–100 | 100–300 | 300–3k | ≥ 3k |
+|---|---|---|---|---|---|---|---|---|---|---|
+| diagrams (source knots) | 5,455 (46) | 1,390 (47) | 396 (47) | 191 (43) | 82 (25) | 1,478 (49) | 373 (42) | 113 (53) | 42 (31) | 28 (28) |
+| G = 1, bends 2 | 0.91 | 0.92 | 1.10 | 1.09 | 0.94 | 1.04 | 0.97 | 0.93 | 0.86 | 0.91 |
+| G = 2, bends 2 | 1.00 | 1.01 | 0.98 | 1.03 | 0.99 | 1.02 | 1.01 | 1.00 | 0.98 | 1.02 |
+| G = 3, bends 2 | 1.04 | 1.02 | 0.87 | 0.86 | 0.98 | 1.00 | 0.99 | 1.00 | 1.03 | 1.09 |
+| size rule, bends 0 | 1.52 | 1.45 | 1.52 | 1.66 | 1.79 | 1.12 | 1.05 | 1.26 | 1.53 | 1.36 |
+| G = 0.5, bends 0 | 1.26 | 1.30 | 1.50 | 1.68 | 2.10 | 1.13 | 0.99 | 1.15 | 1.57 | 1.85 |
+| **G = 1, bends 0** | **1.50** | **1.50** | **1.45** | **1.61** | **2.44** | **1.14** | **1.07** | **1.33** | **1.80** | **2.27** |
+| G = 1.5, bends 0 | 1.53 | 1.58 | 1.35 | 1.37 | 2.44 | 1.13 | 1.09 | 1.39 | 1.94 | 2.48 |
+| G = 2, bends 0 | 1.62 | 1.57 | 1.22 | 1.13 | 2.34 | 1.12 | 1.09 | 1.35 | 1.95 | 2.61 |
+| G = 3, bends 0 | 1.64 | 1.56 | 1.02 | 0.76 | 2.04 | 1.12 | 1.07 | 1.27 | 1.91 | 2.77 |
+
+- G = 1 and 1.5 tie overall with bends 0 (geometric means 1.56 and 1.57). G = 1 wins on deeply
+  stuck diagrams of 300–3,000 crossings: 1.61 [1.47, 1.76] against 1.37 [1.23, 1.51] (by source
+  knot). It is also the simplest rule: `z_grid_size` = `x_grid_size` = 20. G = 1.5 gains up to 9%
+  at depth 0 above 300 crossings, inside the intervals there (e.g. [1.60, 3.28] for G = 1 at
+  ≥ 3,000).
+- G above 2 helps mainly fresh big diagrams (depth 0, ≥ 3,000 crossings: 1.2 times the size rule
+  at G = 8 with bends 2, 2.91 with bends 0) and the smallest stuck ones (up to 8%). It loses 3–5
+  times on deeply stuck diagrams of 300–3,000 crossings (0.36 at G = 8 with bends 2, 0.20 with
+  bends 0). A fresh diagram takes larger tilts, as the paired sweep found.
+- **Where bends 0's gain comes from** (mean seconds, `simplify_study` timings): above 3,000
+  crossings an embedding takes 7.05 s with bends 2 and 2.51 s with bends 0, while one arm's
+  rotations take 0.17–0.33 s per embedding. So there the gain is OrthoDraw's cheaper layout.
+  Below 300 crossings the embedding is 10–15% of the time, and bends 0 wins with cheaper
+  projections (under 30 crossings, 0.08 ms per try against 0.10–0.11) and more successes.
+- **Against the previous `RandomRotation`.** Henrik's PR #72 makes `RandomRotation` Haar-uniform,
+  so "today's sampler" above is now the previous `RandomRotation`, and the uniform view
+  directions are the new one. The views run measured `size_3_0.7` against the previous sampler
+  on these same diagrams, so the ratios chain (each one paired within its run). The new
+  `RandomRotation` with `z_grid_size` = 20 and bends 0 runs at 1.53, 1.89, 4.5, 57 and 55 times
+  the previous rate at depths 1–8, and 1.25, 1.27, 2.2, 3.2 and 2.4 times at depth 0. With
+  `z_grid_size` = 40 and bends 2: 1.02, 1.27, 3.0, 37 and 22 times, and 1.08–1.73 at depth 0.
+- **Shape** (medians per embedding, grid cells). The level range goes from 3 at 14 crossings to
+  5 at 43, 6 at 127, 8 at 532, 10 at 2,637 and 17 at 16,403; the long side is about 1.1 times
+  the short one. l : w : h:
+
+| crossings (median) | 14 | 43 | 127 | 532 | 2,637 | 3,509 | 16,403 |
+|---|---|---|---|---|---|---|---|
+| bends 2, G = 2 | 3 : 3 : 1 | 5 : 5 : 1 | 12 : 10 : 1 | 31 : 28 : 1 | 100 : 87 : 1 | 129 : 118 : 1 | 321 : 290 : 1 |
+| bends 0, G = 1 | 3 : 3 : 1 | 4 : 4 : 1 | 9 : 8 : 1 | 17 : 15 : 1 | 44 : 40 : 1 | 48 : 44 : 1 | 99 : 91 : 1 |
+
+- **For Henrik:** the new `RandomRotation` (his PR #72), `z_grid_size` = 20 (equal to
+  `x_grid_size`) and `randomize_bends` = 0 as the new default (2 is the old one). All three are
+  fixed settings; no rule depends on n. Our bends-0 arms kept `permute_randomQ` and
+  `randomize_virtual_edgesQ` on (main's `Simplify_Args_T` defaults), so each Reapr embedding of a
+  diagram was a different one.
+- **What PR #72 sets (corrected 2026-12-14).** An earlier version of this note said PR #72 leaves
+  Reapr at `randomize_bends` = 2. That is true only of Reapr's own `Settings_T` defaults
+  (`permute_randomQ` true, `randomize_bends` 2, `randomize_virtual_edgesQ` true, `scaling` 1,
+  `z_grid_size` 0), which PR #72 does not change. Simplify builds its Reapr from
+  `Simplify_Args_T`, and PR #72 changes those defaults to `randomize_bends` = 0,
+  `permute_randomQ` = false and `randomize_virtual_edgesQ` = false, keeping `scaling` = 1 and
+  `z_grid_size` = 0; knoodlesimplify starts from them unless a flag overrides. With all three
+  randomizations off, Simplify's Reapr should build the same embedding of a diagram on every
+  trial, so only the rotations vary (expected, not yet checked). No arm of this study ran that
+  combination, nor bends 0 at `scaling` = 1. The new `RandomRotation` at `scaling` = 1 and
+  bends 2 runs at 0.16–0.21 times the previous one above 300 crossings (laptop sweep). Stage C
+  (next section) leaves PR #72's own defaults out: Henrik already knows the z scaling has to
+  be added.
+- **Summary figure** (one slide, house style): `test/cluster/study_summary_fig.py
+  zgrid_report.txt views_report.txt OUT.svg`. A copy is in `$STUDY_OUT/study_summary.png`.
+
+### Stage C: solver × randomization (designed 2026-12-14; not yet run)
+
+**Why one more run.** Stage B measured the speed of one Reapr retry on stuck diagrams. It did not
+measure three things:
+
+1. **How runs end.** Rattle gives up after `embedding_trials` embeddings without progress, so final
+   crossings and unknots recognised depend on the whole chain of retries, not on the rate of one.
+2. **Reapr's share of the time.** The pass phase is unchanged, so 57 times faster retries is a much
+   smaller gain wherever the passes take most of the time.
+3. **The real code path.** The harness set the z spacing by rescaling an embedding built at
+   `scaling` = 1 (the equivalence check shows this gives the same diagrams), and it ran the pass
+   phase to the end after each rotation. Stage C sets `z_grid_size` in Simplify's own arguments.
+
+Two settings are still open: the solver (PR #72 adds RelaxIV as an option) and randomization (PR #72
+turns it off in `Simplify_Args_T`; see "What PR #72 sets" above).
+
+**Fixed in every arm** (passed explicitly, as everywhere in the study): the new `RandomRotation`
+(Haar-uniform, PR #72), `randomize_bends` = 0, `z_grid_size` = 20 (so `scaling` is ignored),
+`layout` Orthogonal, `local_opt_level` 0, and knoodlesimplify level 6's trial counts
+(`embedding_trials` = 25, `rotation_trials` = 25).
+
+**The arms**, a 2×2 (JHC, 2026-12-14):
+
+|  | randomization on | randomization off |
+|---|---|---|
+| **MCFSimplex** | C1 | C2 |
+| **RelaxIV** | C3 | C4 |
+
+- **Solver.** MCFSimplex: `bend_method` = Bends_MCF_Simplex, `compaction_method` =
+  Length_MCF_Simplex, `energy` = TV_MCF_Simplex. RelaxIV: the three `_RelaxIV` keys. The plain
+  keys (Bends_MCF, Length_MCF, TV) mean "the default solver", which is MCFSimplex in PR #72. The arms
+  name the solver, so a later change of default cannot move them.
+- **Randomization.** On: `permute_randomQ` and `randomize_virtual_edgesQ` true, as in every bends-0
+  arm of Stage B. Off: both false, PR #72's new `Simplify_Args_T` defaults. With bends 0 and both off,
+  Reapr should build the same embedding of a diagram on every trial (checked first, below), so
+  Rattle's later embedding trials are more rotations of one embedding.
+- C1 is Stage B's recommendation.
+- **No arm for PR #72 as it merges** (`scaling` = 1, `z_grid_size` = 0). JHC: it is a straw man;
+  Henrik already knows the z scaling has to be added.
+
+**Does randomization help? What Stage B's data says.** Every embedding in Stage B was a fresh one,
+built from a randomly relabeled diagram. So the fixed-spacing run can compare two ways of spending 12
+more rotations once an embedding has failed its first 12: (A) keep rotating it, or (B) take the next
+fresh embedding of the same diagram and relabeling. At `z_grid_size` = 20 and bends 0:
+
+| stuck diagrams | cases | A: same embedding, rotations 13–24 | B: fresh embedding, rotations 1–12 | B / A |
+|---|---|---|---|---|
+| depths 1–8, under 100 crossings | 299,149 | 0.003 | 0.004 | 1.2 |
+| depths 1–8, 100–3,000 | 16,335 | 0.110 | 0.126 | 1.1 |
+| depth 0, under 100 | 44,978 | 0.038 | 0.044 | 1.2 |
+| depth 0, 100–3,000 | 90 | 0.48 | 0.58 | 1.2 |
+
+At `z_grid_size` = 40 and bends 2, B / A is 1.2–1.3; with a window of 6 rotations, 1.0–1.1. Above
+3,000 crossings there are almost no cases (7 at depths 1–8), because nearly every embedding makes
+progress early. So within 25 rotations a fresh embedding is only 10–30% better than more rotations
+of a failed one, and most of the variety is in the rotation. Not observed: rotations beyond 25 of one
+embedding, which is what a stuck diagram gets in later trials with randomization off. If a failed
+embedding's chances keep falling, the loss compounds and shows in how runs end.
+`test/cluster/fresh_vs_more.py RUN_DIR[,RUN_DIR...] CONFIG K` computes the table from a run's task files.
+
+**Does the solver lose ground? (JHC's concern.)** RelaxIV solves faster than MCFSimplex, and its
+solution is optimal too, but not the same optimum. With bends 0 the bend costs are not randomized, so
+the solver breaks the ties among optimal layouts. With randomization on, the relabeling changes the
+input on every trial and spreads those tie-breaks out. With it off, the solver's one choice is the
+only embedding a diagram ever gets. So the cell to watch is C4, and the interaction: the solver
+effect with randomization off against the solver effect with it on. Randomization off may also make
+embeddings cheaper: Rattle's comments say some OrthoDraw work can be cached when `permute_randomQ`
+is false.
+
+**Two layers.**
+
+1. **Retries** (`simplify_study reapr`, the 9,548 stuck diagrams of the fixed-spacing run, every
+   depth). For each arm, report the parts as well as the rate:
+   - seconds per embedding;
+   - the chance that an embedding (with its 25 rotations) makes progress;
+   - crossings removed per success;
+   - crossings removed per second.
+
+   Embeddings cannot be shared across arms, since the solver and the randomization change the
+   embedding. So arms are paired by diagram, relabeling and seeds instead (common random numbers for
+   the rotations). Embeddings run in sequence, and the report reads them as Rattle would: in order,
+   stopping at the first that makes progress. With `--embeddings 8`, the randomization-off arms
+   then show up to 200 rotations of one embedding: report the chance of progress by rotation
+   number.
+2. **End to end** (`simplify_study time`, whole knots). Fresh samples with new seeds, every family
+   and size of section 2, three relabelings each. For each arm:
+   - wall time, and Reapr's share of it (the Tools profiler);
+   - final crossings and summands;
+   - unknots recognised;
+   - diagrams left stuck;
+   - peak memory.
+
+   Fingerprint every output (section 4).
+
+**Before it runs.**
+
+- Build on PR #72's code: merge `ortho_draw_layout3` into `simplify-study`. Study branches may carry
+  `src/` changes; nothing here goes to `main`.
+- The harness's config parser needs a `bend_method` key, the new names for `energy`
+  (TV_MCF_Simplex, TV_MCF_RelaxIV) and `compaction_method` (Length_MCF_Simplex, Length_MCF_RelaxIV),
+  and `layout`. `permute_randomQ` and `randomize_virtual_edgesQ` are already keys.
+- Laptop checks:
+  - with both randomizations off, two embeddings of one diagram are identical;
+  - each solver key reaches its solver;
+  - a smoke run of all four arms on a few diagrams.
+- Then the cluster, with JHC's OK.
+
+**What it decides.** Which solver, and whether to randomize, go into the proposal to Henrik with the
+new `RandomRotation`, bends 0 and `z_grid_size` = 20. The end-to-end numbers are the demo for merging
+the new defaults. If randomization matters, a follow-up separates relabeling from virtual-edge
+randomization. If RelaxIV loses ground, a follow-up switches the three solves one at a time.
 
 ### What the smoke tests found (laptop, 2026-12-09)
 
