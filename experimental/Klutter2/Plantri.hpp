@@ -162,7 +162,10 @@ void LoadPlantriPDCodes()
                 Size_T job_begin = JobPointer(input_count, thread_count, thread    );
                 Size_T job_end   = JobPointer(input_count, thread_count, thread + 1);
                 
-                const UInt64 i_max = (UInt64{1} << crossing_count );
+//                const UInt64 i_max = (UInt64{1} << crossing_count );
+                
+                // TODO: Can we reduce the number of diagrams we have to generate We mod out reflections after all?
+                const UInt64 i_max = (UInt64{1} << (crossing_count - 1) );
                 
                 typename PD_T::CrossingStateContainer_T C_state ( crossing_count );
                 
@@ -232,7 +235,9 @@ void LoadPlantriPDCodes()
                         
                         inv = classifier(pd);
                         
-                        survivors.insert({Klut_T::ToMaximalKey(pd_),inv});
+                        auto [key,g] = Klut_T::ToMaximalKey(pd);
+                        
+                        survivors.insert({std::move(key),inv});
                     }
                     
                     ++job_counter;

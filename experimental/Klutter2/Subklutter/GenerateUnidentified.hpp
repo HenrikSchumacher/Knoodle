@@ -84,11 +84,6 @@ Flag_T GenerateUnidentified(
     PD_T pd ( crossing_count );
     pd.Unlock();
     
-                     Key_T key_00;
-    [[maybe_unused]] Key_T key_01;
-    [[maybe_unused]] Key_T key_11;
-    [[maybe_unused]] Key_T key_10;
-    
     [[maybe_unused]] PD_T pd_1 ( crossing_count );
     pd_1.Unlock();
     
@@ -142,19 +137,23 @@ Flag_T GenerateUnidentified(
                     }
                 );
                 
-                key_00 = Klut_T::ToKey(pdc[0]);
+                Key_T key = Klut_T::ToKey(pdc[0]);
+                
+                // TODO: Can we employ chiral siblings here?
+                
+                // TODO: We can merge buckets, but must transform all keys from one bucket accordingly.
                 
 //                if constexpr ( leverage_chiralityQ )
 //                {
-//                    Klut_T::ReadKey(pd_1,key_00);
+//                    Klut_T::ReadKey(pd_1,key);
 //                    
 //                    // DEBUGGING
 //                    
-//                    if( unidentified_lut[key_00] != uid )
+//                    if( unidentified_lut[key] != uid )
 //                    {
 //                        eprint("!!!!");
 //                        TOOLS_DUMP(uid);
-//                        TOOLS_DUMP(unidentified_lut[key_00]);
+//                        TOOLS_DUMP(unidentified_lut[key]);
 //                    }
 //                    
 //                    pd_1.ChiralityTransform(1,0);
@@ -198,17 +197,17 @@ Flag_T GenerateUnidentified(
                 
                 // TODO: We have to hash and to lookup twice here. Maybe it is better to use one std::vector for both bucket lists. (That would require many empty buckets, though.
                 
-                if( identified_lut.contains(key_00) )
+                if( identified_lut.contains(key) )
                 {
                     if constexpr ( debugQ )
                     {
                         logprint("Key is present in identified_lut.");
                         logvalprint("uid before merge", uid);
-                        logvalprint("identified_lut[key] before merge", identified_lut[key_00]);
+                        logvalprint("identified_lut[key] before merge", identified_lut[key]);
                     }
 
-                    const Id_T id_00 = identified_lut[key_00];
-                    // With `key_00` identified, we also have identified `key_01`, `key_11`, and `key_10`.,
+                    const Id_T id_00 = identified_lut[key];
+                    // With `key` identified, we also have identified `key_01`, `key_11`, and `key_10`.,
                     // Let's find the correct knot classes and buckets.
                     
                     
@@ -251,13 +250,13 @@ Flag_T GenerateUnidentified(
                     if constexpr ( debugQ )
                     {
                         logvalprint("id_00 after merge", id_00);
-                        logvalprint("identified_lut[key_00] after merge", identified_lut[key_00]);
+                        logvalprint("identified_lut[key] after merge", identified_lut[key]);
                     }
                     return Flag_T::Identified;
                 }
-                else if( unidentified_lut.contains(key_00) )
+                else if( unidentified_lut.contains(key) )
                 {
-                    const Size_T uid_new = unidentified_lut[key_00];
+                    const Size_T uid_new = unidentified_lut[key];
                     
                     if( uid_new == uid )
                     {
@@ -268,7 +267,7 @@ Flag_T GenerateUnidentified(
                     {
                         logprint("Key is present in unidentified_lut.");
                         logvalprint("uid before merge", uid);
-                        logvalprint("unidentified_lut[key_00] before merge", uid_new);
+                        logvalprint("unidentified_lut[key] before merge", uid_new);
                     }
                     
                     uid = MergeIntoUnidentifiedBucket(uid,uid_new);
@@ -277,7 +276,7 @@ Flag_T GenerateUnidentified(
                     if constexpr ( debugQ )
                     {
                         logvalprint("uid after merge", uid);
-                        logvalprint("unidentified_lut[key_00] after merge", identified_lut[key_00]);
+                        logvalprint("unidentified_lut[key] after merge", identified_lut[key]);
                     }
                 }
                 else
@@ -286,9 +285,9 @@ Flag_T GenerateUnidentified(
                     {
                         logprint("Inserting new key.");
                     }
-                    unidentified_buckets[uid].insert(key_00);
-                    unidentified_lut[key_00] = uid;
-                    stack.push_back(key_00);
+                    unidentified_buckets[uid].insert(key);
+                    unidentified_lut[key] = uid;
+                    stack.push_back(key);
                     flag = Flag_T::Changed;
                 }
                 
