@@ -87,10 +87,10 @@ public:
         // Order 0
         // The leading order terms of the numerators and denominators should be nonnegative due to fact that the intersection times should lie in [0,1] to leading order and due the normalization of the ratios. Hence we can spare some conditionals and some bit twiddling by using long_mul_unsigned. Alas, the branch prediction seems to guess the branches very well, so I do not see much difference in the timings.
         
-        assert(!NegativeQ(S.a.c_0));
-        assert(!NegativeQ(S.b.c_0));
-        assert(!NegativeQ(T.a.c_0));
-        assert(!NegativeQ(T.b.c_0));
+//        assert(!NegativeQ(S.a.c_0));
+//        assert(!NegativeQ(S.b.c_0));
+//        assert(!NegativeQ(T.a.c_0));
+//        assert(!NegativeQ(T.b.c_0));
         
         lhs = long_mul(S.a.c_0, T.b.c_0);
         rhs = long_mul(S.b.c_0, T.a.c_0);

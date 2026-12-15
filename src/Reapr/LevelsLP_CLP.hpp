@@ -5,9 +5,7 @@ Tensor1<T,Int> LevelsLP_CLP( cref<PD_T> pd )
 {
     TOOLS_MAKE_FP_STRICT();
 
-    std::string tag = ClassName() + "::LevelsLP_CLP";
-    
-    TOOLS_PTIMER(timer,tag);
+    TOOLS_PTIMER(timer,MethodName("LevelsLP_CLP"));
     
     {
         Size_T n       = ToSize_T(pd.CrossingCount());
@@ -17,14 +15,14 @@ Tensor1<T,Int> LevelsLP_CLP( cref<PD_T> pd )
 
         if( !std::in_range<COIN_Int>(max_idx) )
         {
-            eprint(tag + ": Too many arcs to fit into type " + TypeName<COIN_Int> + ".");
+            Msgr::eprint("LevelsLP_CLP", "Too many arcs to fit into type ", TypeName<COIN_Int>, ".");
             
             return Tensor1<T,Int>();
         }
         
         if( !std::in_range<COIN_Int>(nnz) )
         {
-            eprint(tag + ": System matrix has more nonzeroes than can be counted by type `CoinBigIndex` ( a.k.a. " + TypeName<COIN_LInt> + "  ).");
+            Msgr::eprint("LevelsLP_CLP", "System matrix has more nonzeroes than can be counted by type `CoinBigIndex` (a.k.a. ", TypeName<COIN_LInt>, ").");
             
             return Tensor1<T,Int>();
         }
@@ -68,13 +66,13 @@ public:
 template<FloatQ R = Real, IntQ I = COIN_Int, IntQ J = COIN_LInt>
 Sparse::MatrixCSR<R,I,J,Sequential> LevelsLP_CLP_Matrix( cref<PD_T> pd ) const
 {
-    std::string tag = ClassName() + "::LevelsLP_CLP_Matrix"
+    [[maybe_unused]] auto tag = ct_string("LevelsLP_CLP_Matrix")
     + "<" + TypeName<R>
     + "," + TypeName<I>
     + "," + TypeName<J>
     + ">";
     
-//    TOOLS_PTIMER(timer,tag);
+//    TOOLS_PTIMER(timer,MethodName(tag));
     
     const Size_T row_count = Size_T(2) * ToSize_T(pd.ArcCount());
     const Size_T col_count = ToSize_T(pd.CrossingCount()) + Size_T(2) * ToSize_T(pd.ArcCount()) + Size_T(1);
@@ -82,7 +80,7 @@ Sparse::MatrixCSR<R,I,J,Sequential> LevelsLP_CLP_Matrix( cref<PD_T> pd ) const
     Size_T max_index = Max(row_count,col_count);
     if( !std::in_range<I>(max_index) )
     {
-        eprint(tag + ": Type " + TypeName<I> + " is too small to store maximum index = " + ToString(max_index) + ". Aborting.");
+        Msrg::eprint(tag, "Type ", TypeName<I>, " is too small to store maximum index = ", max_index, ". Aborting.");
         return Sparse::MatrixCSR<Real,I,J,Sequential>();
     }
     
@@ -90,7 +88,7 @@ Sparse::MatrixCSR<R,I,J,Sequential> LevelsLP_CLP_Matrix( cref<PD_T> pd ) const
     
     if( !std::in_range<J>(nnz) )
     {
-        eprint(tag + ": Type " + TypeName<J> + " is too small to store number of nonzero elements = " + ToString(nnz) + ". Aborting.");
+        Msrg::eprint(tag, "Type ", TypeName<J>, " is too small to store number of nonzero elements = ", nnz, ". Aborting.");
         return Sparse::MatrixCSR<Real,I,J,Sequential>();
     }
     

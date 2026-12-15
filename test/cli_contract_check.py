@@ -22,6 +22,7 @@ Run: python3 cli_contract_check.py   (needs the tools built in ../tools)
 
 import glob
 import os
+import re
 import subprocess
 import sys
 
@@ -405,6 +406,130 @@ def test_flag_spellings():
         for spelling in spellings:
             rc, out, err = run([tool, spelling, "--help"])
             check(rc != 0, f"{name} still rejects {spelling}")
+
+
+# (binary, flag, fewest values its --help must list). Every flag here takes a
+# value from a fixed vocabulary that --help spells out as a comma-separated
+# list. The minimum is the guard against this check quietly testing nothing:
+# if --help is reworded so that the list no longer parses, the count drops.
+HELP_VOCABULARIES = [
+    (DRAW,     "--quality",           4),
+    (DRAW,     "--bend-method",       4),
+    (DRAW,     "--layout",            3),
+    (DRAW,     "--compaction",        7),
+    (DRAW,     "--reapr-energy",      5),
+    (SIMPLIFY, "--compaction-method", 8),
+    (SIMPLIFY, "--dijkstra-strategy", 3),
+    (SIMPLIFY, "--reapr-energy",      5),
+    (IDENTIFY, "--reapr-energy",      5),
+]
+
+
+def help_values(text, flag):
+    """The values --help lists for `flag`, in order.
+
+    The flag's entry is its own line plus the continuation lines after it, up
+    to the next flag or a blank line. Parentheticals such as "(default)" are
+    dropped, then any lead-in up to the last colon ("Set Reapr energy function
+    (Reapr only):") and a leading "One of"; what is left is split on commas and
+    "or". Only bare words count as values, so prose cannot pass for one."""
+    lines = text.splitlines()
+    for i, line in enumerate(lines):
+        m = re.match(r"\s+" + re.escape(flag) + r"=\S+\s*(.*)$", line)
+        if not m:
+            continue
+        entry = [m.group(1)]
+        for more in lines[i + 1:]:
+            if not more.strip() or more.strip().startswith("-"):
+                break
+            entry.append(more.strip())
+        body = re.sub(r"\([^)]*\)", "", " ".join(entry))
+        body = body.rsplit(":", 1)[-1].strip()
+        body = re.sub(r"^One of\s+", "", body)
+        pieces = re.split(r",|\bor\b", body)
+        return [p.strip() for p in pieces
+                if re.fullmatch(r"[A-Za-z][A-Za-z0-9_-]*", p.strip())]
+    return []
+
+
+def test_help_values():
+    section("every value --help lists is accepted")
+
+    # A value --help offers and the parser then rejects is a broken promise
+    # that no other check catches: knoodledraw once listed --compaction=
+    # topo-number first while a missing `else` made the parser refuse it, and
+    # three tools' --help ran "TV_MCFTV_MCF_SimplexTV_MCF_RelaxIV" together.
+    # Both fail here. The trailing --help keeps it free of data files: the
+    # value has to parse before --help ends the loop. (Values that need an
+    # optional library, such as the CLP ones, still parse in a build without
+    # it; the tool refuses them only when it comes to use them.)
+    for tool, flag, fewest in HELP_VOCABULARIES:
+        name = os.path.basename(tool)
+        if not os.path.exists(tool):
+            print(f"  SKIP  {name} is not built")
+            continue
+        rc, out, err = run([tool, "--help"])
+        values = help_values(out + err, flag)
+        check(len(values) >= fewest,
+              f"{name} --help lists at least {fewest} values for {flag} "
+              f"(found {len(values)}: {', '.join(values) or 'none'})")
+        for value in values:
+            rc, out, err = run([tool, f"{flag}={value}", "--help"])
+            check(rc == 0, f"{name} accepts {flag}={value}, as its --help offers")
+
+
+def function_body(source, name):
+    """The text of C++ function `name` in `source`, from its first `{` to the
+    matching `}` (good enough for the small parsers it is used on)."""
+    start = source.find(name + "(")
+    if start < 0:
+        return ""
+    open_at = source.find("{", start)
+    depth = 0
+    for i in range(open_at, len(source)):
+        if source[i] == "{":
+            depth += 1
+        elif source[i] == "}":
+            depth -= 1
+            if depth == 0:
+                return source[open_at:i + 1]
+    return ""
+
+
+def test_klut_bench_compaction_names():
+    section("klut_bench spells --compaction values as the tools do")
+
+    # klut_bench once took "topo", "topo-ordering", "mcf" and "clp" where the
+    # tools take "topo-number", "topo-order", "length-mcf" and "length-clp",
+    # and printed "topo-numering", a name nothing parsed. Read its parser and
+    # printer from the source (klut_bench is a benchmark, slow to run) and hold
+    # both to the tools' own vocabulary, in both directions.
+    with open(os.path.join(HERE, "klut_bench.cpp")) as f:
+        source = f.read()
+    parsed = re.findall(r'\bs == "([^"]+)"',
+                        function_body(source, "ParseCompaction"))
+    printed = [p for p in re.findall(r'return "([^"]+)"',
+                                     function_body(source, "CompactionName"))
+               if p != "unknown"]
+    check(len(parsed) >= 7, f"klut_bench ParseCompaction accepts at least 7 "
+                            f"names (found {len(parsed)})")
+    for p in printed:
+        check(p in parsed, f"klut_bench prints compaction {p!r}, which it parses")
+
+    if os.path.exists(DRAW):
+        rc, out, err = run([DRAW, "--help"])
+        for v in help_values(out + err, "--compaction"):
+            check(v in parsed, f"klut_bench accepts --compaction={v}, "
+                               f"as knoodledraw --help offers")
+    for tool, flag in ((DRAW, "--compaction"),
+                       (SIMPLIFY, "--compaction-method")):
+        name = os.path.basename(tool)
+        if not os.path.exists(tool):
+            print(f"  SKIP  {name} is not built")
+            continue
+        for v in parsed:
+            rc, out, err = run([tool, f"{flag}={v}", "--help"])
+            check(rc == 0, f"{name} accepts {flag}={v}, as klut_bench does")
 
 
 def test_every_test_runs():
@@ -897,6 +1022,8 @@ def main():
         lambda: test_embedding_is_reaprs_own(),
         lambda: test_help(),
         lambda: test_flag_spellings(),
+        lambda: test_help_values(),
+        lambda: test_klut_bench_compaction_names(),
         lambda: test_draw_is_a_filter(),
         lambda: test_embedding_grid(),
         lambda: test_every_test_runs(),

@@ -71,6 +71,7 @@ CPPFLAGS = -I$(HOMEBREW_PREFIX)/include \
            -I./../submodules/Min-Cost-Flow-Class/OPTUtils \
            -I./../submodules/Min-Cost-Flow-Class/MCFClass \
            -I./../submodules/Min-Cost-Flow-Class/MCFSimplex \
+		   -I./../submodules/Min-Cost-Flow-Class/RelaxIV \
            -I./../submodules/Tensors
 LDFLAGS = -L$(HOMEBREW_PREFIX)/lib -lumfpack
 

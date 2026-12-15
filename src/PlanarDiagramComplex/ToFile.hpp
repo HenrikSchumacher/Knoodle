@@ -1,5 +1,10 @@
 public:
 
+/*!@brief Write the internal state to a file. Return `false` if the file
+ * could not be opened or written to.
+ *
+ * CAUTION: The internal data layout may change over time. We give little guarantees that this i/o interface is stable over various versions of `Knoodle`. It is mostly meant for debugging. Use `PDCode` or `MacLeodCode` to store/retrieve data suitable for long-term storage.
+ */
 bool WriteToFile( cref<std::filesystem::path> file, const bool leading_kQ = true ) const
 {
     std::ofstream stream;
@@ -17,6 +22,25 @@ bool WriteToFile( cref<std::filesystem::path> file, const bool leading_kQ = true
     stream << s;
     
     return succeededQ;
+}
+
+
+/*!@brief Export to `OutString`, using default options.*/
+friend OutString & operator<<( OutString & s, const PDC_T & pdc )
+{
+    (void)pdc.WriteToOutString(s);
+    return s;
+}
+
+/*!@brief Export to `std::basic_ostream`, using default options.*/
+template<typename C, typename T>
+friend std::basic_ostream<C,T> & operator<<(
+    std::basic_ostream<C,T> & stream, const PDC_T & pdc
+)
+{
+    OutString s;
+    s << pdc;
+    return stream << s;
 }
 
 
@@ -55,22 +79,4 @@ bool WriteToOutString( mref<Tools::OutString> s, const bool leading_kQ = true ) 
     }
     
     return true;
-}
-
-/*!@brief Export to `OutString`, using default options.*/
-friend OutString & operator<<( OutString & s, const PDC_T & pdc )
-{
-    (void)pdc.WriteToOutString(s);
-    return s;
-}
-
-/*!@brief Export to `std::basic_ostream`, using default options.*/
-template<typename C, typename T>
-friend std::basic_ostream<C,T> & operator<<(
-    std::basic_ostream<C,T> & stream, const PDC_T & pdc
-)
-{
-    OutString s;
-    s << pdc;
-    return stream << s;
 }

@@ -24,7 +24,7 @@ void LevelsConstraintMatrix_CollectTriples(
     
     if( !std::in_range<I>(max_index) )
     {
-        eprint(tag() + ": Type " + TypeName<I> + " is too small to store maximum index = " + ToString(max_index) + ". Aborting.");
+        Msgr::eprint("LevelsConstraintMatrix_CollectTriples", "Type ", TypeName<I>, " is too small to store maximum index = ", max_index, ". Aborting.");
         return;
     }
     
@@ -32,7 +32,7 @@ void LevelsConstraintMatrix_CollectTriples(
     
     if( !std::in_range<J>(nnz) )
     {
-        eprint(tag() + ": Type " + TypeName<J> + " is too small to store number of nonzero elements = " + ToString(nnz) + ". Aborting.");
+        Msgr::eprint("LevelsConstraintMatrix_CollectTriples", "Type ", TypeName<J>, " is too small to store number of nonzero elements = ", nnz, ". Aborting.");
         return;
     }
     

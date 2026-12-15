@@ -34,6 +34,7 @@ private:
     LUT_T lut;
     std::vector<Name_T> knot_names;
     
+    Size_T max_name_size = 0;
     bool loadedQ = false;
     bool failedQ = false;
     
@@ -104,17 +105,20 @@ private:
     {
         TOOLS_PTIMER(timer,MethodName("Read"));
         
+        constexpr auto msg = ct_string(" Aborting with incomplete table.");
+        
         if( failedQ ) { return; }
         if( loadedQ ) { return; }
         
         // TODO: Check that c_count is small enough so that we can use bytes!
         lut.clear();
         knot_names.clear();
+        max_name_size = 0;
         
         std::ifstream v_stream ( v_file, std::ios::in );
         if( !v_stream )
         {
-            Msgr::eprint("Read", "Could not open ", v_file, ". Aborting with incomplete table." );
+            Msgr::eprint("Read", "Could not open ", v_file, ".", msg );
             failedQ = true;
             return;
         }
@@ -122,12 +126,12 @@ private:
         std::ifstream k_stream ( k_file, std::ios::binary );
         if( !k_stream )
         {
-            Msgr::eprint("Read", "Could not open ", k_file, ". Aborting with incomplete table." );
+            Msgr::eprint("Read", "Could not open ", k_file, ".", msg );
             failedQ = true;
             return;
         }
         
-        // v_file is supposed to contain pairs of knot_name and knot_count, separated by whitespace . Here  knot_name is a string identifier for the knot and knot_count is the number of times the knot occurs in the file.
+        // v_file is supposed to contain pairs of knot_name and knot_count, separated by whitespace. Here, knot_name is a string identifier for the knot and knot_count is the number of times the knot occurs in the file.
         // k_stream is supposed to contain all short MacLeod codes for all the knots, ordered with respect to knot_name, i.e., all keys of a given knot_name must appear consecutively.
         
         ID_T id = 0;
@@ -143,15 +147,16 @@ private:
                 // Only a clean end of file ends the table.
                 if( v_stream.eof() ) { break; }
             
-                Msgr::eprint("Read", "Could not read entry ", knot_names.size() + Size_T(1), " of ", v_file, ". Aborting with incomplete table." );
+                Msgr::eprint("Read", "Could not read entry ", knot_names.size() + Size_T(1), " of ", v_file, ".", msg);
                 Fail();
                 return;
             }
+            max_name_size = std::max(max_name_size,knot_name.size());
             
             // A count that does not parse must not silently end the table.
             if( !(v_stream >> knot_count) || (knot_count == Size_T(0)) )
             {
-                Msgr::eprint("Read", "File ", v_file, " gives no valid key count for ", knot_name, ". Aborting with incomplete table." );
+                Msgr::eprint("Read", "File ", v_file, " gives no valid key count for ", knot_name, ".", msg);
                 Fail();
                 return;
             }
@@ -169,7 +174,7 @@ private:
                 // at the end of the file would insert a zero-padded key.
                 if( k_stream.gcount() != static_cast<std::streamsize>(c_count) )
                 {
-                    Msgr::eprint("Read", "File ", k_file, " ends after ", counter, " keys, but ", v_file, " lists more (", knot_names.back(), " has ", knot_count, "). Aborting with incomplete table." );
+                    Msgr::eprint("Read", "File ", k_file, " ends after ", counter, " keys, but ", v_file, " lists more (", knot_names.back(), " has ", knot_count, ").", msg);
                     Fail();
                     return;
                 }
@@ -179,7 +184,7 @@ private:
                 
                 if( !insertedQ )
                 {
-                    Msgr::eprint("Read", "Key ", counter, " of ", k_file, " (for ", knot_names.back(), ") repeats a key of ", knot_names[it->second], ". Aborting with incomplete table." );
+                    Msgr::eprint("Read", "Key ", counter, " of ", k_file, " (for ", knot_names.back(), ") repeats a key of ", knot_names[it->second], ".", msg);
                     Fail();
                     return;
                 }
@@ -194,7 +199,7 @@ private:
         // Every key must belong to an entry of the values file.
         if( k_stream.peek() != std::ifstream::traits_type::eof() )
         {
-            Msgr::eprint("Read", "File ", k_file, " holds more than the ", counter, " keys listed in ", v_file, ". Aborting with incomplete table." );
+            Msgr::eprint("Read", "File ", k_file, " holds more than the ", counter, " keys listed in ", v_file, ".", msg);
             Fail();
             return;
         }
@@ -228,6 +233,11 @@ public:
     {
         RequireTable();
         return knot_names.size();
+    }
+    
+    Size_T MaxNameSize() const
+    {
+        return max_name_size;
     }
     
     ID_T FindID( cref<Key_T> key )

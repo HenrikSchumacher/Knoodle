@@ -102,7 +102,8 @@ struct Config
     std::optional<Int>      embed_y_grid_size;
 
     // Algorithm selection
-    std::optional<OrthoDraw_T::BendMethod_T>      bend_method;
+    std::optional<OrthoDraw_T::BendMethod_T>       bend_method;
+    std::optional<OrthoDraw_T::Layout_T>           layout;
     std::optional<OrthoDraw_T::CompactionMethod_T> compaction_method;
 
     // Integer options
@@ -314,9 +315,11 @@ void PrintUsage()
     std::cerr << "                              and do not apply to --embedding.\n";
     std::cerr << "\n";
     std::cerr << "Algorithm options:\n";
-    std::cerr << "  --bend-method=METHOD        mcf (default), clp\n";
+    std::cerr << "  --bend-method=METHOD        mcf (default), clp, mcf-simplex, mcf-relaxiv\n";
+    std::cerr << "  --layout=METHOD             orthogonal (default), rectangular, north-east\n";
     std::cerr << "  --compaction=METHOD         topo-number, topo-order, length-mcf (default),\n";
-    std::cerr << "                              length-clp, area-clp\n";
+    std::cerr << "                              length-mcf-simplex, length-mcf-relaxiv,\n";
+    std::cerr << "                              length-clp, area-length-clp\n";
     std::cerr << "  --randomize-bends=N         [experimental] Randomization rounds (default: 0)\n";
     std::cerr << "  --exterior-face=N           Face to lay out as the unbounded exterior region\n";
     std::cerr << "                              (0-based; default: auto, the largest face)\n";
@@ -456,6 +459,7 @@ constexpr std::string_view kKnownFlags[] = {
     "--reapr-scaling",
     "--z-grid-size",
     "--bend-method",
+    "--layout",
     "--compaction",
     "--randomize-bends",
     "--exterior-face",
@@ -660,10 +664,31 @@ std::optional<Config> ParseArguments(int argc, char* argv[])
                 config.bend_method = OrthoDraw_T::BendMethod_T::Bends_MCF;
             else if (TokenIs(val, "clp"))
                 config.bend_method = OrthoDraw_T::BendMethod_T::Bends_CLP;
+            else if (TokenIs(val, "mcf-simplex"))
+                config.bend_method = OrthoDraw_T::BendMethod_T::Bends_MCF_Simplex;
+            else if (TokenIs(val, "mcf-relaxiv"))
+                config.bend_method = OrthoDraw_T::BendMethod_T::Bends_MCF_RelaxIV;
             else
             {
                 std::cerr << "Error: Unknown bend method: " << val << "\n";
-                std::cerr << "  Valid methods: mcf, clp\n";
+                std::cerr << "  Valid methods: mcf, clp, mcf-simplex, mcf-relaxiv\n";
+                return std::nullopt;
+            }
+        }
+        // Layout
+        else if (arg.starts_with("--layout="))
+        {
+            std::string val(arg.substr(9));
+            if (TokenIs(val, "orthogonal"))
+                config.layout = OrthoDraw_T::Layout_T::Orthogonal;
+            else if (TokenIs(val, "rectangular"))
+                config.layout = OrthoDraw_T::Layout_T::Rectangular;
+            else if (TokenIs(val, "north-east"))
+                config.layout = OrthoDraw_T::Layout_T::NorthEast;
+            else
+            {
+                std::cerr << "Error: Unknown layout: " << val << "\n";
+                std::cerr << "  Valid layouts: orthogonal, rectangular, north-east\n";
                 return std::nullopt;
             }
         }
@@ -673,18 +698,29 @@ std::optional<Config> ParseArguments(int argc, char* argv[])
             std::string val(arg.substr(13));
             if (TokenIs(val, "topo-number"))
                 config.compaction_method = OrthoDraw_T::CompactionMethod_T::TopologicalNumbering;
+            else if (TokenIs(val, "topological-numbering"))
+                config.compaction_method = OrthoDraw_T::CompactionMethod_T::TopologicalNumbering;
             else if (TokenIs(val, "topo-order"))
+                config.compaction_method = OrthoDraw_T::CompactionMethod_T::TopologicalOrdering;
+            else if (TokenIs(val, "topological-ordering"))
                 config.compaction_method = OrthoDraw_T::CompactionMethod_T::TopologicalOrdering;
             else if (TokenIs(val, "length-mcf"))
                 config.compaction_method = OrthoDraw_T::CompactionMethod_T::Length_MCF;
+            else if (TokenIs(val, "length-mcf-simplex"))
+                config.compaction_method = OrthoDraw_T::CompactionMethod_T::Length_MCF_Simplex;
+            else if (TokenIs(val, "length-mcf-relaxiv"))
+                config.compaction_method = OrthoDraw_T::CompactionMethod_T::Length_MCF_RelaxIV;
             else if (TokenIs(val, "length-clp"))
                 config.compaction_method = OrthoDraw_T::CompactionMethod_T::Length_CLP;
+            else if (TokenIs(val, "area-length-clp"))
+                config.compaction_method = OrthoDraw_T::CompactionMethod_T::AreaAndLength_CLP;
             else if (TokenIs(val, "area-clp"))
                 config.compaction_method = OrthoDraw_T::CompactionMethod_T::AreaAndLength_CLP;
             else
             {
                 std::cerr << "Error: Unknown compaction method: " << val << "\n";
-                std::cerr << "  Valid methods: topo-number, topo-order, length-mcf, length-clp, area-clp\n";
+                std::cerr << "  Valid methods: topo-number, topo-order, length-mcf,\n";
+                std::cerr << "  length-mcf-simplex, length-mcf-relaxiv, length-clp, area-length-clp\n";
                 return std::nullopt;
             }
         }
@@ -2584,14 +2620,8 @@ OrthoDraw_T::Settings_T BuildSettings(const Config& config)
 {
     OrthoDraw_T::Settings_T s{};
 
-    // Layer 1: Library defaults.
-    //
-    // turn_regularizeQ, soften_virtual_edgesQ, saturate_regionsQ and
-    // saturate_exterior_regionQ are deliberately NOT exposed, by any preset or
-    // flag: OrthoDraw only guarantees an embedded layout at their defaults
-    // (src/OrthoDraw.hpp: "Must be set to ..."), and Henrik keeps them for
-    // debugging the library. Do not add flags for them.
-
+    // Layer 1: Library defaults
+    
     // Layer 2: Quality preset
     if (config.quality_preset)
     {
@@ -2599,7 +2629,8 @@ OrthoDraw_T::Settings_T BuildSettings(const Config& config)
 
         if (preset == "fast")
         {
-            s.compaction_method    = OrthoDraw_T::CompactionMethod_T::TopologicalOrdering;
+// Henrik speaking: TopologicalNumbering is as fast as TopologicalOrdering and usually produces better results.
+            s.compaction_method    = OrthoDraw_T::CompactionMethod_T::TopologicalNumbering;
             s.redistribute_bendsQ  = false;
         }
         // "best", "debug", "default": no changes from library defaults
@@ -2607,6 +2638,7 @@ OrthoDraw_T::Settings_T BuildSettings(const Config& config)
 
     // Layer 3: Individual overrides
     if (config.bend_method)              s.bend_method              = *config.bend_method;
+    if (config.layout)                   s.layout                   = *config.layout;
     if (config.compaction_method)        s.compaction_method        = *config.compaction_method;
     if (config.randomize_bends)          s.randomize_bends          = *config.randomize_bends;
     if (config.x_rounding_radius)        s.x_rounding_radius        = *config.x_rounding_radius;
@@ -2646,6 +2678,7 @@ bool ValidateCLPSettings(const OrthoDraw_T::Settings_T& settings)
     (void)settings;
     return true;
 }
+
 
 //==============================================================================
 // Drawing
@@ -4690,6 +4723,20 @@ int main(int argc, char* argv[])
     const std::set<std::string> bundles_before = ListDiagnosticBundles(diag_dir);
 
     g_quiet = config.quiet;
+
+    // OrthoDraw's rectangular layout always compacts by topological ordering
+    // (LoadPlanarDiagram.hpp), whatever compaction it is given. Say so once,
+    // here, rather than once per diagram in BuildSettings. --embedding ignores
+    // --layout altogether (see BuildReaprSettings), so it needs no notice.
+    if (!config.embedding_mode
+        && config.layout == OrthoDraw_T::Layout_T::Rectangular
+        && config.compaction_method
+        && *config.compaction_method != OrthoDraw_T::CompactionMethod_T::TopologicalOrdering)
+    {
+        Warn() << "Warning: --layout=rectangular always uses topo-order compaction,"
+                  " so --compaction=" << ToString(*config.compaction_method)
+               << " is ignored.\n";
+    }
 
     // Every random choice follows from this one seed (see SeededEngine), except
     // OrthoDraw's: it seeds its own engine, which --seed cannot reach (see --help).

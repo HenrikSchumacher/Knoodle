@@ -1,23 +1,28 @@
 public:
 
+Tensor1<Real,Int> Levels_MCF_Default( cref<PD_T> pd )
+{
+    return this->template LevelsLP_MCF<MCF::MCFSimplex,Real>(pd);
+}
 
-template<typename T = Real>
+
+// Solver_T can be MCF::MCFSimplex or MCF::RelaxIV.
+template<typename Solver_T,typename T = Real>
 Tensor1<T,Int> LevelsLP_MCF( cref<PD_T> pd )
 {
-    using MCFSimplex_T = MCF::MCFSimplex;
-    using R = MCFSimplex_T::FNumber;
-    using I = MCFSimplex_T::Index;
+    using R = Solver_T::FNumber;
+    using I = Solver_T::Index;
     
-    [[maybe_unused]] auto tag = [](){ return MethodName("LevelsLP_MCF"); };
+    constexpr auto tag = ct_string("LevelsLP_MCF<") + MCF::SolverTag<Solver_T> + ">";
     
-    TOOLS_PTIMER(timer,tag());
+    TOOLS_PTIMER(timer,MethodName(tag));
     
     {
         Size_T max_idx = Size_T(5) * static_cast<Size_T>(pd.CrossingCount());
         
         if( std::cmp_greater( max_idx, std::numeric_limits<I>::max() ) )
         {
-            eprint(tag() + ": Too many arcs to fit into type " + TypeName<I> + ".");
+            Msgr::eprint(tag, "Too many arcs to fit into type ", TypeName<I>, ".");
             
             return Tensor1<T,Int>();
         }
@@ -48,7 +53,9 @@ Tensor1<T,Int> LevelsLP_MCF( cref<PD_T> pd )
     const I n = I(4) * static_cast<I>(pd.CrossingCount());
     const I m = I(5) * static_cast<I>(pd.CrossingCount());
     
-    Tensor1<R,I> upper   (m,Scalar::Infty<R>);
+//    Tensor1<R,I> upper   (m,Scalar::Infty<R>);
+// But Jason says that we know that the optimal solution here has always flow <=2, so setting capacity to 3 will make it work.
+    Tensor1<R,I> upper   (m,R{3});
     Tensor1<I,I> tails   (m);
     Tensor1<I,I> heads   (m);
     Tensor1<R,I> costs   (m);
@@ -84,7 +91,7 @@ Tensor1<T,Int> LevelsLP_MCF( cref<PD_T> pd )
     // Next, we loop over all (active) crossing to generate the matching edges.
     
     const Int max_crossing_count = pd.MaxCrossingCount();
-          Int c_pos   = n;
+          Int c_pos   = static_cast<Int>(n);
     
     cptr<Int>             C_arcs   = pd.Crossings().data();
     cptr<CrossingState_T> C_states = pd.CrossingStates().data();
@@ -112,7 +119,7 @@ Tensor1<T,Int> LevelsLP_MCF( cref<PD_T> pd )
         ++c_pos;
     }
     
-    MCFSimplex_T mcf (n,m);
+    Solver_T mcf (n,m);
 
     {
         TOOLS_MAKE_FP_STRICT()
@@ -130,6 +137,12 @@ Tensor1<T,Int> LevelsLP_MCF( cref<PD_T> pd )
         
         mcf.SolveMCF();
     }
+    
+    if( mcf.MCFGetStatus() )
+    {
+        Msgr::wprint("Bends_MCF", "Min-cost-flow solver ", MCF::SolverTag<Solver_T>, " reported status code ", mcf.MCFGetStatus(), ".");
+    }
+    
     Tensor1<R,Int> potentials ( n );
 
     mcf.MCFGetPi(potentials.data());

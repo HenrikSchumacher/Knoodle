@@ -186,11 +186,8 @@ namespace Knoodle
         // Move assignment operator
         PlanarDiagram & operator=( PlanarDiagram && other ) noexcept  = default;
  
-    private:
-        
-        /*!@brief This constructor is supposed to only allocate and initialize all relevant buffers.
-         *  Data has to be filled in manually. Only for internal use.
-         */
+    public:
+        /*!@brief This constructor is supposed to only allocate and initialize as invalid diagram */
         
         template<IntQ ExtInt>
         PlanarDiagram( const ExtInt max_crossing_count_ )
@@ -213,6 +210,7 @@ namespace Knoodle
             // needs to know all member variables
         }
         
+    private:
         
         /*!@brief This constructor is supposed to only allocate all relevant buffers.
          *  Data has to be filled in manually. Only for internal use.
@@ -370,7 +368,7 @@ namespace Knoodle
         
         
         
-        /*!@brief Create a new planar diagram with the copied of this one, but with the internal buffers large enough for at least `new_max_crossing_count` crossings. Caches will be cleared. */
+        /*!@brief Create a new planar diagram with a copy of this one, but with the internal buffers large enough for at least `new_max_crossing_count` crossings. Caches will be cleared. */
         PD_T CreateEnlarged( const Int new_max_crossing_count ) const
         {
             // needs to know all member variables
@@ -417,7 +415,11 @@ namespace Knoodle
         {
             if( max_crossing_count < new_max_crossing_count )
             {
+                bool unlockedQ = !(this->LockedQ());
+
                 (*this) = CreateEnlarged( (double_sizeQ ? Int(2) * new_max_crossing_count : new_max_crossing_count )  );
+                
+                if( unlockedQ ) { this->Unlock(); }
             }
         }
         
@@ -451,6 +453,7 @@ namespace Knoodle
 #include "PlanarDiagram/PDCode.hpp"
 #include "PlanarDiagram/GaussCode.hpp"
 #include "PlanarDiagram/LongMacLeodCode.hpp"
+#include "PlanarDiagram/MacLeodCode_Conversion.hpp"
 #include "PlanarDiagram/MacLeodCode.hpp"
 #include "PlanarDiagram/JenkinsCode.hpp"
         
@@ -473,9 +476,6 @@ namespace Knoodle
 #ifdef KNOODLE_USE_BOOST_PLANARITY
 #include "PlanarDiagram/Planarity.hpp"
 #endif
-
-#include "PlanarDiagram/ToFile0.hpp"
-#include "PlanarDiagram/FromFile0.hpp"
         
 #include "PlanarDiagram/ToFile.hpp"
 #include "PlanarDiagram/FromFile.hpp"
@@ -666,9 +666,10 @@ namespace Knoodle
 //            return validQ;
 //        }
         
-
+    private:
+        
         /*!@brief Apply a reflection and/or reversal. This method works in-place.*/
-        void ChiralityTransform( const bool mirrorQ, const bool reverseQ )
+        void ChiralityTransform_Private( const bool mirrorQ, const bool reverseQ )
         {
             if( !mirrorQ && !reverseQ )
             {
@@ -712,19 +713,42 @@ namespace Knoodle
         }
         
         /*!@brief Apply a reflection and/or reversal. This method works in-place.*/
-        void ChiralityTransform( const Chiral::Group g )
+        void ChiralityTransform_Private( const Chiral::Group g )
         {
             using Chiral::Group;
             
             switch( g )
             {
                 case Group::e  : return;
-                case Group::m  : ChiralityTransform( 1, 0 );
-                case Group::r  : ChiralityTransform( 0, 1 );
-                case Group::mr : ChiralityTransform( 1, 1 );
+                case Group::m  : return ChiralityTransform(1, 0);
+                case Group::r  : return ChiralityTransform(0, 1);
+                case Group::mr : return ChiralityTransform(1, 1);
                 default: return;
             }
         }
+
+    public:
+        
+        /*!@brief **UNSAFE** Apply a reflection and/or reversal. This method works in-place.*/
+        int ChiralityTransform( const bool mirrorQ, const bool reverseQ )
+        {
+            if( LockedQ() ) { LockMessage( "ChiralityTransform" ); return 1; }
+            
+            ChiralityTransform_Private( mirrorQ, reverseQ );
+            
+            return 0;
+        }
+        
+        /*!@brief **UNSAFE** Apply a reflection and/or reversal. This method works in-place.*/
+        int ChiralityTransform( const Chiral::Group g )
+        {
+            if( LockedQ() ) { LockMessage( "ChiralityTransform" ); return 1; }
+            
+            ChiralityTransform_Private( g );
+            
+            return 0;
+        }
+
         
         /*!@brief Return the color of the active arc with lowest index. */
         Int FirstColor() const
@@ -790,20 +814,19 @@ namespace Knoodle
         
         std::string AllocatedByteCountString() const
         {
-            return
-                ClassName() + " allocations \n"
-                + "\t" + TOOLS_MEM_DUMP_STRING(C_arcs)
-                + "\t" + TOOLS_MEM_DUMP_STRING(C_state)
+            return OutString::FromMisc( ClassName(), " allocations \n"
+                , "\t" , TOOLS_MEM_DUMP_STRING(C_arcs)
+                , "\t" , TOOLS_MEM_DUMP_STRING(C_state)
 #ifdef PD_ALLOCATE_SCRATCH
-                + "\t" + TOOLS_MEM_DUMP_STRING(C_scratch)
+                , "\t" , TOOLS_MEM_DUMP_STRING(C_scratch)
 #endif
-                + "\t" + TOOLS_MEM_DUMP_STRING(A_cross)
-                + "\t" + TOOLS_MEM_DUMP_STRING(A_state)
-                + "\t" + TOOLS_MEM_DUMP_STRING(A_color)
+                , "\t" , TOOLS_MEM_DUMP_STRING(A_cross)
+                , "\t" , TOOLS_MEM_DUMP_STRING(A_state)
+                , "\t" , TOOLS_MEM_DUMP_STRING(A_color)
 #ifdef PD_ALLOCATE_SCRATCH
-                + "\t" + TOOLS_MEM_DUMP_STRING(A_scratch)
+                , "\t" , TOOLS_MEM_DUMP_STRING(A_scratch)
 #endif
-                ;
+                );
         }
         
         /*!@brief A coarse estimator of memory in use for this class instance. Does not account for quantities stored in the class' cache.*/
@@ -831,6 +854,7 @@ namespace Knoodle
         {
             return ct_string("PlanarDiagram<") + TypeName<Int> + ">";
         }
-    };
+        
+    }; // class PlanarDiagram
 
 } // namespace Knoodle

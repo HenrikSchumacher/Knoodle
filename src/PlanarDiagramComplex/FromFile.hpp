@@ -1,5 +1,6 @@
 public:
 
+/*!@brief Import from file.*/
 static PDC_T FromFile( cref<std::filesystem::path> file )
 {
     Tools::InString s (file);
@@ -7,8 +8,11 @@ static PDC_T FromFile( cref<std::filesystem::path> file )
     return FromInString(s);
 }
 
-// This requires 7-number pd codes (i.e., crossing sign and colors for the two strands at each crossing need to be given, too).
-// This might look inflexible, but it is too easy to shoot oneself into the foot if we allow also shorter codes here.
+
+/*!@brief Import from `InString`.
+ *
+ * This requires 7-number pd codes (i.e., crossing sign and colors for the two strands at each crossing need to be given, too). This might look inflexible, but it is too easy to shoot oneself into the foot if we allow also shorter codes here.
+ */
 static PDC_T FromInString( mref<Tools::InString> s )
 {
     constexpr auto tag = MethodName("FromInString");

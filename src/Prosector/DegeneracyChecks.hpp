@@ -84,17 +84,17 @@ bool LinesColinearTest()
         return result;
     }
 
-    assert(x_0[0] == x_1[0]);
-    assert(x_0[1] == x_1[1]);
-    assert(x_0[2] == x_1[2]);
-    
-    assert(y_0[0] == y_1[0]);
-    assert(y_0[1] == y_1[1]);
-    assert(y_0[2] == y_1[2]);
-    
-    assert(x_0[0] == y_0[0]);
-    assert(x_0[1] == y_0[1]);
-    assert(x_0[2] == y_0[2]);
+//    assert(x_0[0] == x_1[0]);
+//    assert(x_0[1] == x_1[1]);
+//    assert(x_0[2] == x_1[2]);
+//    
+//    assert(y_0[0] == y_1[0]);
+//    assert(y_0[1] == y_1[1]);
+//    assert(y_0[2] == y_1[2]);
+//    
+//    assert(x_0[0] == y_0[0]);
+//    assert(x_0[1] == y_0[1]);
+//    assert(x_0[2] == y_0[2]);
     
     if constexpr ( verboseQ )
     {

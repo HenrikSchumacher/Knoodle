@@ -19,13 +19,15 @@ struct Simplify_Args_T
     
     Size_T              embedding_trials         = 0;
     Size_T              rotation_trials          = 25;
-    bool                permute_randomQ          = true;
+    bool                permute_randomQ          = false;
     Energy_T            energy                   = Energy_T::TV;
     double              scaling                  = 1.;
     Int                 z_grid_size              = 0;
     
-    int                 randomize_bends          = 2;
-    bool                randomize_virtual_edgesQ = true;
+    BendMethod_T        bend_method              = BendMethod_T::Bends_MCF;
+    Layout_T            layout                   = Layout_T::Orthogonal;
+    int                 randomize_bends          = 0;
+    bool                randomize_virtual_edgesQ = false;
     Compaction_T        compaction_method        = Compaction_T::Length_MCF;
     
     bool                canonicalizeQ            = true;
@@ -34,26 +36,29 @@ struct Simplify_Args_T
 
 friend std::string ToString( cref<Simplify_Args_T> args )
 {
-    return std::string("{ ")
-        +   "compress_initialQ = " + ToString(args.compress_initialQ)
-        + ", local_opt_level = " + ToString(args.local_opt_level)
-        + ", strategy = " + ToString(args.strategy)
-        + ", start_max_dist = " + ToString(args.start_max_dist)
-        + ", final_max_dist = " + ToString(args.final_max_dist)
-        + ", disconnectQ = " + ToString(args.disconnectQ)
-        + ", splitQ = " + ToString(args.splitQ)
-        + ", compressQ = " + ToString(args.compressQ)
-        + ", compression_threshold = " + ToString(args.compression_threshold)
+    return OutString::FromMisc( "{ "
+        ,   "compress_initialQ = ", args.compress_initialQ
+        , ", local_opt_level = ", args.local_opt_level
+        , ", strategy = ", ToString(args.strategy)
+        , ", start_max_dist = ", args.start_max_dist
+        , ", final_max_dist = ", args.final_max_dist
+        , ", disconnectQ = ", args.disconnectQ
+        , ", splitQ = ", args.splitQ
+        , ", compressQ = ", args.compressQ
+        , ", compression_threshold = ", args.compression_threshold
 
-        + ", embedding_trials = " + ToString(args.embedding_trials)
-        + ", rotation_trials = " + ToString(args.rotation_trials)
-        + ", permute_randomQ = " + ToString(args.permute_randomQ)
-        + ", energy = " + ToString(args.energy)
+        , ", embedding_trials = ", args.embedding_trials
+        , ", rotation_trials = ", args.rotation_trials
+        , ", permute_randomQ = ", args.permute_randomQ
+        , ", energy = ", args.energy
 
-        + ", randomize_bends = " + ToString(args.randomize_bends)
-        + ", randomize_virtual_edgesQ = " + ToString(args.randomize_virtual_edgesQ)
-        + ", compaction_method = " + ToString(args.compaction_method)
-        + " }";
+        , ", bend_method = ", ToString(args.bend_method)
+        , ", layout = ", ToString(args.layout)
+        , ", randomize_bends = ", args.randomize_bends
+        , ", randomize_virtual_edgesQ = ", args.randomize_virtual_edgesQ
+        , ", compaction_method = ", ToString(args.compaction_method)
+        , " }"
+    );
 }
 
 
@@ -66,6 +71,8 @@ Size_T Simplify( cref<Simplify_Args_T> args = Simplify_Args_T() )
         .permute_randomQ     = args.permute_randomQ,
         .energy              = args.energy,
         .ortho_draw_settings = {
+            .bend_method              = args.bend_method,
+            .layout                   = args.layout,
             .randomize_bends          = args.randomize_bends,
             .randomize_virtual_edgesQ = args.randomize_virtual_edgesQ,
             .compaction_method        = args.compaction_method
@@ -112,7 +119,7 @@ Size_T Simplify( mref<Reapr_T> reapr, cref<Simplify_Args_T> args = Simplify_Args
         }
         default:
         {
-            Msgr::eprint("Simplify", "local_opt_level = " , args.local_opt_level, " is invalid." );
+            Msgr::eprint("Simplify", "local_opt_level = ", args.local_opt_level, " is invalid." );
             return 0;
         }
     }
@@ -201,7 +208,7 @@ Size_T Simplify_impl( mref<Reapr_T> reapr, cref<Simplify_Args_T> args )
     logvalprint("args",ToString(args));
 #endif
     
-    if constexpr (debugQ) { wprint(tag,": Debug mode active."); }
+    if constexpr (debugQ) { Msgr::wprint(tag, "Debug mode active."); }
     
     // By intializing S here, it will have enough internal memory for all planar diagrams.
     mref<PassSimplifier_T> S = GetPassSimplifier(args.strategy);
