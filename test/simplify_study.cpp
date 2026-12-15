@@ -20,11 +20,22 @@
  *
  *   simplify_study time --configs CFG --seed S [--relabelings 3] [--warmups 1]
  *                       [--family F] [--write-stuck DIR [--stuck-config A,B,...]]
- *                       [--fingerprint] PDFILE...
- *       Stages A and C. For each PD file, configuration and relabeling: relabel
- *       the diagram at random, run PlanarDiagramComplex::Simplify with that
- *       configuration and a seeded Reapr, and report the time and the result.
- *       Each file first gets --warmups untimed runs of the first configuration.
+ *                       [--fingerprint] [--relabeling R] [--order i,j,...]
+ *                       [--pass-phase] [--no-header] PDFILE...
+ *       Stages A, C and D. For each PD file, configuration and relabeling:
+ *       relabel the diagram at random, run PlanarDiagramComplex::Simplify with
+ *       that configuration and a seeded Reapr, and report the time and the
+ *       result. Each file first gets --warmups untimed runs of the first
+ *       configuration run. Each row has the wall time (seconds) and the CPU
+ *       time (cpu_seconds, user + system), the run's place among the file's
+ *       timed runs (position), the process's peak memory so far and, on Linux,
+ *       the run's own peak (run_peak_rss_mib), and the node (host).
+ *       For Stage D: --relabeling R runs relabeling R only; --order runs the
+ *       configurations in that order (0-based indices into CFG, a
+ *       permutation); --pass-phase (needs --relabeling) first runs Simplify
+ *       with Reapr off (embedding_trials = 0) twice, untimed as a warm-up and
+ *       then timed, as the row `pass_phase` at position 0; --no-header leaves
+ *       out the header line, for tasks that run several processes.
  *       --write-stuck writes, from relabeling 0 of each configuration named
  *       in --stuck-config (default: the first one), every summand that ended
  *       not proven minimal, as DIR/<config>/<file stem>_s<k>.pd: the stuck
@@ -73,12 +84,14 @@
  *       embedding with z multiplied by the S that zgrid:G computes from it
  *       (rows labelled zgrid:G in the scaling column).
  *
- *   simplify_study embed-check --configs CFG --seed S [--embeddings 3] PDFILE...
- *       For Stage C's checks. For each PD file and configuration, one Reapr
- *       built as Simplify builds it embeds the compressed diagram
- *       --embeddings times in a row, as Rattle does with a stuck diagram, and
- *       prints the time and a hash of each embedding's coordinates (FNV-1a
- *       over their bytes). Equal hashes within a configuration mean Reapr
+ *   simplify_study embed-check --configs CFG --seed S [--embeddings 3]
+ *                              [--order i,j,...] [--no-header] PDFILE...
+ *       For Stage C's checks and Stage D's per-embedding layer. For each PD
+ *       file and configuration, one Reapr built as Simplify builds it embeds
+ *       the compressed diagram --embeddings times in a row, as Rattle does
+ *       with a stuck diagram, and prints the wall and CPU time, the
+ *       configuration's place in --order (as for `time`), and a hash of each
+ *       embedding's coordinates (FNV-1a over their bytes). Equal hashes within a configuration mean Reapr
  *       built the same embedding every time. Different hashes between two
  *       configurations that differ in one solver key mean that key reached a
  *       different solver; equal ones, between Bends_MCF and
@@ -139,6 +152,7 @@
 #endif
 
 #include <sys/resource.h>
+#include <unistd.h>
 
 #include <algorithm>
 #include <array>
@@ -216,6 +230,60 @@ bool ParseBool(std::string_view s, bool& b)
     return false;
 }
 
+// Stage D's per-run measurements. Nothing in Knoodle, Tensors or Tools reads
+// CPU time, the host name or VmHWM (Tools::Time and Tools::Clock are wall
+// clocks), so these are written here.
+
+// The process's CPU time so far, user + system, in seconds. A SLURM suspension
+// stops this clock but not the wall clock.
+double CpuSeconds()
+{
+    struct rusage u;
+    getrusage(RUSAGE_SELF, &u);
+    return static_cast<double>(u.ru_utime.tv_sec + u.ru_stime.tv_sec)
+         + 1e-6 * static_cast<double>(u.ru_utime.tv_usec + u.ru_stime.tv_usec);
+}
+
+// Linux only: set the process's peak resident set (VmHWM) back to its current
+// resident set, so that RunPeakRSS_MiB() after a run reads that run's peak.
+// False where the kernel offers no such reset (macOS), or if it fails.
+bool ResetPeakRSS()
+{
+#ifdef __linux__
+    std::ofstream f("/proc/self/clear_refs");
+    f << "5" << std::flush;
+    return static_cast<bool>(f);
+#else
+    return false;
+#endif
+}
+
+// VmHWM from /proc/self/status, in MiB; negative where unavailable.
+double RunPeakRSS_MiB()
+{
+#ifdef __linux__
+    std::ifstream f("/proc/self/status");
+    for (std::string line; std::getline(f, line);)
+    {
+        if (!line.starts_with("VmHWM:")) { continue; }
+        std::string_view s(line);   // "VmHWM:     123456 kB"
+        s.remove_prefix(6);
+        while (!s.empty() && (s.front() == ' ' || s.front() == '\t')) { s.remove_prefix(1); }
+        s = s.substr(0, s.find(' '));
+        double kib = 0;
+        return ParseNumber(s, kib) ? kib / 1024.0 : -1.0;
+    }
+#endif
+    return -1.0;
+}
+
+std::string HostName()
+{
+    char buf[256] = {};
+    if (gethostname(buf, sizeof buf - 1) != 0) { return "-"; }
+    return buf;
+}
+
 // ---- Command line -------------------------------------------------------------
 
 struct Options
@@ -257,7 +325,7 @@ struct Options
 Options ParseCommandLine(int argc, char** argv)
 {
     // Options that are flags (take no value).
-    static const std::vector<std::string> kFlags = { "fingerprint", "shared-embeddings" };
+    static const std::vector<std::string> kFlags = { "fingerprint", "shared-embeddings", "pass-phase", "no-header" };
 
     if (argc < 2) { Die("usage: simplify_study {gen-equilateral|project|time|reapr|equivalence|embed-check} [options] [files]"); }
     Options o;
@@ -280,6 +348,39 @@ Options ParseCommandLine(int argc, char** argv)
         }
     }
     return o;
+}
+
+// --order i,j,...: the configurations' 0-based indices, in their file's order,
+// listed in the order to run them; a permutation of 0..n-1. Without it, the
+// file's order. Stage D gives each process one row of a Williams Latin square.
+std::vector<std::size_t> ConfigOrder(const Options& o, std::size_t n)
+{
+    std::vector<std::size_t> order;
+    if (!o.Has("order"))
+    {
+        for (std::size_t i = 0; i < n; ++i) { order.push_back(i); }
+        return order;
+    }
+    std::istringstream items(o.Get("order"));
+    for (std::string item; std::getline(items, item, ',');)
+    {
+        Int i = -1;
+        if (!ParseNumber(item, i) || i < 0 || static_cast<std::size_t>(i) >= n)
+        {
+            Die("--order: " + item + " is not a configuration index 0.." + std::to_string(n - 1));
+        }
+        order.push_back(static_cast<std::size_t>(i));
+    }
+    std::vector<std::size_t> sorted = order;
+    std::sort(sorted.begin(), sorted.end());
+    for (std::size_t i = 0; i < n; ++i)
+    {
+        if (sorted.size() != n || sorted[i] != i)
+        {
+            Die("--order: " + o.Get("order") + " is not a permutation of the " + std::to_string(n) + " configurations");
+        }
+    }
+    return order;
 }
 
 // ---- Configurations ---------------------------------------------------------
@@ -1006,9 +1107,31 @@ int Time(const Options& o)
         }
     }
 
-    std::cout << "family\tfile\tconfig\trelabeling\tin_crossings\tout_crossings\tsummands"
-                 "\tproven_minimal\tstuck\tstuck_crossings\tmax_summand\tsummand_list"
-                 "\tseconds\tpeak_rss_mib\tfingerprint\n";
+    // Stage D's options (docs/simplify-defaults-study.md, "Stage D"). Without
+    // them, every configuration in the file's order, each over relabelings
+    // 0..R-1, as before.
+    const std::vector<std::size_t> order = ConfigOrder(o, configs.size());
+    const bool passQ = o.Has("pass-phase");
+    std::vector<Int> rels;
+    if (o.Has("relabeling"))
+    {
+        const Int r = o.Number<Int>("relabeling", Int{0});
+        if (r < 0) { Die("--relabeling: needs a relabeling number >= 0"); }
+        rels.push_back(r);
+    }
+    else
+    {
+        for (Int r = 0; r < relabelings; ++r) { rels.push_back(r); }
+    }
+    if (passQ && rels.size() != 1) { Die("--pass-phase needs --relabeling R (one relabeling per process)"); }
+    const std::string host = HostName();
+
+    if (!o.Has("no-header"))
+    {
+        std::cout << "family\tfile\tconfig\trelabeling\tin_crossings\tout_crossings\tsummands"
+                     "\tproven_minimal\tstuck\tstuck_crossings\tmax_summand\tsummand_list"
+                     "\tseconds\tpeak_rss_mib\tfingerprint\tposition\tcpu_seconds\trun_peak_rss_mib\thost\n";
+    }
 
     for (const std::string& file : o.files)
     {
@@ -1023,29 +1146,64 @@ int Time(const Options& o)
         {
             PRNG_T relabel_rng(seed, Stream(stem, w, 4));
             PDC_T pdc(pd0.CreatePermutedRandom(relabel_rng));
-            Reapr_T reapr = MakeReapr(configs.front().args, seed, Stream(stem, w, 5));
-            pdc.Simplify(reapr, configs.front().args);
+            Reapr_T reapr = MakeReapr(configs[order.front()].args, seed, Stream(stem, w, 5));
+            pdc.Simplify(reapr, configs[order.front()].args);
         }
 
-        for (const Config& c : configs)
+        // One timed run of relabeling r under `args`, printed as `name` at
+        // `position` (its place among this file's timed runs; 0 for the pass
+        // phase). Returns the simplified complex.
+        auto timed = [&](const std::string& name, const Args_T& args, Int r, Int position)
         {
-            for (Int r = 0; r < relabelings; ++r)
+            PRNG_T relabel_rng(seed, Stream(stem, r, 0));
+            PDC_T pdc(pd0.CreatePermutedRandom(relabel_rng));
+            Reapr_T reapr = MakeReapr(args, seed, Stream(stem, r, 1));
+
+            const bool rss_resetQ = ResetPeakRSS();
+            const double c0 = CpuSeconds();
+            const double t0 = Now();
+            pdc.Simplify(reapr, args);
+            const double seconds = Now() - t0;
+            const double cpu_seconds = CpuSeconds() - c0;
+            const double run_peak = rss_resetQ ? RunPeakRSS_MiB() : -1.0;
+
+            const Outcome out = Summarize(pdc);
+            std::cout << family << "\t" << file << "\t" << name << "\t" << r << "\t"
+                      << pd0.CrossingCount() << "\t" << out.crossings << "\t" << out.summands << "\t"
+                      << out.proven_minimal << "\t" << out.stuck << "\t" << out.stuck_crossings << "\t"
+                      << out.max_summand << "\t" << out.summand_list << "\t"
+                      << seconds << "\t" << PeakRSS_MiB() << "\t"
+                      << (fingerprintQ ? Fingerprint(pdc) : std::string("-")) << "\t"
+                      << position << "\t" << cpu_seconds << "\t";
+            if (run_peak >= 0) { std::cout << run_peak; } else { std::cout << "-"; }
+            std::cout << "\t" << host << "\n" << std::flush;
+            return pdc;
+        };
+
+        // The pass phase: Simplify with Reapr off, which no arm changes (the
+        // solver and randomization keys reach only Reapr). Once untimed, as
+        // the process's warm-up, then timed.
+        if (passQ)
+        {
+            Args_T pass_args = configs[order.front()].args;
+            pass_args.embedding_trials = 0;
+            const Int r = rels.front();
             {
                 PRNG_T relabel_rng(seed, Stream(stem, r, 0));
                 PDC_T pdc(pd0.CreatePermutedRandom(relabel_rng));
-                Reapr_T reapr = MakeReapr(c.args, seed, Stream(stem, r, 1));
+                Reapr_T reapr = MakeReapr(pass_args, seed, Stream(stem, r, 1));
+                pdc.Simplify(reapr, pass_args);
+            }
+            timed("pass_phase", pass_args, r, 0);
+        }
 
-                const double t0 = Now();
-                pdc.Simplify(reapr, c.args);
-                const double seconds = Now() - t0;
-
-                const Outcome out = Summarize(pdc);
-                std::cout << family << "\t" << file << "\t" << c.name << "\t" << r << "\t"
-                          << pd0.CrossingCount() << "\t" << out.crossings << "\t" << out.summands << "\t"
-                          << out.proven_minimal << "\t" << out.stuck << "\t" << out.stuck_crossings << "\t"
-                          << out.max_summand << "\t" << out.summand_list << "\t"
-                          << seconds << "\t" << PeakRSS_MiB() << "\t"
-                          << (fingerprintQ ? Fingerprint(pdc) : std::string("-")) << "\n" << std::flush;
+        Int position = 0;
+        for (const std::size_t ci : order)
+        {
+            const Config& c = configs[ci];
+            for (const Int r : rels)
+            {
+                PDC_T pdc = timed(c.name, c.args, r, ++position);
 
                 if (!stuck_dir.empty() && r == 0
                     && std::find(stuck_configs.begin(), stuck_configs.end(), c.name) != stuck_configs.end())
@@ -1368,7 +1526,12 @@ int EmbedCheck(const Options& o)
     const Int  embeddings = o.Number<Int>("embeddings", 3);
     if (embeddings < 1) { Die("need --embeddings >= 1"); }
 
-    std::cout << "file\tconfig\tembedding\tin_crossings\tedges\tembed_seconds\thash\n";
+    const std::vector<std::size_t> order = ConfigOrder(o, configs.size());
+
+    if (!o.Has("no-header"))
+    {
+        std::cout << "file\tconfig\tembedding\tin_crossings\tedges\tembed_seconds\thash\tposition\tcpu_seconds\n";
+    }
     for (const std::string& file : o.files)
     {
         const PDC_T input = LoadOneDiagram(file);
@@ -1377,20 +1540,26 @@ int EmbedCheck(const Options& o)
         // permute_randomQ is false (src/PlanarDiagramComplex/Simplify.hpp).
         pd.Compress();
         const std::string stem = Stem(file);
-        for (const Config& c : configs)
+        Int position = 0;
+        for (const std::size_t ci : order)
         {
+            const Config& c = configs[ci];
+            ++position;
             Reapr_T reapr = MakeReapr(c.args, seed, Stream(stem, 0, 2));
             for (Int e = 0; e < embeddings; ++e)
             {
+                const double c0 = CpuSeconds();
                 const double t0 = Now();
                 LinkEmb_T emb = reapr.Embedding(pd);
                 const auto x = Coordinates(emb);
                 const double seconds = Now() - t0;
+                const double cpu_seconds = CpuSeconds() - c0;
                 char hex[17];
                 std::snprintf(hex, sizeof hex, "%016llx",
                               static_cast<unsigned long long>(HashDoubles(x.data(), static_cast<std::size_t>(emb.EdgeCount()) * 3)));
                 std::cout << file << "\t" << c.name << "\t" << e << "\t" << pd.CrossingCount() << "\t"
-                          << emb.EdgeCount() << "\t" << seconds << "\t" << hex << "\n" << std::flush;
+                          << emb.EdgeCount() << "\t" << seconds << "\t" << hex << "\t"
+                          << position << "\t" << cpu_seconds << "\n" << std::flush;
             }
         }
     }

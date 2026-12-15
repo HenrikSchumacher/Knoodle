@@ -1158,6 +1158,132 @@ new `RandomRotation`, bends 0 and `z_grid_size` = 20. The end-to-end numbers are
 the new defaults. If randomization matters, a follow-up separates relabeling from virtual-edge
 randomization. If RelaxIV loses ground, a follow-up switches the three solves one at a time.
 
+### Stage D: randomization, timed fairly (designed 2026-12-15)
+
+**Why one more run.** Stage C's two layers disagree about randomization.
+
+- **Retries** (complete). With randomization off, crossings come off more slowly on stuck diagrams
+  under 3,000 crossings: off/on is 0.86–0.94 with MCFSimplex and 0.82–0.91 with RelaxIV, and most
+  intervals exclude 1. A repeated embedding helps less often once the first has failed (at
+  300–3,000 crossings, the fourth embedding helps 7–9% of the time with randomization off and 20–21%
+  with it on). Above 3,000 crossings randomization makes no difference: the first embedding always
+  helps.
+- **End to end** (120 complete knots of 126). With randomization off, Simplify takes 0.62 of the
+  time with MCFSimplex and 0.73 with RelaxIV, and ends with 0.6% and 0.1% more crossings (more in
+  122 runs and fewer in 71 of 360 with MCFSimplex; 109 and 82 with RelaxIV).
+
+Three things in Stage C's end-to-end layer keep it from settling the question:
+
+1. **Order.** Every process ran rand_simplex, rand_relaxiv, fixed_simplex and fixed_relaxiv in that
+   order, so both randomized arms always ran before both fixed ones. The first run of a process is
+   slow, and the per-sample tasks had no warm-up: at L36, rand_simplex's relabeling 0 took 1.44 times
+   as long as its other two.
+2. **Clock.** Wall time counts the SLURM suspension of 2026-12-15 and anything else that stalls a
+   task.
+3. **No breakdown.** Randomization reaches only Reapr, but the harness timed the whole of Simplify.
+   The pass phase dilutes the comparison, and nothing says where a difference comes from.
+
+"Randomization off gives up sooner" is not the explanation. Rattle tries all `embedding_trials` ×
+`rotation_trials` projections of a diagram before it gives up on it, in every arm. One explanation
+that fits is the cost of an embedding. Rattle compresses a diagram before embedding it when
+`permute_randomQ` is off; with it on, Reapr embeds a randomly relabeled copy. The laptop's
+`embed-check` follows Rattle's path, and at 13,000–15,000 crossings it took 20–40% longer per
+embedding with randomization on (MCFSimplex 0.61–0.72 s against 0.49–0.52 s; RelaxIV 0.084–0.088 s
+against 0.070–0.072 s; two diagrams, three embeddings each). Stage C's retries layer could not see
+this, because its fixed arms embedded randomly relabeled diagrams too.
+
+**Questions.**
+
+1. With the order balanced and CPU time, what does randomization cost or gain end to end, under
+   each solver?
+2. Which setting carries the cost, and which the benefit: `permute_randomQ` or
+   `randomize_virtual_edgesQ`?
+3. How much of Simplify's time is the pass phase, which no arm changes, and how do the arms compare
+   on the rest?
+4. What does each setting cost per embedding, by size, as Rattle builds them?
+
+**Arms.** Two solvers × four randomization settings = 8 arms, named `pPvV_SOLVER`: P is
+`permute_randomQ`, V is `randomize_virtual_edgesQ`, and the solver is `simplex` or `relaxiv` (all
+three solves, as in Stage C). p1v1 is Stage C's "rand" and p0v0 its "fixed". Everything else is as
+in Stage C. The baseline is p0v0_simplex, which is what `main` does once PR #72 merges.
+
+**End-to-end layer.** It uses Stage C's samples (`corpus_stagec/`, all seven corpora), seeds and
+three relabelings, so every run has a twin in Stage C.
+
+- **One process per knot and relabeling.** It first runs Simplify with Reapr off
+  (`embedding_trials` = 0) twice: once untimed, as the warm-up, then timed (`pass_phase`). Then it
+  runs the 8 arms in the order of one row of a Williams Latin square. Across a corpus, each arm runs
+  equally often (±1) in each position, and directly after each other arm equally often.
+- **What each run records:** CPU time (user + system, from `getrusage`) and wall time, its position,
+  its own peak memory (Linux: VmHWM after a reset through `/proc/self/clear_refs`), and the node.
+- **The report** (`test/cluster/staged_report.py`) gives:
+  - CPU time against p0v0_simplex, with intervals by knot;
+  - the same for the time after the pass phase (each run's total minus its process's
+    `pass_phase`);
+  - the effect of each setting within each solver;
+  - final crossings, paired run by run;
+  - a fit of log time on process + arm + position, which shows the position effect directly;
+  - runs whose wall time exceeds their CPU time by more than 5% + 1 s, listed as stalled and left out
+    of wall timing.
+- **Checks.** OrthoDraw seeds its own generator from `std::random_device`, and at bends 0 only
+  `randomize_virtual_edgesQ` uses it, so p0v0 and p1v0 are deterministic. p0v0 must reproduce Stage C's fixed arms' final crossings exactly, and every run's
+  fingerprint must agree with the others of its knot. Each arm's time against its Stage C twin, by
+  the twin's position, measures Stage C's order bias.
+
+**Per-embedding layer.** `embed-check` (Rattle's path: compress, then Reapr) on the box stuck
+diagrams of the views and pilot runs at L24, L36 and L52 (all five depths; 500 to 42,000
+crossings). All 8 arms, 4 embeddings each, CPU and wall time per embedding. Arms run in one Williams
+row per task, and the report leaves out each arm's first embedding.
+
+**Cost.** About twice Stage C's end-to-end layer plus the pass phases: 90–100 CPU-hours. The longest
+tasks (one L52 knot and relabeling, ten runs of Simplify) take 2–4 hours. The per-embedding layer
+needs a few CPU-hours. Limits: 12 hours, 16 GB, shared Milan nodes (`cluster-views.conf`).
+
+**Not covered.** There is no retries layer for the arms with one setting on. RelaxIV with a larger
+retry budget (JHC's "loses ground" question) needs its own arms.
+
+**What it decides.** Whether PR #72's defaults (both settings off) stand, or one or both go back on.
+The end-to-end numbers also become the demo for merging the new defaults.
+
+**Built (2026-12-15).**
+
+- `simplify_study time` takes `--relabeling R`, `--order i,j,...` (the configurations by 0-based
+  index), `--pass-phase` and `--no-header`. Every row now ends with `position`, `cpu_seconds`,
+  `run_peak_rss_mib` and `host`. Without the new options it runs as before.
+- `simplify_study embed-check` takes `--order` and `--no-header`, and reports `position` and
+  `cpu_seconds`.
+- `study_plan.py --scale staged|staged-smoke` writes `configs/staged.txt` (the 8 arms),
+  `1_staged_e2e.tasks` (64 tasks: one per corpus for L16, L24, n6200 and PolyFold; one per knot for
+  L36 and n410000; one per knot and relabeling for L52), `2_staged_embed.tasks` (20 tasks: one per
+  corpus and depth) and SUBMIT. A process's Williams row is its number within its corpus, mod 8.
+- `test/cluster/staged_report.py E2E_DIR [--embed DIR] [--stagec DIR]` is the report.
+
+**Checks (laptop smoke, 2026-12-15).** `--scale staged-smoke` ran on stagec-smoke's samples and the
+views-smoke stuck corpora: 21 tasks, all exiting 0.
+
+- 30 processes of nine rows each, and no stray header lines.
+- p0v0 reproduced Stage C's fixed arms exactly in all 30 runs under both solvers, and all runs of a
+  knot agreed on the fingerprint.
+- CPU time matched wall time, so Simplify runs on one thread.
+- With p0v0, every diagram got the same embedding four times; with p1v0, p0v1 or p1v1, the
+  embeddings differed.
+- The report exits 0.
+
+The laptop was busy, so the smoke's times mean nothing. Even after the warm-up, the first arm of a
+process ran slower than the rest, which is why the order is balanced.
+
+**Running it (needs JHC's OK).**
+
+1. Stage C's six suspended tasks still run `$STUDY_OUT/bin/simplify_study`, and `study.sh build`
+   copies over it, which Linux refuses for a running program. So first
+   `mv $STUDY_OUT/bin $STUDY_OUT/bin_stagec_c7c9866d`, then pull and build.
+2. `python3 test/cluster/study_plan.py --out $STUDY_OUT/plan_staged --scale staged`.
+3. Submit both task files from `$STUDY_OUT/plan_staged/SUBMIT` with
+   `KNOODLE_CLUSTER_CONF=~/.config/knoodle/cluster-views.conf`.
+
+They do not wait for Stage C's six tasks: those read only their own samples. The report runs on the
+laptop after an rsync, with `--stagec` pointed at Stage C's end-to-end run.
+
 ### What the smoke tests found (laptop, 2026-12-09)
 
 These are a handful of diagrams, so they are directions, not results.
