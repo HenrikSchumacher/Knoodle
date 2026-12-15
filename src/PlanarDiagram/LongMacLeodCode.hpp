@@ -298,7 +298,7 @@ static void LongMacLeodCode_WriteChiralSiblings(
 //    logvalprint("C_11", OutString::FromVector(C_11,m));
 }
 
-/*!@brief For the input (maybe uncycled) long MacLeod code stored in `C_00`, find the lexicographically minimal one among all its chiral siblings, their cyclic permutations, and 180-degree rotations. Write the minimal code to buffer `C_00`. Use `C_10`, `C_10`, and `C_11` as scratch space.
+/*!@brief For the input (maybe uncycled) long MacLeod code stored in `C_00`, find the lexicographically maximal one among all its chiral siblings, their cyclic permutations, and 180-degree rotations. Write the minimal code to buffer `C_00`. Use `C_10`, `C_10`, and `C_11` as scratch space.
  *
  * We intentionally request 4 different, non-overlapping scratch space pointers so that the compiler can utilize instruction parallelism and vectorization.
  *

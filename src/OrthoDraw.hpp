@@ -21,10 +21,18 @@ namespace MCF
     #include "RelaxIV.C"
     
 #pragma GCC diagnostic pop
+    
+    template<typename Solver_T>
+    constexpr auto SolverTag = Tools::ct_string("UnknowSolver");
+
+    template<> constexpr auto SolverTag<MCFSimplex> = Tools::ct_string("MCF::MCFSimplex");
+    template<> constexpr auto SolverTag<RelaxIV>    = Tools::ct_string("MCF::RelaxIV");
+    
 }
 
 namespace Knoodle
 {
+
 /*!@brief A class for drawing orthogonal layouts of _connected_ planar diagrams.
  *
  * The constructor does all the work, so only very few class methods will be needed in practive. Configure the class by  a `struct` `Settings_T` sent to the constructor. After the constructor has terminated, all relevant data is computed. Retrieve the diagram information needed for drawing by calling `ArcLines()` or `ArcSplines()`. The coordinates of all vertices can be accessed also by `VertexCoordinates()`.

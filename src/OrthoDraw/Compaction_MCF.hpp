@@ -12,7 +12,7 @@ void ComputeVertexCoordinates_Compaction_MCF()
     constexpr bool relaxivQ = SameQ<Solver_T,MCF::RelaxIV>;
     static_assert(simplexQ || relaxivQ, "");
     
-    [[maybe_unused]] constexpr auto tag = ct_string("ComputeVertexCoordinates_Compaction_MCF<") + COND(simplexQ,ct_string("Simplex"),ct_string("RelaxIV")) + ">";
+    [[maybe_unused]] constexpr auto tag = ct_string("ComputeVertexCoordinates_Compaction_MCF<") + MCF::SolverTag<Solver_T> + ">";
     
     TOOLS_PTIMER(timer,MethodName(tag));
     
@@ -30,14 +30,10 @@ Tensor1<Int,Int> Compaction_MCF( cref<DiGraph_T> D, cref<Tensor1<Cost_T,Int>> ed
 {
     TOOLS_MAKE_FP_STRICT();
     
-    constexpr bool simplexQ = SameQ<Solver_T,MCF::MCFSimplex>;
-    constexpr bool relaxivQ = SameQ<Solver_T,MCF::RelaxIV>;
-    static_assert(simplexQ || relaxivQ, "");
-    
     using R = Solver_T::FNumber;
     using I = Solver_T::Index;
     
-    constexpr auto tag = ct_string("ComputeVertexCoordinates_Compaction_MCF<") + COND(simplexQ,ct_string("Simplex"),ct_string("RelaxIV")) + ">";
+    constexpr auto tag = ct_string("Compaction_MCF<") + MCF::SolverTag<Solver_T> + ">";
     
     TOOLS_PTIMER(timer,MethodName(tag));
 
@@ -118,6 +114,11 @@ Tensor1<Int,Int> Compaction_MCF( cref<DiGraph_T> D, cref<Tensor1<Cost_T,Int>> ed
         );
         
         mcf.SolveMCF();
+    }
+
+    if( mcf.MCFGetStatus() )
+    {
+        Msgr::wprint("Compaction_MCF", "Min-cost-flow solver ", MCF::SolverTag<Solver_T>, " reported status code ", mcf.MCFGetStatus(), ".");
     }
         
     Tensor1<R,Int> potentials (D.VertexCount());

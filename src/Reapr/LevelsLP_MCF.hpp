@@ -10,14 +10,10 @@ Tensor1<Real,Int> Levels_MCF_Default( cref<PD_T> pd )
 template<typename Solver_T,typename T = Real>
 Tensor1<T,Int> LevelsLP_MCF( cref<PD_T> pd )
 {
-    constexpr bool simplexQ = SameQ<Solver_T,MCF::MCFSimplex>;
-    constexpr bool relaxivQ = SameQ<Solver_T,MCF::RelaxIV>;
-    static_assert(simplexQ || relaxivQ, "");
-    
     using R = Solver_T::FNumber;
     using I = Solver_T::Index;
     
-    constexpr auto tag = ct_string("LevelsLP_MCF<") + COND(simplexQ,ct_string("Simplex"),ct_string("RelaxIV")) + ">";
+    constexpr auto tag = ct_string("LevelsLP_MCF<") + MCF::SolverTag<Solver_T> + ">";
     
     TOOLS_PTIMER(timer,MethodName(tag));
     
@@ -141,6 +137,12 @@ Tensor1<T,Int> LevelsLP_MCF( cref<PD_T> pd )
         
         mcf.SolveMCF();
     }
+    
+    if( mcf.MCFGetStatus() )
+    {
+        Msgr::wprint("Bends_MCF", "Min-cost-flow solver ", MCF::SolverTag<Solver_T>, " reported status code ", mcf.MCFGetStatus(), ".");
+    }
+    
     Tensor1<R,Int> potentials ( n );
 
     mcf.MCFGetPi(potentials.data());
