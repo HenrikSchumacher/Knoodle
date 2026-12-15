@@ -35,19 +35,13 @@ static void LongMacLeodCode_to_MacLeodCode(
     cptr<S> l_mac_leod, mptr<T> s_mac_leod, IntQ auto c_count
 )
 {
-    TOOLS_PTIMER(timer,MethodName("LongMacLeodCode_to_MacLeodCode")
-        + "<" + TypeName<S>
-        + "," + TypeName<T>
-        + ">");
+//    TOOLS_PTIMER(timer,MethodName("LongMacLeodCode_to_MacLeodCode")
+//        + "<" + TypeName<S>
+//        + "," + TypeName<T>
+//        + ">");
     
     const T n = static_cast<T>(c_count);
     const T m = static_cast<T>(T{2} * n);
-    
-//    // DEBUGGING
-//    if( !LongMacLeodCode_Check(l_mac_leod,m) )
-//    {
-//        Msgr::eprint("LongMacLeodCode_to_MacLeodCode", "Input l_mac_leod is invalid.");
-//    }
     
     T j = 0; // where to write in s_mac_leod
     
@@ -68,10 +62,10 @@ static void MacLeodCode_to_LongMacLeodCode(
     cptr<S> s_mac_leod, mptr<T> l_mac_leod, IntQ auto c_count
 )
 {
-    TOOLS_PTIMER(timer,MethodName("MacLeodCode_to_LongMacLeodCode")
-        + "<" + TypeName<S>
-        + "," + TypeName<T>
-        + ">");
+//    TOOLS_PTIMER(timer,MethodName("MacLeodCode_to_LongMacLeodCode")
+//        + "<" + TypeName<S>
+//        + "," + TypeName<T>
+//        + ">");
     
     const T n = static_cast<T>(c_count);
     const T m = static_cast<T>(T{2} * n);
@@ -103,11 +97,5 @@ static void MacLeodCode_to_LongMacLeodCode(
         l_mac_leod[b] = b_code;
         ++a;
     }
-    
-//    // DEBUGGING
-//    if( !LongMacLeodCode_Check(l_mac_leod,m) )
-//    {
-//        Msgr::eprint("MacLeodCode_to_LongMacLeodCode", "Output l_mac_leod is invalid.");
-//    }
 }
 

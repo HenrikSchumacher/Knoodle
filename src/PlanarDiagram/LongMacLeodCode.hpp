@@ -120,11 +120,6 @@ static Size_T LongMacLeodCode_Maximize( mptr<T> code, ExtInt a_count )
     
     const T m = static_cast<T>(a_count);
     
-//    // DEBUGGING
-//    logprint("LongMacLeodCode_Maximize");
-//    logvalprint("code",OutString::FromVector(&code[0],m));
-//    TOOLS_LOGDUMP(a_count);
-    
     auto greaterQ = [&counter,code,m]( T s, T t )
     {
         // s and t are two key shifts encoding cyclic permutations.
@@ -173,7 +168,7 @@ static Size_T LongMacLeodCode_Maximize( mptr<T> code, ExtInt a_count )
         if( greaterQ(t,s) ) { s = t; }
     }
     
-    // Rotate to minimal configuration.
+    // Rotate to maximal configuration.
     rotate_buffer<Side::Left>(code,s,m);
     
     // Toggle over/under bit so that the leading entries over/under bit is set to 1.
@@ -259,20 +254,11 @@ static void LongMacLeodCode_WriteChiralSiblings(
         T a_leap   = static_cast<T>(a_code >> T{2});
         T a_bits   = static_cast<T>(a_code &  T{3});
         
-//        TOOLS_LOGDUMP(a);
-//        TOOLS_LOGDUMP(a_code);
-//        TOOLS_LOGDUMP(a_leap);
-//        TOOLS_LOGDUMP(a_bits);
-        
         C_10[a]    = static_cast<T>(a_code ^ T{1});
         
         T b_leap   = static_cast<T>(m - a_leap);   // reverse leap
         T b        = static_cast<T>((m - T{1}) - a); // reverse traversal
         T b_code   = static_cast<T>(static_cast<T>(b_leap << T{2}) | a_bits);
-        
-//        TOOLS_LOGDUMP(b);
-//        TOOLS_LOGDUMP(b_code);
-//        TOOLS_LOGDUMP(b_leap);
         
         // Beware: if a was an overarc, then b is an underarc. Therefore, we toggle also bit number 1.
         // It does not matter if we mod out the 180-degree rotation; but this should work as expected also without modding it out.
@@ -298,7 +284,7 @@ static void LongMacLeodCode_WriteChiralSiblings(
 //    logvalprint("C_11", OutString::FromVector(C_11,m));
 }
 
-/*!@brief For the input (maybe uncycled) long MacLeod code stored in `C_00`, find the lexicographically maximal one among all its chiral siblings, their cyclic permutations, and 180-degree rotations. Write the minimal code to buffer `C_00`. Use `C_10`, `C_10`, and `C_11` as scratch space.
+/*!@brief For the input (maybe uncycled) long MacLeod code stored in `C_00`, find the lexicographically maximal one among all its chiral siblings, their cyclic permutations, and 180-degree rotations. Write the maximal code to buffer `C_00`. Use `C_10`, `C_10`, and `C_11` as scratch space.
  *
  * We intentionally request 4 different, non-overlapping scratch space pointers so that the compiler can utilize instruction parallelism and vectorization.
  *
@@ -331,10 +317,6 @@ static Chiral::Group LongMacLeodCode_MaximizeChiral(
     
     const bool r  = lessQ(m0 ? C_10 : C_00, m1 ? C_11 : C_01);
     
-    TOOLS_LOGDUMP(m0);
-    TOOLS_LOGDUMP(m1);
-    TOOLS_LOGDUMP(r);
-    
     Chiral::Group g;
     
     if( r )
@@ -363,9 +345,7 @@ static Chiral::Group LongMacLeodCode_MaximizeChiral(
         g = Chiral::Transform(Chiral::Group::e,m0,r);
     }
 
-    
-    logvalprint("C_00", OutString::FromVector(C_00,m));
-    TOOLS_DUMP(g);
+
     return g;
 }
 
@@ -654,8 +634,6 @@ static PD_T FromLongMacLeodCode(
         + "," + TypeName<ExtInt>
         + "," + TypeName<ExtInt2>
         + ">";
-    
-//    TOOLS_PTIMER(timer,MethodName(tag));
     
     PD_T pd;
     
