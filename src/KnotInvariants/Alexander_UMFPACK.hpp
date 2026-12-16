@@ -10,7 +10,12 @@
 namespace Knoodle
 {
     
-    /*!@brief A class to numerically evaluate the Alexander polynomial using sparse matrix arithmetic. Our Alexander polynomial is normalized so that `A(1/t) = A(t)` and `A(1) = 1`.*/
+    /*!@brief A class to numerically evaluate the Alexander polynomial using sparse matrix arithmetic. Our Alexander polynomial is normalized so that `A(1/t) = A(t)` and `A(1) = 1`.
+     *
+     * @tparam Scal_ The scalar type to use for matrices. Supported types are `double` and `std::complex<double>`.
+     *
+     * @tparam Int_ The index type to use for matrices. Supported types are `std::int64_t` and `std::int32_t`.
+     */
     template<typename Scal_, IntQ Int_>
     class Alexander_UMFPACK final
     {
@@ -41,6 +46,7 @@ namespace Knoodle
         
         using UMFPACK_T         = UMFPACK<Scal,Int_UMF>;
         using UMFPACK_Ptr       = std::shared_ptr<UMFPACK_T>;
+        using Control_T         = UMFPACK_T::Control_T;
         
         static constexpr bool Tail  = PD_T::Tail;
         static constexpr bool Head  = PD_T::Head;
@@ -49,27 +55,41 @@ namespace Knoodle
         static constexpr bool Out   = PD_T::Out;
         static constexpr bool In    = PD_T::In;
         
-        Alexander_UMFPACK( const Int sparsity_threshold_ )
+        
+        /*!@brief Constructor.
+         *
+         * @param sparsity_threshold_ Internall, dense LAPACK routines are used for diagrams with up to `sparsity_threshold_ + 1` crossings. UMFPACK is employed only for bigger diagrams.
+         *
+         * @param control_ A contol array for UMFPACK that allows you modify it working. Only people who are familiar with the internals of UMFPACK should use this. Everybody else is advised to stick to the defaults.
+         */
+        Alexander_UMFPACK(
+            const Int sparsity_threshold_,
+            cref<Control_T> control_ = DefaultControl()
+        )
         :   sparsity_threshold (
                 std::min(
                     sparsity_threshold_,
                     static_cast<Int>(std::floor(std::sqrt(std::abs(std::numeric_limits<Int>::max()))))
                 )
             )
-        ,   LU_buffer ( sparsity_threshold * sparsity_threshold )
-        ,   LU_ipiv   ( sparsity_threshold )
+        ,   control   { control_ }
+        ,   LU_buffer { sparsity_threshold * sparsity_threshold }
+        ,   LU_ipiv   { sparsity_threshold }
         {}
         
         // Default constructor
         Alexander_UMFPACK()
-        :   sparsity_threshold ( 256 )
-        ,   LU_buffer ( sparsity_threshold * sparsity_threshold )
-        ,   LU_ipiv   ( sparsity_threshold )
+        :   sparsity_threshold { 256 }
+        ,   control   { DefaultControl() }
+        ,   LU_buffer { sparsity_threshold * sparsity_threshold }
+        ,   LU_ipiv   { sparsity_threshold }
         {}
         
     private:
         
         Int sparsity_threshold;
+        
+        Control_T control {};
         
         mutable Tensor1<Scal,Int> LU_buffer;
         
@@ -83,6 +103,21 @@ namespace Knoodle
         LInt SparsityThreshold() const
         {
             return sparsity_threshold;
+        }
+        
+        static Control_T DefaultControl()
+        {
+            Control_T control {};
+            
+            // Jason reports that this is more robust than UMFPACK's default.
+            control[UMFPACK_PIVOT_TOLERANCE] = 1.;
+            
+            return control;
+        }
+        
+        cref<Control_T> Control() const
+        {
+            return control;
         }
         
 #include "Alexander_UMFPACK/Alexander_Strands_Dense.hpp"
