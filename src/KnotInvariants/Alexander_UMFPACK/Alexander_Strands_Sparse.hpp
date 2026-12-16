@@ -33,7 +33,7 @@ UMFPACK_Ptr SparseAlexanderStrandMatrix_UMFPACK( cref<PD_T> pd ) const
         const auto & P = A.template Pattern<false>( pd );
         
         UMFPACK_Ptr umfpack = std::make_shared<UMFPACK_T>(
-            P.RowCount(), P.ColCount(), P.Outer().data(), P.Inner().data()
+            P.RowCount(), P.ColCount(), P.Outer().data(), P.Inner().data(), control
         );
         
         pd.SetCache( tag, umfpack );
