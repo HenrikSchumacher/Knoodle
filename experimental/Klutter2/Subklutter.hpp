@@ -6,7 +6,7 @@ struct Subklutter
     
     Lut_T identified_lut;
     Lut_T unidentified_lut;
-    AssociativeContainer<Id_T,KeySet_T> identified_buckets;
+//    AssociativeContainer<Id_T,KeySet_T> identified_buckets;
     std::vector<KeySet_T> unidentified_buckets;
     std::vector<Key_T> stack;
     
@@ -54,10 +54,10 @@ public:
         return unidentified_lut.size();
     }
     
-    Size_T IdentifiedBucketCount() const
-    {
-        return identified_buckets.size();
-    }
+//    Size_T IdentifiedBucketCount() const
+//    {
+//        return identified_buckets.size();
+//    }
     
     Size_T UnidentifiedBucketCount() const
     {
@@ -70,28 +70,28 @@ public:
         return count;
     }
     
-    bool InsertIdentifiedKey( cref<Key_T> key, Id_T id )
+    /*!@brief Insert a key `key` as number `id` into `identified_lut`. This should be called only by LoadKnotInfo.*/
+    int InsertIdentifiedKey( cref<Key_T> key, Id_T id )
     {
-        // This is called only by LoadKnotInfo, which makes sure that with each key also its chiral siblings will be inserts at some point.
+        // This is called only by LoadKnotInfo.
         if constexpr ( debugQ )
         {
             Msgr::logprint("InsertIdentifiedKey", ToString(key), ",", id, ")");
         }
 
-        if( Klut_T::CrossingCount(key) <= crossing_count )
-        {
-            identified_buckets[id].insert(key);
-            identified_lut[key] = id;
-            return false;
-        }
-        else
+        if( Klut_T::CrossingCount(key) != crossing_count )
         {
             if constexpr ( debugQ )
             {
-                Msgr::logprint("InsertIdentifiedKey", "CrossingCount(key) exceeds crossing_count. Key ignored.");
+                Msgr::logprint("InsertIdentifiedKey", "CrossingCount(key) does not coincide with crossing_count. Key ignored.");
             }
-            return true;
+            return 2;
         }
+        
+        auto [iter,insertedQ] = identified_lut.insert({key,id});
+        
+        // If we did not insert, then communicate this upstream.
+        return insertedQ ? 0 : 1;
     }
     
     bool InsertUnidentifiedKey( cref<Key_T> key )
@@ -165,22 +165,22 @@ public:
         }
     }
     
-    void MergeIntoIdentifiedBucket( Size_T uid, Id_T id )
+    void IdentifyBucket( Size_T uid, Id_T id )
     {
         // TODO: Let it act on all chiral siblings: there are buckets `uid_10`, `uid_11`, `uid_01` that are also identified now.
         
         if constexpr ( debugQ )
         {
-            Msgr::logprint("MergeIntoIdentifiedBucket","(", uid, ",", id, ")");
+            Msgr::logprint("IdentifyBucket","(", uid, ",", id, ")");
         }
 
         if constexpr ( debugQ )
         {
             logvalprint("unidentified_buckets[uid].size()",unidentified_buckets[uid].size());
-            logvalprint("identified_buckets[id].size()",identified_buckets[id].size());
+//            logvalprint("identified_buckets[id].size()",identified_buckets[id].size());
         }
         
-        mref<KeySet_T> bucket = identified_buckets[id];
+//        mref<KeySet_T> bucket = identified_buckets[id];
         
         for( const Key_T & key : unidentified_buckets[uid] )
         {
@@ -189,13 +189,13 @@ public:
                 logvalprint("key in unidentified_buckets[uid]",key);
                 logvalprint("unidentified_lut[key]",unidentified_lut[key]);
             }
-            bucket.insert(key);
+//            bucket.insert(key);
             identified_lut[key] = id;
         }
         
         if constexpr ( debugQ )
         {
-            Msgr::logprint("DeleteBucket","<true>(", uid, ");");
+            Msgr::logprint("DeleteUnidentifiedBucket","<true>(", uid, ");");
         }
         
         DeleteUnidentifiedBucket<true>(uid);

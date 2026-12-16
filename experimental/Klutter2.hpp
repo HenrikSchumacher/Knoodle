@@ -285,16 +285,16 @@ namespace Knoodle
             return result;
         }
         
-        Size_T IdentifiedBucketCount() const
-        {
-            Size_T result = 0;
-            
-            for( const auto & subklutter : subklutters )
-            {
-                result += subklutter.IdentifiedBucketCount();
-            }
-            return result;
-        }
+//        Size_T IdentifiedBucketCount() const
+//        {
+//            Size_T result = 0;
+//            
+//            for( const auto & subklutter : subklutters )
+//            {
+//                result += subklutter.IdentifiedBucketCount();
+//            }
+//            return result;
+//        }
         
         Size_T UnidentifiedBucketCount() const
         {

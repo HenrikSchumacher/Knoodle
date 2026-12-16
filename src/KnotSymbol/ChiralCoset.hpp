@@ -34,26 +34,25 @@ namespace Knoodle
         /*!@brief Return the coset obtained by applying the chirality transform `g` to the coset `c`. */
         constexpr Coset Transform( Coset c, Group g  )
         {
+            UInt8 a = ToUnderlying(c);
+            
             switch( g )
             {
                 case Group::e  : return c;
                 case Group::m  :
                 {
-                    UInt8 a = ToUnderlying(c);
                     return Coset(
                         (get_bit(a,0)<<1) | (get_bit(a,1)<<0) | (get_bit(a,2)<<3) | (get_bit(a,3)<<2)
                     );
                 }
                 case Group::r  :
                 {
-                    UInt8 a = ToUnderlying(c);
                     return Coset(
                         (get_bit(a,0)<<2) | (get_bit(a,1)<<3) | (get_bit(a,2)<<0) | (get_bit(a,3)<<1)
                     );
                 }
                 case Group::mr :
                 {
-                    UInt8 a = ToUnderlying(c);
                     return Coset(
                         (get_bit(a,0)<<3) | (get_bit(a,1)<<2) | (get_bit(a,2)<<1) | (get_bit(a,3)<<0)
                     );
@@ -63,10 +62,8 @@ namespace Knoodle
         }
         
         /*!@brief Return the coset obtained by applying the chirality transform defined by `mirrorQ` and `reverseQ` to the coset `c`. */
-        constexpr Chiral::Coset Transform( Chiral::Coset c, bool mirrorQ, bool reverseQ )
+        constexpr Coset Transform( Coset c, bool mirrorQ, bool reverseQ )
         {
-            using Chiral::Group;
-            
             if( mirrorQ )
             {
                 if( reverseQ )
@@ -405,6 +402,11 @@ namespace Tools
             return { .ptr = ptr, .failedQ = false};
         }
     };
+    
+    std::string ToString( cref<Knoodle::Chiral::Coset> c )
+    {
+        return OutString::FromMisc(c);
+    }
     
 } // namespace Tools
 

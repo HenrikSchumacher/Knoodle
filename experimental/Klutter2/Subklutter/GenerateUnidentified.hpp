@@ -214,7 +214,7 @@ Flag_T GenerateUnidentified(
                     // The ids of key_10, key_11, key_01 certainly unknown at this pointer; otherwise, all these would have been merged into indentified buckets already.
                     
 //                    KnotSymbol_T K_00 = symbols[id_00];
-                    MergeIntoIdentifiedBucket(uid,id_00);
+                    IdentifyBucket(uid,id_00);
                     
                 
 //                    KnotSymbol_T K_10 = ChiralityTransform(K_00,1,0);

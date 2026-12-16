@@ -58,7 +58,11 @@ static Key_T ToKey( cref<PlanarDiagram<ExtInt>> pd )
     std::array<CodeInt,2 * max_crossing_count> L;
     std::array<CodeInt,    max_crossing_count> S;
     std::array<Int    ,    max_crossing_count> workspace;
-    
+
+//    pd.LongMacLeodCode_WriteUncycled(&L[0],&workspace[0]);
+//    (void)PD_T::template LongMacLeodCode_Maximize<true,false>(&L[0],pd.ArcCount());
+      
+
     pd.WriteLongMacLeodCode(&L[0],&workspace[0]);
     PD_T::LongMacLeodCode_to_MacLeodCode(&L[0], &S[0], n);
     return MacLeodCodeToKey(&S[0], n);

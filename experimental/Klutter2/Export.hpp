@@ -45,22 +45,36 @@ bool ExportTable() const
     
     Size_T k = 0;
     
-    // TODO: Could be parallelized.
+    
+    // TODO: Could be exported also from identified_lut, no?
     for( auto & subklutter : subklutters )
     {
-        for( auto & [id,bucket] : subklutter.identified_buckets )
+        for( auto & [key,id] : subklutter.identified_lut )
         {
             if( ExportThisKnotClassQ(id) )
             {
-                for( const Key_T & key : bucket )
-                {
-                    ids [k] = id;
-                    keys[k] = key;
-                    ++k;
-                }
+                ids [k] = id;
+                keys[k] = key;
+                ++k;
             }
         }
     }
+    
+//    for( auto & subklutter : subklutters )
+//    {
+//        for( auto & [id,bucket] : subklutter.identified_buckets )
+//        {
+//            if( ExportThisKnotClassQ(id) )
+//            {
+//                for( const Key_T & key : bucket )
+//                {
+//                    ids [k] = id;
+//                    keys[k] = key;
+//                    ++k;
+//                }
+//            }
+//        }
+//    }
     
     logprint("Number of keys actually exported: ", k, "; total number of keys: ", key_count, "." );
     
@@ -110,27 +124,50 @@ bool ExportVerboseTable() const
     {
         const auto & subklutter = subklutters[sub];
         
-        for( auto & [id,bucket] : subklutter.identified_buckets )
+        for( auto & [key,id] : subklutter.identified_lut )
         {
-            for( const Key_T & key : bucket )
-            {
-                auto [shadow,bit_vec] = Klut_T::SplitKey(key);
-                
-                Klut_T::PutKey(s, key, key_size);
-                s.PutChar('\t');
-                Klut_T::PutKey(s, shadow, key_size);
-                s.PutChar('\t');
-                s.Put(bit_vec);
-                s.PutChar('\t');
-                s.Put(inv);
-                s.PutChar('\t');
-                s.Put(id);
-                s.PutChar('\t');
-                s.Put(ExportThisKnotClassQ(id));
-                s.PutChar('\n');
-            }
+            auto [shadow,bit_vec] = Klut_T::SplitKey(key);
+            
+            Klut_T::PutKey(s, key, key_size);
+            s.PutChar('\t');
+            Klut_T::PutKey(s, shadow, key_size);
+            s.PutChar('\t');
+            s.Put(bit_vec);
+            s.PutChar('\t');
+            s.Put(inv);
+            s.PutChar('\t');
+            s.Put(id);
+            s.PutChar('\t');
+            s.Put(ExportThisKnotClassQ(id));
+            s.PutChar('\n');
         }
     }
+    
+//    for( auto [inv,sub] : I_S )
+//    {
+//        const auto & subklutter = subklutters[sub];
+//        
+//        for( auto & [id,bucket] : subklutter.identified_buckets )
+//        {
+//            for( const Key_T & key : bucket )
+//            {
+//                auto [shadow,bit_vec] = Klut_T::SplitKey(key);
+//                
+//                Klut_T::PutKey(s, key, key_size);
+//                s.PutChar('\t');
+//                Klut_T::PutKey(s, shadow, key_size);
+//                s.PutChar('\t');
+//                s.Put(bit_vec);
+//                s.PutChar('\t');
+//                s.Put(inv);
+//                s.PutChar('\t');
+//                s.Put(id);
+//                s.PutChar('\t');
+//                s.Put(ExportThisKnotClassQ(id));
+//                s.PutChar('\n');
+//            }
+//        }
+//    }
     
     stream << s;
     

@@ -201,11 +201,13 @@ void WriteLongMacLeodCode( mptr<T> code, mptr<Int> workspace ) const
     LongMacLeodCode_WriteUncycled(code,workspace);
     
     // Now `code` contains the unrotated code.
-    
     // Next, we are looking for the rotation that makes the code lexicographically maximal.
         
+//    [[maybe_unused]]
+//    Size_T counter = LongMacLeodCode_Maximize<true,countQ>(code,ArcCount());
+    
     [[maybe_unused]]
-    Size_T counter = this->template LongMacLeodCode_Maximize<false,countQ>(code,ArcCount());
+    Size_T counter = LongMacLeodCode_Maximize<false,countQ>(code,ArcCount());
     
     if constexpr ( countQ )
     {
@@ -227,15 +229,15 @@ void WriteLongMacLeodCode( mptr<T> code ) const
 }
 
 
-/*!@brief For the input (maybe uncycled) long MacLeod code stored in `C_00`, write the cycled and 180-degree-modded long MacLeod codes to `C_00`, `C_10`, `C_10`, and `C_11`.
+/*!@brief For the input (maybe uncycled) long MacLeod code stored in `C_00`, write the cycled and 180-degree-modded long MacLeod codes to `C_00`, `C_01`, `C_10`, and `C_11`.
  *
  * We intentionally request 4 different, non-overlapping scratch space pointers so that the compiler can utilize instruction parallelism and vectorization. It is in the user's responsibility to ensure that these conditions are not violated.
  *
  * @param C_00 Input and output buffer. Must have room for `code_size` elements.
  *
- * @param C_10 Input and output buffer. Must have room for `code_size` elements.
- *
  * @param C_01 Input and output buffer. Must have room for `code_size` elements.
+ *
+ * @param C_10 Input and output buffer. Must have room for `code_size` elements.
  *
  * @param C_11 Input and output buffer. Must have room for `code_size` elements.
  *
@@ -243,7 +245,7 @@ void WriteLongMacLeodCode( mptr<T> code ) const
  */
 template<IntQ T, IntQ ExtInt>
 static void LongMacLeodCode_WriteChiralSiblings(
-    mptr<T> C_00, mptr<T> C_10, mptr<T> C_01, mptr<T> C_11, ExtInt a_count
+    mptr<T> C_00, mptr<T> C_01, mptr<T> C_10, mptr<T> C_11, ExtInt a_count
 )
 {
     const T m = static_cast<T>(a_count);
@@ -268,31 +270,31 @@ static void LongMacLeodCode_WriteChiralSiblings(
     
 //    logprint("pre");
 //    logvalprint("C_00", OutString::FromVector(C_00,m));
-//    logvalprint("C_10", OutString::FromVector(C_10,m));
 //    logvalprint("C_01", OutString::FromVector(C_01,m));
+//    logvalprint("C_10", OutString::FromVector(C_10,m));
 //    logvalprint("C_11", OutString::FromVector(C_11,m));
     
     (void)LongMacLeodCode_Maximize<true>(C_00,m);
-    (void)LongMacLeodCode_Maximize<true>(C_10,m);
     (void)LongMacLeodCode_Maximize<true>(C_01,m);
+    (void)LongMacLeodCode_Maximize<true>(C_10,m);
     (void)LongMacLeodCode_Maximize<true>(C_11,m);
     
 //    logprint("post");
 //    logvalprint("C_00", OutString::FromVector(C_00,m));
-//    logvalprint("C_10", OutString::FromVector(C_10,m));
 //    logvalprint("C_01", OutString::FromVector(C_01,m));
+//    logvalprint("C_10", OutString::FromVector(C_10,m));
 //    logvalprint("C_11", OutString::FromVector(C_11,m));
 }
 
-/*!@brief For the input (maybe uncycled) long MacLeod code stored in `C_00`, find the lexicographically maximal one among all its chiral siblings, their cyclic permutations, and 180-degree rotations. Write the maximal code to buffer `C_00`. Use `C_10`, `C_10`, and `C_11` as scratch space.
+/*!@brief For the input (maybe uncycled) long MacLeod code stored in `C_00`, find the lexicographically maximal one among all its chiral siblings, their cyclic permutations, and 180-degree rotations. Write the maximal code to buffer `C_00`. Use `C_01`, `C_10`, and `C_11` as scratch space.
  *
  * We intentionally request 4 different, non-overlapping scratch space pointers so that the compiler can utilize instruction parallelism and vectorization.
  *
  * @param C_00 Input and output buffer. Must have room for `code_size` elements.
  *
- * @param C_10 A scratch buffer. Must have room for `code_size` elements.
- *
  * @param C_01 A scratch buffer. Must have room for `code_size` elements.
+ *
+ * @param C_10 A scratch buffer. Must have room for `code_size` elements.
  *
  * @param C_11 A scratch buffer. Must have room for `code_size` elements.
  *
@@ -300,10 +302,10 @@ static void LongMacLeodCode_WriteChiralSiblings(
  */
 template<IntQ T, IntQ ExtInt>
 static Chiral::Group LongMacLeodCode_MaximizeChiral(
-    mptr<T> C_00, mptr<T> C_10, mptr<T> C_01, mptr<T> C_11, ExtInt a_count
+    mptr<T> C_00, mptr<T> C_01, mptr<T> C_10, mptr<T> C_11, ExtInt a_count
 )
 {
-    LongMacLeodCode_WriteChiralSiblings(C_00, C_10, C_01, C_11, a_count);
+    LongMacLeodCode_WriteChiralSiblings(C_00, C_01, C_10, C_11, a_count);
     
     const T m = static_cast<T>(a_count);
     

@@ -36,77 +36,75 @@ void LoadPlantriPDCodes()
     Tensor1<Key_T,Size_T> input;
     Size_T input_count = 0;
     
+    Path_T pd_code_file = PlantriPDCodeFile();
+    Msgr::logprint("LoadPlantriPDCodes", "Loading plantri's pd codes from file \"", pd_code_file, "\"." );
+    
+    Tools::InString s (pd_code_file);
+
+    if( s.FailedQ() )
     {
-        Path_T pd_code_file = PlantriPDCodeFile();
-        Msgr::logprint("LoadPlantriPDCodes", "Loading plantri's pd codes from file \"", pd_code_file, "\"." );
-        
-        Tools::InString s (pd_code_file);
+        Msgr::eprint("LoadPlantriPDCodes", "Failed to open file \"", pd_code_file, "\".");
+        failedQ = true;
+        return;
+    }
 
-        if( s.FailedQ() )
-        {
-            Msgr::eprint("LoadPlantriPDCodes", "Failed to open file \"", pd_code_file, "\".");
-            failedQ = true;
-            return;
-        }
-
-        if( s.EmptyQ() )
-        {
-            Msgr::eprint("LoadPlantriPDCodes", "File \"", pd_code_file, "\" is empty.");
-            failedQ = true;
-            return;
-        }
-        
-        // s.LineCount() upper bound on (number of inputs) * crossing_count;
+    if( s.EmptyQ() )
+    {
+        Msgr::eprint("LoadPlantriPDCodes", "File \"", pd_code_file, "\" is empty.");
+        failedQ = true;
+        return;
+    }
+    
+    // s.LineCount() upper bound on (number of inputs) * crossing_count;
 //        input = Tensor3<Int,Int>( s.LineCount() / static_cast<Size_T>(crossing_count), crossing_count, Int{4} );
-        
-        input = Tensor1<Key_T,Size_T>( s.LineCount() / static_cast<Size_T>(crossing_count) );
+    
+    input = Tensor1<Key_T,Size_T>( s.LineCount() / static_cast<Size_T>(crossing_count) );
 
-        Tensor2<Int,Int> pd_code ( crossing_count, Int{4} );
-        
-        Msgr::logprint("LoadPlantriPDCodes", "Reading inputs...");
-        TimeInterval input_timer;
-        
-        input_timer.Tic();
-        while( !s.EmptyQ() && !s.FailedQ() )
-        {
-            s.TakeArray(pd_code.WriteAccess(),crossing_count, "","\n","\n", Int{4}, ""," ","");
-            if( s.FailedQ() )
-            {
-                Msgr::eprint("LoadPlantriPDCodes", "Reading pd code no. ", input_count, " from file \"", pd_code_file, "\" failed. Current position = ", s.Position(), "; current character code = ", static_cast<int>(s.CurrentChar()),  "."
-                );
-                return;
-            }
-            
-            input[input_count] = Klut_T::SplitKey(
-                PD_T::template FromPDCode<{.signQ = false,.colorQ = false}>(
-                    pd_code.data(), crossing_count, false, false
-                )
-            ).first;
-            
-            ++input_count;
-            
-            if( s.EmptyQ() ) { break; }
-            
-            s.SkipChar('\n');
-        }
-        input_timer.Toc();
-        
-        Msgr::logprint("LoadPlantriPDCodes", "Reading inputs done. Number of input diagrams = ", input_count, ". Time elapsed = ", std::format("{:.2f}", input_timer.Duration()), ".");
-        
-        
-        if constexpr ( export_PlantriKeysQ )
-        {
-            Klut_T::KeysToFile(
-                PlantriKeyFile(), input.data(), input_count, static_cast<Size_T>(crossing_count)
-            );
-        }
-        
+    Tensor2<Int,Int> pd_code ( crossing_count, Int{4} );
+    
+    Msgr::logprint("LoadPlantriPDCodes", "Reading inputs...");
+    TimeInterval input_timer;
+    
+    input_timer.Tic();
+    while( !s.EmptyQ() && !s.FailedQ() )
+    {
+        s.TakeArray(pd_code.WriteAccess(), crossing_count, "","\n","\n", Int{4}, ""," ","");
         if( s.FailedQ() )
         {
-            Msgr::eprint("LoadPlantriPDCodes", "Reading inputs failed.");
-            failedQ = true;
+            Msgr::eprint("LoadPlantriPDCodes", "Reading pd code no. ", input_count, " from file \"", pd_code_file, "\" failed. Current position = ", s.Position(), "; current character code = ", static_cast<int>(s.CurrentChar()),  "."
+            );
             return;
         }
+        
+        input[input_count] = Klut_T::SplitKey(
+            PD_T::template FromPDCode<{.signQ = false,.colorQ = false}>(
+                pd_code.data(), crossing_count, false, false
+            )
+        ).first;
+        
+        ++input_count;
+        
+        if( s.EmptyQ() ) { break; }
+        
+        s.SkipChar('\n');
+    }
+    input_timer.Toc();
+    
+    Msgr::logprint("LoadPlantriPDCodes", "Reading inputs done. Number of input diagrams = ", input_count, ". Time elapsed = ", std::format("{:.2f}", input_timer.Duration()), ".");
+    
+    
+    if constexpr ( export_PlantriKeysQ )
+    {
+        Klut_T::KeysToFile(
+            PlantriKeyFile(), input.data(), input_count, static_cast<Size_T>(crossing_count)
+        );
+    }
+    
+    if( s.FailedQ() )
+    {
+        Msgr::eprint("LoadPlantriPDCodes", "Reading inputs failed.");
+        failedQ = true;
+        return;
     }
     
     if constexpr ( !sieveQ )
@@ -279,17 +277,17 @@ void LoadPlantriPDCodes()
                 {
                     const std::lock_guard<std::mutex> guard (survivor_mutex);
                     
-                    Msgr::logprint("LoadPlantriPDCodes", "thread ", thread, " moves survivors to global storage.");
+//                    Msgr::logprint("LoadPlantriPDCodes", "thread ", thread, " moves survivors to global storage.");
                     
                     thread_survivors[thread] = std::move(survivors);
                     
-                    Msgr::logprint("LoadPlantriPDCodes", "thread ", thread, " completed move of survivors.");
+//                    Msgr::logprint("LoadPlantriPDCodes", "thread ", thread, " completed move of survivors.");
                 }
 
             },
             thread_count
                    
-        ); // ParallelDo(
+        ); // ParallelDo
     }
     catch ( const std::exception & e )
     {

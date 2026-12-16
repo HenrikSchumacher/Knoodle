@@ -720,9 +720,9 @@ namespace Knoodle
             switch( g )
             {
                 case Group::e  : return;
-                case Group::m  : return ChiralityTransform(1, 0);
-                case Group::r  : return ChiralityTransform(0, 1);
-                case Group::mr : return ChiralityTransform(1, 1);
+                case Group::m  : return ChiralityTransform_Private(1, 0);
+                case Group::r  : return ChiralityTransform_Private(0, 1);
+                case Group::mr : return ChiralityTransform_Private(1, 1);
                 default: return;
             }
         }

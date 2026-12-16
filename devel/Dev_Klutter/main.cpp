@@ -60,14 +60,21 @@ int main()
     
     Profiler::Clear(path);
     
+    using namespace Chiral;
+    
+    TOOLS_DUMP(ToString( Coset::e_r * Group::mr ));
+    TOOLS_DUMP(ToString( Coset::e_m * Group::mr ));
+    TOOLS_DUMP(ToString( Coset::e_m_r_mr * Group::mr ));
+    
+
     Klutter_T::CreateTables(
         path / "Klutter",
         path / "Klut",
         {
             .c_min            =  3,
-            .c_max            = 13,
+            .c_max            =  8,
             
-            .thread_count     =  8,
+            .thread_count     =  1,
             .embedding_trials =  2,
             .rotation_trials  =  2,
             .max_iter         = 20

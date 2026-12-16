@@ -48,9 +48,7 @@ namespace Knoodle
         
         friend std::string ToString( cref<KnotSymbol> k )
         {
-            OutString s;
-            s << k;
-            return s;
+            return OutString::FromMisc(k);
         }
         
     }; // KnotSymbol

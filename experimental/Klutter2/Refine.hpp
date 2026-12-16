@@ -8,10 +8,8 @@ int Refine( cref<KlutterSettings_T> args )
     Size_T iter = 0;
     Size_T unidentified_key_count = UnidentifiedKeyCount();
     logvalprint("UnidentifiedKeyCount()",unidentified_key_count);
-    logvalprint("IdentifiedKeyCount()",IdentifiedKeyCount());
     
     logvalprint("UnidentifiedBucketCount()",UnidentifiedBucketCount());
-    logvalprint("IdentifiedBucketCount()",IdentifiedBucketCount());
 
     
     TimeInterval refinement_timer;
@@ -43,7 +41,6 @@ int Refine( cref<KlutterSettings_T> args )
         logvalprint("UnidentifiedKeyCount()",unidentified_key_count);
         logvalprint("IdentifiedKeyCount()",IdentifiedKeyCount());
         logvalprint("UnidentifiedBucketCount()",UnidentifiedBucketCount());
-        logvalprint("IdentifiedBucketCount()",IdentifiedBucketCount());
         emb *= 2;
         rot *= 2;
     }

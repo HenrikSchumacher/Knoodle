@@ -89,7 +89,7 @@ namespace Knoodle
 
 namespace Tools
 {
-    // FromChars has to live in namespace Tools
+    // FromChars and ToChars have to live in namespace Tools
     
     template<>struct FromChars<Knoodle::Chiral::Group>
     {
@@ -177,6 +177,9 @@ namespace Tools
         }
     };
     
-    // ToChars has to live in namespace Tools
+    std::string ToString( cref<Knoodle::Chiral::Group> g )
+    {
+        return OutString::FromMisc(g);
+    }
     
 } // namespace Tools
