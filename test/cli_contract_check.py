@@ -478,6 +478,60 @@ def test_help_values():
             check(rc == 0, f"{name} accepts {flag}={value}, as its --help offers")
 
 
+def function_body(source, name):
+    """The text of C++ function `name` in `source`, from its first `{` to the
+    matching `}` (good enough for the small parsers it is used on)."""
+    start = source.find(name + "(")
+    if start < 0:
+        return ""
+    open_at = source.find("{", start)
+    depth = 0
+    for i in range(open_at, len(source)):
+        if source[i] == "{":
+            depth += 1
+        elif source[i] == "}":
+            depth -= 1
+            if depth == 0:
+                return source[open_at:i + 1]
+    return ""
+
+
+def test_klut_bench_compaction_names():
+    section("klut_bench spells --compaction values as the tools do")
+
+    # klut_bench once took "topo", "topo-ordering", "mcf" and "clp" where the
+    # tools take "topo-number", "topo-order", "length-mcf" and "length-clp",
+    # and printed "topo-numering", a name nothing parsed. Read its parser and
+    # printer from the source (klut_bench is a benchmark, slow to run) and hold
+    # both to the tools' own vocabulary, in both directions.
+    with open(os.path.join(HERE, "klut_bench.cpp")) as f:
+        source = f.read()
+    parsed = re.findall(r'\bs == "([^"]+)"',
+                        function_body(source, "ParseCompaction"))
+    printed = [p for p in re.findall(r'return "([^"]+)"',
+                                     function_body(source, "CompactionName"))
+               if p != "unknown"]
+    check(len(parsed) >= 7, f"klut_bench ParseCompaction accepts at least 7 "
+                            f"names (found {len(parsed)})")
+    for p in printed:
+        check(p in parsed, f"klut_bench prints compaction {p!r}, which it parses")
+
+    if os.path.exists(DRAW):
+        rc, out, err = run([DRAW, "--help"])
+        for v in help_values(out + err, "--compaction"):
+            check(v in parsed, f"klut_bench accepts --compaction={v}, "
+                               f"as knoodledraw --help offers")
+    for tool, flag in ((DRAW, "--compaction"),
+                       (SIMPLIFY, "--compaction-method")):
+        name = os.path.basename(tool)
+        if not os.path.exists(tool):
+            print(f"  SKIP  {name} is not built")
+            continue
+        for v in parsed:
+            rc, out, err = run([tool, f"{flag}={v}", "--help"])
+            check(rc == 0, f"{name} accepts {flag}={v}, as klut_bench does")
+
+
 def test_every_test_runs():
     """A test function nobody calls is not a test.
 
@@ -969,6 +1023,7 @@ def main():
         lambda: test_help(),
         lambda: test_flag_spellings(),
         lambda: test_help_values(),
+        lambda: test_klut_bench_compaction_names(),
         lambda: test_draw_is_a_filter(),
         lambda: test_embedding_grid(),
         lambda: test_every_test_runs(),
