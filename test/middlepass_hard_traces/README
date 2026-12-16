@@ -1,0 +1,8 @@
+Hard middle-pass traces from the deleted orthomorph prototype (06bed092).
+All four verify under knoodleprove. No test reads them yet.
+
+They live here, not in test/, on purpose: animate_build_check and
+animate_morph_check animate every test/*.trace, and in a build without
+UMFPACK the animator's BiCGSTAB solve takes far too long on these (over
+five minutes for animate_build_check, against seconds for the rest).
+Moving them into test/ hangs the light tier.
