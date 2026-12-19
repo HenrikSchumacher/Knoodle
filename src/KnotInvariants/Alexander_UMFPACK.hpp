@@ -12,7 +12,7 @@ namespace Knoodle
     
     /*!@brief A class to numerically evaluate the Alexander polynomial using sparse matrix arithmetic. Our Alexander polynomial is normalized so that `A(1/t) = A(t)` and `A(1) = 1`.
      *
-     * @tparam Scal_ The scalar type to use for matrices. Supported types are `double` and `std::complex<double>`.
+     * @tparam Scal_ The scalar type to use for matrices. The supported type is `std::complex<double>`. (The normalization evaluates at points on the unit circle, so a real type does not compile.)
      *
      * @tparam Int_ The index type to use for matrices. Supported types are `std::int64_t` and `std::int32_t`.
      */
