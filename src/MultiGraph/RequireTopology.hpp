@@ -1,5 +1,3 @@
-// TODO: This function is not correct, I think. It does not account for single-vertex components!
-
 // TODO: Rewrite this with `DepthFirstSearch`.
 
 private:
@@ -30,8 +28,8 @@ void RequireTopology() const
     
     // Stores the graph's components.
     // c_ptr contains a counter for the number of components.
-    Aggregator<VInt,EInt> c_ptr ( edge_count + EInt(1) );
-    Aggregator<VInt,EInt> c_idx ( edge_count           );
+    Aggregator<IncidenceInt,IncidenceInt> c_ptr ( IncidenceInt(vertex_count) + IncidenceInt(1) );
+    Aggregator<IncidenceInt,IncidenceInt> c_idx ( edge_count );
     
     c_ptr.Push(0);
     
@@ -68,23 +66,12 @@ void RequireTopology() const
     // Keeps track of the directions we travelled through the edges.
     Tensor1<Sign_T,EInt> d_path ( edge_count + EInt(2), Sign_T(-2) );
     
-    EInt e_ptr = 0; // Guarantees that every component will be visited.
-    
     auto & B = OrientedIncidenceMatrix();
     
-    while( e_ptr < edge_count )
+    // Starting from vertices also accounts for components without any edges.
+    for( VInt root = 0; root < vertex_count; ++root )
     {
-        while( (e_ptr < edge_count) && (e_flags[e_ptr] > Sign_T(0)) )
-        {
-            ++e_ptr;
-        }
-        
-        if( e_ptr == edge_count ) { break; }
-        
-        // Now e_ptr is an unvisited edge.
-        // We can start a new component.
-        
-        const VInt root = edges(e_ptr,Tail);
+        if( v_flags[root] != UInt8(0) ) { continue; }
         
         v_parents[root] = UninitializedVertex;
         
@@ -93,7 +80,8 @@ void RequireTopology() const
         
         // Tell vertex root that it is explored and put it onto the path.
         v_flags[root] = 1;
-        v_path[0] = root;
+        // e_path[1] is the first edge; v_path[1] is its starting vertex.
+        v_path[1] = root;
         
         // Push all edges incident to v onto the stack.
         for( EInt k = B.Outer(root+VInt(1)); k --> B.Outer(root);  )
@@ -209,7 +197,7 @@ void RequireTopology() const
         
         c_ptr.Push( c_idx.Size() );
         
-    } // while( e_ptr < edge_count )
+    } // for each component root
 
     
     // Now all components and cycles have been explored.
@@ -234,13 +222,13 @@ void RequireTopology() const
     
     // Store component matrix.
     
-    ComponentMatrix_T C (
+    ComponentEdgeMatrix_T C (
         c_ptr.Disband(),
         c_idx.Disband(),
-        c_ptr.Size()-1, edge_count, VInt(1)
+        c_ptr.Size()-1, edge_count, IncidenceInt(1)
     );
 
-    C.SortInner();
+    if( C.NonzeroCount() > 0 ) { C.SortInner(); }
     
     this->SetCache( std::string("ComponentEdgeMatrix"), std::move(C) );
 }
@@ -254,11 +242,11 @@ cref<CycleMatrix_T> CycleMatrix( ) const
     return this->template GetCache<CycleMatrix_T>(tag);
 }
 
-cref<ComponentMatrix_T> ComponentEdgeMatrix() const
+cref<ComponentEdgeMatrix_T> ComponentEdgeMatrix() const
 {
     std::string tag ("ComponentEdgeMatrix");
     if(!this->InCacheQ(tag)) { RequireTopology(); }
-    return this->template GetCache<ComponentMatrix_T>(tag);
+    return this->template GetCache<ComponentEdgeMatrix_T>(tag);
 }
 
 cref<Tensor1<VInt,VInt>> SpanningTree() const

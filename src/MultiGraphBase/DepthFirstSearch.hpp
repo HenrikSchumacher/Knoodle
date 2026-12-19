@@ -72,13 +72,13 @@ void DepthFirstSearch(
     
     TOOLS_PTIMER(timer,tag);
     
-    cptr<EInt> dE_V = edges.data();
+    cptr<VInt> dE_V = edges.data();
     
-    const EInt * V_Out_ptr = nullptr;
-    const EInt * V_Out_idx = nullptr;
+    const IncidenceInt * V_Out_ptr = nullptr;
+    const IncidenceInt * V_Out_idx = nullptr;
     
-    const EInt * V_In_ptr  = nullptr;
-    const EInt * V_In_idx  = nullptr;
+    const IncidenceInt * V_In_ptr  = nullptr;
+    const IncidenceInt * V_In_idx  = nullptr;
     
     if constexpr( dir != InOut::In )
     {
