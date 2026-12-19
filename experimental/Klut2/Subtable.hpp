@@ -122,11 +122,11 @@ public:
             }
             
             Size_T cc_count = 0;
-            Id_T   knot_count = 0;
+            Id_T   symbol_count = 0;
             
             s.SkipChars("crossing_count ");
             s.Take(cc_count);
-            s.SkipChar('\n');
+            s.SkipNewline();
             
             if( s.FailedQ() )
             {
@@ -143,9 +143,9 @@ public:
             }
             
              
-            s.SkipChars("knot_count ");
-            s.Take(knot_count);
-//            s.SkipChar('\n');
+            s.SkipChars("symbol_count ");
+            s.Take(symbol_count);
+            s.SkipNewline();
             
             if( s.FailedQ() )
             {
@@ -154,47 +154,35 @@ public:
                 return;
             }
             
-            symbols = KnotSymbolList_T(knot_count);
+            symbols = KnotSymbolList_T(symbol_count);
         
             KnotSymbol_T K;
             K.c = static_cast<KnotSymbol_T::C_T>(crossing_count);
             
             Underlying_T<KnotSymbol_T::Coset_T> coset;
             
-            for( Id_T i = 0; i < symbols.Size(); ++i )
+            for( Id_T knot_id = 0; knot_id < symbols.size(); ++knot_id )
             {
-//                s.Take(K);
-                
-                if( s.CurrentChar() == ' ' )
-                {
-                    s.SkipChar(' ');
-                    s.Take(coset);
-                    K.coset = KnotSymbol_T::Coset_T(coset);
-                }
-                else
-                {
-                    s.SkipChar('\n');
-                    s.Take(K.id);
-                    s.SkipChar(' ');
-                    s.Take(K.altQ);
-                    s.SkipChar(' ');
-                    s.Take(coset);
-                    K.coset = KnotSymbol_T::Coset_T(coset);
-                }
+                s.Take(K.id);
+                s.SkipChar(' ');
+                s.Take(K.altQ);
+                s.SkipChar(' ');
+                s.Take(coset);
+                K.coset = KnotSymbol_T::Coset_T(coset);
                 
                 if( s.FailedQ() )
                 {
-                    Msgr::eprint("Subtable", "Reading symbol ", i, " from file \"", symbol_file, "\" failed. Current position = ", s.Position(), "; current character code = ", static_cast<int>(s.CurrentChar()), msg
+                    Msgr::eprint("Subtable", "Reading symbol ", knot_id, " from file \"", symbol_file, "\" failed. Current position = ", s.Position(), "; current character code = ", static_cast<int>(s.CurrentChar()), msg
                     );
                     failedQ = true;
                     return;
                 }
-                symbols[i] = K;
+                symbols[knot_id] = K;
+                
+                s.SkipNewline();
             }
             
-            s.SkipChar('\n');
-            
-            if( s.FailedQ() || std::cmp_equal(symbols.Size(), 0) )
+            if( s.FailedQ() || std::cmp_equal(symbols.size(), 0) )
             {
                 Msgr::eprint("Read", "Could not load knot symbols", msg );
                 Fail();
@@ -247,7 +235,7 @@ public:
     
     Size_T KnotTypeCount() const
     {
-        return ToSize_T(symbols.Size());
+        return ToSize_T(symbols.size());
     }
     
     Size_T AllocatedByteCount() const
@@ -255,7 +243,8 @@ public:
         Size_T byte_count = 0;
         
         byte_count += lut.AllocatedByteCount();
-        byte_count += symbols.AllocatedByteCount();
+//        byte_count += symbols.AllocatedByteCount();
+        byte_count += symbols.size() * sizeof(KnotSymbol_T);
                 
         return byte_count;
     }

@@ -8,20 +8,29 @@ namespace Knoodle
         /*!@brief The cosets of the group of chiral transformations. */
         enum class Coset : UInt8
         {
-            e        = ToUnderlying(Group::e),
-            m        = ToUnderlying(Group::m),
-            r        = ToUnderlying(Group::r),
-            mr       = ToUnderlying(Group::mr),
+            e        =   UInt8{1} << ToUnderlying(Group::e),
+            m        =   UInt8{1} << ToUnderlying(Group::m),
+            r        =   UInt8{1} << ToUnderlying(Group::r),
+            mr       =   UInt8{1} << ToUnderlying(Group::mr),
             
-            e_m      = ToUnderlying(Group::e) | ToUnderlying(Group::m),
-            e_r      = ToUnderlying(Group::e) | ToUnderlying(Group::r),
-            e_mr     = ToUnderlying(Group::e) | ToUnderlying(Group::mr),
+            e_m      =   (UInt8{1} << ToUnderlying(Group::e))
+                       | (UInt8{1} << ToUnderlying(Group::m)),
+            e_r      =   (UInt8{1} << ToUnderlying(Group::e))
+                       | (UInt8{1} << ToUnderlying(Group::r)),
+            e_mr     =   (UInt8{1} << ToUnderlying(Group::e))
+                       | (UInt8{1} << ToUnderlying(Group::mr)),
             
-            m_r      = ToUnderlying(Group::m) | ToUnderlying(Group::r),
-            m_mr     = ToUnderlying(Group::m) | ToUnderlying(Group::mr),
-            r_mr     = ToUnderlying(Group::r) | ToUnderlying(Group::mr),
+            m_r      =   (UInt8{1} << ToUnderlying(Group::m))
+                       | (UInt8{1} << ToUnderlying(Group::r)),
+            m_mr     =   (UInt8{1} << ToUnderlying(Group::m))
+                       | (UInt8{1} << ToUnderlying(Group::mr)),
+            r_mr     =   (UInt8{1} << ToUnderlying(Group::r))
+                       | (UInt8{1} << ToUnderlying(Group::mr)),
             
-            e_m_r_mr = ToUnderlying(Group::e) | ToUnderlying(Group::m) | ToUnderlying(Group::r) | ToUnderlying(Group::mr),
+            e_m_r_mr =   (UInt8{1} << ToUnderlying(Group::e))
+                       | (UInt8{1} << ToUnderlying(Group::m))
+                       | (UInt8{1} << ToUnderlying(Group::r))
+                       | (UInt8{1} << ToUnderlying(Group::mr)),
             
             Invalid  = 0
         };
@@ -64,28 +73,7 @@ namespace Knoodle
         /*!@brief Return the coset obtained by applying the chirality transform defined by `mirrorQ` and `reverseQ` to the coset `c`. */
         constexpr Coset Transform( Coset c, bool mirrorQ, bool reverseQ )
         {
-            if( mirrorQ )
-            {
-                if( reverseQ )
-                {
-                    return Transform(c, Group::mr);
-                }
-                else
-                {
-                    return Transform(c, Group::m );
-                }
-            }
-            else
-            {
-                if( reverseQ )
-                {
-                    return Transform(c, Group::r );
-                }
-                else
-                {
-                    return c;
-                }
-            }
+            return Transform(c, ToGroup(mirrorQ,reverseQ));
         }
         
         // Syntax sugar.
@@ -287,7 +275,8 @@ namespace Tools
             r = from_chars(ptr, end, g);
             if( r.failedQ ) { return fail; }
             ptr = r.ptr;
-            UInt8 coset_ = ToUnderlying(g);
+            UInt8 mask = static_cast<UInt8>(UInt8{1} << ToUnderlying(g));
+            UInt8 coset_ = mask;
             
 //            print("iter = ", iter, "; coset = ", ToString(Coset(coset_)) );
             
@@ -309,10 +298,10 @@ namespace Tools
                 ptr = r.ptr;
                 
                 // If a group element appears twice in the coset sequence, then we consider the sequence as ill-formed.
-                // ToUnderlying(g) has exactly one nonzero bit.
-                if( ToUnderlying(coset_) & ToUnderlying(g) ) { return fail; }
                 
-                coset_ |= ToUnderlying(g);
+                mask = static_cast<UInt8>(UInt8{1} << ToUnderlying(g));
+                if( coset_ & mask ) { return fail; }
+                coset_ |= mask;
 
                 ++iter;
 //                print("iter = ", iter, "; coset = ", ToString(Coset(coset_)) );
@@ -346,7 +335,9 @@ namespace Tools
             
             int iter = 0;
             
-            if( ToUnderlying(coset) & ToUnderlying(Group::e) )
+            UInt8 c = ToUnderlying(coset);
+            
+            if( c & static_cast<UInt8>(UInt8{1} << ToUnderlying(Group::e)) )
             {
                 r = to_chars(ptr,end,Group::e);
                 if( r.failedQ ) { return fail; }
@@ -354,7 +345,7 @@ namespace Tools
                 ++iter;
             }
             
-            if( ToUnderlying(coset) & ToUnderlying(Group::m) )
+            if( c & static_cast<UInt8>(UInt8{1} << ToUnderlying(Group::m)) )
             {
                 if( iter > 0 )
                 {
@@ -369,7 +360,7 @@ namespace Tools
                 ++iter;
             }
             
-            if( ToUnderlying(coset) & ToUnderlying(Group::r) )
+            if( c & static_cast<UInt8>(UInt8{1} << ToUnderlying(Group::r)) )
             {
                 if( iter > 0 )
                 {
@@ -384,7 +375,7 @@ namespace Tools
                 ++iter;
             }
             
-            if( ToUnderlying(coset) & ToUnderlying(Group::mr) )
+            if( c & static_cast<UInt8>(UInt8{1} << ToUnderlying(Group::mr)) )
             {
                 if( iter > 0 )
                 {

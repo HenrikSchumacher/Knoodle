@@ -20,10 +20,10 @@ void LoadKnotInfo()
         return;
     }
     
-    symbols = KnotSymbolList_T();
+    symbols.clear();
+    symbol_lut.clear();
     subklutters.clear();
     I_S.clear();
-//    max_name_size = 0;
     Classifier_T classifier;
     
     Path_T name_file = KnotInfoNameFile();
@@ -91,37 +91,58 @@ void LoadKnotInfo()
     
     Tensor2<Int,Int> pd_code ( crossing_count, Int{4} );
     KnotSymbol_T K;
-    Aggregator<KnotSymbol_T,Size_T> symbol_agg;
 
     PD_T pd;
     pd.Unlock();
     
-    Id_T input_iter = 0;
-    Id_T id = 0;
+    
+    // DEBUGGING
+    PD_T pd_test;
+    pd_test.Unlock();
     
     Msgr::logprint("LoadKnotInfo", "Reading inputs...");
     TimeInterval input_timer;
     
     input_timer.Tic();
     
-    while( !name_s.EmptyQ() && !name_s.FailedQ() && !pd_s.EmptyQ() && !pd_s.FailedQ() )
+    // We first have to loop through the name file to make all symbols available.
+    while( !name_s.EmptyQ() && !name_s.FailedQ() )
     {
-        if( input_iter > Id_T{0} ) { name_s.SkipNewline() ; }
         name_s.Take(K);
-
+        
         if( name_s.FailedQ() )
         {
-            Msgr::eprint("LoadKnotInfo", "Reading name ", input_iter, " from file \"", name_file, "\" failed. Current position = ", name_s.Position(), "; current character code = ", static_cast<int>(name_s.CurrentChar()), msg
+            Msgr::eprint("LoadKnotInfo", "Reading name ", symbols.size(), " from file \"", name_file, "\" failed. Current position = ", name_s.Position(), "; current character code = ", static_cast<int>(name_s.CurrentChar()), msg
             );
             failedQ = true;
             return;
         }
         
+        auto [symbol_iter,symbol_insertedQ] = symbol_lut.insert({K,symbol_lut.size()});
+        
+        if( !symbol_insertedQ )
+        {
+            Msgr::eprint("LoadKnotInfo", "Name ", ToString(K), " at line ", symbols.size(), " in file \"", name_file, "\" is a duplicate", msg
+            );
+            failedQ = true;
+            return;
+        }
+        
+        symbols.push_back(K);
+        
+        name_s.SkipNewline();
+    }
+    
+    Id_T input_counter = 0;
+    
+    // Now we load the PD codes.
+    while( !pd_s.EmptyQ() && !pd_s.FailedQ() )
+    {
         pd_s.TakeArray(pd_code.WriteAccess(), crossing_count, "", "\n", "\n", Int{4}, "", " ", "");
         
         if( pd_s.FailedQ() )
         {
-            Msgr::eprint("LoadKnotInfo", "Reading pd code no. ", input_iter, " from file \"", pd_code_file, "\" failed. Current position = ", pd_s.Position(), "; current character code = ", static_cast<int>(pd_s.CurrentChar()), msg
+            Msgr::eprint("LoadKnotInfo", "Reading pd code no. ", input_counter, " from file \"", pd_code_file, "\" failed. Current position = ", pd_s.Position(), "; current character code = ", static_cast<int>(pd_s.CurrentChar()), msg
             );
             failedQ = true;
             return;
@@ -135,7 +156,7 @@ void LoadKnotInfo()
         
         if( pd.InvalidQ() )
         {
-            Msgr::eprint("LoadKnotInfo", "Diagram no. ", input_iter, " is invalid", msg);
+            Msgr::eprint("LoadKnotInfo", "Diagram no. ", input_counter, " is invalid", msg);
             failedQ = true;
             return;
         }
@@ -144,31 +165,43 @@ void LoadKnotInfo()
         // Diagrams with the same value under `Classifier` land in the same `Subklutter`, and distinct `Subklutters` can be run in parallel.
         
         const Inv_T inv = classifier(pd);
-    
-//        const Key_T key = Klut_T::ToKey(pd);
-        
+
         auto [key,g] = Klut_T::ToMaximalKey(pd);
         
+        Klut_T::ReadKey(pd_test,key);
+        
+        // DEBUGGING
         Klut_T::Check_ToMaximalKey(pd,key,g);
         
-        KnotSymbol Kg = K * g;
+        K = symbols[input_counter] * g;
+        
+        auto knot_id_iter = symbol_lut.find(K);
+        
+        if( knot_id_iter == symbol_lut.end() )
+        {
+            Msgr::error("LoadKnotInfo", "Knot symbol Kg = ", ToString(K), " not found", msg);
+            failedQ = true;
+            return;
+        }
+        
+        const Id_T knot_id = knot_id_iter->second;
 
-        auto [iter,insertedQ] = I_S.insert({inv,subklutters.size()});
+        auto [inv_iter,inv_insertedQ] = I_S.insert({inv,subklutters.size()});
         
         int info;
-        
-        if( insertedQ )
+    
+        if( inv_insertedQ )
         {
             // Create a new subklutter.
-            subklutters.emplace_back(crossing_count);
-            info = subklutters.back().InsertIdentifiedKey(key,id);
+            subklutters.emplace_back(crossing_count,inv);
+            info = subklutters.back().InsertIdentifiedKey(key,knot_id);
         }
         else
         {
-            info = subklutters[iter->second].InsertIdentifiedKey(key,id);
+            info = subklutters[inv_iter->second].InsertIdentifiedKey(key,knot_id);
         }
         
-        if( insertedQ && (info != 0) )
+        if( inv_insertedQ && (info != 0) )
         {
             Msgr::eprint("LoadKnotInfo", "Something is inconsistent here.");
         }
@@ -176,15 +209,12 @@ void LoadKnotInfo()
         if( info == 0 )
         {
             // We met `key` for the first time.
-            ++id;
-        
-            symbol_agg.Push(Kg);
             
             if constexpr ( export_KnotInfo_verboseQ )
             {
                 auto [shadow, bit_vec] = Klut_T::SplitKey(key);
                 
-                Klut_T::PutKey(verbose_s, key, key_size);
+                Klut_T::PutKey(verbose_s, key   , key_size);
                 verbose_s.PutChar('\t');
                 Klut_T::PutKey(verbose_s, shadow, key_size);
                 verbose_s.PutChar('\t');
@@ -192,29 +222,17 @@ void LoadKnotInfo()
                 verbose_s.PutChar('\t');
                 verbose_s.Put(inv);
                 verbose_s.PutChar('\t');
-                verbose_s.Put(id);
-                verbose_s.PutChar('\t');
-                verbose_s.Put(bool(ToUnderlying(K.coset) & ToUnderlying(Chiral::Group::e)));
+                verbose_s.Put(knot_id);
                 verbose_s.PutChar('\n');
             }
             
-//            Msgr::logprint("Inserted  key ", ToString(key), " with symbol ", Kg, ". (Original symbol = ", K, ", g = ", g, ").");
         }
-//        else
-//        {
-//            Msgr::logprint("Discarded key ", ToString(key), " with symbol ", Kg, ". (Original symbol = ", K, ", g = ", g, ").");
-//        }
         
-        ++input_iter;
+        ++input_counter;
         
         if( pd_s.EmptyQ() ) { break; }
         
-        pd_s.SkipChar('\n');
-    }
-    
-    if( id != IdentifiedKeyCount() )
-    {
-        Msgr::eprint("LoadKnotInfo", "Something went wrong.");
+        pd_s.SkipNewline();
     }
     
     if constexpr ( export_KnotInfo_verboseQ )
@@ -227,12 +245,13 @@ void LoadKnotInfo()
         }
     }
 
-    symbols = symbol_agg.Disband();
+    symbols.shrink_to_fit();
     
-    // We can set the pointer subklutter.symbols only now because `symbols` was not initialized so far.
+    // We can set the pointer `subklutter.symbols` and `subklutter.symbol_lut` only now because `symbols` and `symbol_lut` have been initialized so far.
     for( auto & subklutter : subklutters )
     {
-        subklutter.symbols = symbols.data();
+        subklutter.symbols    = &symbols[0];
+        subklutter.symbol_lut = &symbol_lut;
     }
     
     ExportKnotSymbols();
@@ -279,39 +298,24 @@ bool ExportKnotSymbols() const
     s.Put(crossing_count);
     s.PutChar('\n');
     
-    s.PutChars("knot_count ");
-    s.Put(symbols.Size());
-//    s.PutChar('\n');
+    s.PutChars("symbol_count ");
+    s.Put(symbols.size());
+    s.PutChar('\n');
     
     // We write all cosets of a knot in the same row.
     
     KnotSymbol_T K ;
     
-    Id_T prev_id = 0;
-    
-    for( Id_T i = 0; i < symbols.Size(); ++i )
+    for( Id_T knot_id = 0; knot_id < symbols.size(); ++knot_id )
     {
-        K = symbols[i];
-        
-        if( K.id == prev_id )
-        {
-            s.PutChar(' ');
-            s.Put(ToUnderlying(K.coset));
-        }
-        else
-        {
-            s.PutChar('\n');
-            s.Put(K.id);
-            s.PutChar(' ');
-            s.Put(K.altQ);
-            s.PutChar(' ');
-            s.Put(ToUnderlying(K.coset));
-        }
-        
-        prev_id = K.id;
+        K = symbols[knot_id];
+        s.Put(K.id);
+        s.PutChar(' ');
+        s.Put(K.altQ);
+        s.PutChar(' ');
+        s.Put(ToUnderlying(K.coset));
+        s.PutChar('\n');
     }
-    
-    s.PutChar('\n');
 
     stream << s;
     

@@ -118,12 +118,14 @@ void LoadPlantriPDCodes()
     TimeInterval sieving_timer;
     sieving_timer.Tic();
     
-    using SurvivorKey_T  = std::pair<Key_T,Inv_T>;
-    using SurvivorHash_T = Tools::Hash<SurvivorKey_T>;
-    using SurvivorSet_T  = SetContainer<SurvivorKey_T,SurvivorHash_T>;
+//    using SurvivorKey_T  = std::pair<Key_T,Inv_T>;
+//    using SurvivorHash_T = Tools::Hash<SurvivorKey_T>;
+//    using SurvivorSet_T  = SetContainer<SurvivorKey_T,SurvivorHash_T>;
     
-    std::vector<SurvivorSet_T> thread_survivors (thread_count);
-    std::mutex survivor_mutex;
+//    std::vector<SurvivorSet_T> thread_survivors (thread_count);
+//    std::mutex survivor_mutex;
+    
+    std::vector<std::mutex> subklutter_mutexes ( I_S.size() );
     
     ThreadTensor2<Size_T,Size_T> thread_job_counters (thread_count,Size_T{1},Size_T{0});
     
@@ -146,64 +148,50 @@ void LoadPlantriPDCodes()
     try
     {
         ParallelDo(
-            [&survivor_mutex, &thread_survivors, &thread_job_counters, &perm, &input, &sieving_timer, input_count, this]( Size_T thread )
+            [&subklutter_mutexes, &thread_job_counters, &perm, &input, &sieving_timer, input_count, this]( Size_T thread )
             {
                 TimeInterval thread_timer;
                 thread_timer.Tic();
                 
                 Reapr_T reapr = reaprs[thread];
                 Classifier_T classifier;
-                SurvivorSet_T survivors;
-                
-//                SurvivorSet_T & survivors = thread_survivors[thread];
                 
                 Size_T job_begin = JobPointer(input_count, thread_count, thread    );
                 Size_T job_end   = JobPointer(input_count, thread_count, thread + 1);
                 
-//                const UInt64 i_max = (UInt64{1} << crossing_count );
-                
-                // TODO: Can we reduce the number of diagrams we have to generate We mod out reflections after all?
+
+                // TODO: Can we reduce the number of diagrams we have to generate. We mod out reflections after all?
                 const UInt64 i_max = (UInt64{1} << (crossing_count - 1) );
-                
-                typename PD_T::CrossingStateContainer_T C_state ( crossing_count );
                 
                 Size_T job_counter = 0;
                 
-                PD_T pd_0 ( crossing_count ) ;
-                pd_0.Unlock();
-                
-//                 DEBUGGING
-//                for( Size_T job = job_begin; job < job_begin + 2; ++job )
+                PD_T pd ( crossing_count ) ;
+                pd.Unlock();
+
                 for( Size_T job = job_begin; job < job_end; ++job )
                 {
                     Size_T p = perm.GetPermutation()[job];
                     
-                    Klut_T::ReadKey(pd_0,input[p]);
+                    Klut_T::ReadKey(pd,input[p]);
                     
-                    if( pd_0.LinkComponentCount() > Int{1}) { continue; }
+                    if( pd.LinkComponentCount() > Int{1}) { continue; }
                     
                     for( UInt64 i = 0; i < i_max; ++i )
                     {
-                        for( Int j = 0; j < crossing_count; ++j )
+                        for( Int c = 0; c < crossing_count; ++c )
                         {
-                            C_state [j] = BooleanToCrossingState(get_bit(i,j));
+                            if( pd.CrossingRightHandedQ(c) != get_bit(i,c) )
+                            {
+                                pd.SwitchCrossing(c);
+                            }
                         }
-
-                        // Since we chirality-transform `pd` later on, we make a copy here.
-                        // TODO: It might be a bit easier on the allocator to _read_ into an existing instance of `PD_T`.
-                        PD_T pd (
-                            crossing_count,
-                            pd_0.Crossings().data(),
-                            C_state.data(),
-                            pd_0.Arcs().data(),
-                            pd_0.ArcStates().data()
-                        );
-                        pd.Unlock();
+                        
+                        static_assert(Classifier_T::chirality_agnosticQ,"");
                         
                         {
                             PDC_T pdc( pd.CachelessCopy() );
                             
-                            // TODO: We could speed this up by stopping the simplification as soon as one crossing is removed or a disconnected or split is found. Is it worth the effort?
+                            // TODO: We could speed this up by stopping the simplification as soon as one crossing is removed or a disconnected or a split is found. Is it worth the effort?
                             
                             // We only accept pass-reduced diagrams. But we don't run Reapr.
                             // An instance of Reapr is sent only to prevent Simplify from creating its own instance (which will otherwise happen even if it the instance is not employed).
@@ -216,8 +204,6 @@ void LoadPlantriPDCodes()
                                 }
                             );
                             
-                            // TODO: Make sure that pdc does not contain any spurious invalid diagrams.
-                            
                             // We only collect diagrams that can be prime knots with crossing_count crossings.
                             if( (pdc.DiagramCount() > Int{1}) || (pdc[0].CrossingCount() != crossing_count) )
                             {
@@ -225,17 +211,27 @@ void LoadPlantriPDCodes()
                             }
                         }
                         
-                        // We collect the chirality transforms of the _original_ diagram, not the simplified one. (They should be the same, anyway.) So we don't need pdc anymore.
                         
-                        Inv_T inv;
+                        // TODO: Check what is faster to do first: culling by invariant or culling by simplification.
                         
-                        static_assert(Classifier_T::chirality_agnosticQ,"");
+                        Inv_T inv = classifier(pd);
                         
-                        inv = classifier(pd);
+                        auto subklutter_iter = I_S.find(inv);
                         
+                        if( subklutter_iter== I_S.end() ) { continue; }
+                        
+                        Size_T subklutter_idx = subklutter_iter->second;
+                        
+                        // We collect the maximal chiral sibling of the _original_ diagram, not the simplified one. (They should be the same, anyway.) So we don't need pdc anymore.
+
                         auto [key,g] = Klut_T::ToMaximalKey(pd);
                         
-                        survivors.insert({std::move(key),inv});
+                        {
+                            // Since we insert quite seldomly and because the invariant we uses spreads quite well, there should be only little locking.
+                            std::lock_guard guard ( subklutter_mutexes[subklutter_idx] );
+                            
+                            this->subklutters[subklutter_idx].InsertUnidentifiedKey(key);
+                        }
                     }
                     
                     ++job_counter;
@@ -273,16 +269,6 @@ void LoadPlantriPDCodes()
                 thread_timer.Toc();
                 
                 Msgr::logprint("LoadPlantriPDCodes", "thread ", thread, " time = ", std::format("{:.2f}", thread_timer.Duration()), "; job_count = ", job_end - job_begin, "." );
-                
-                {
-                    const std::lock_guard<std::mutex> guard (survivor_mutex);
-                    
-//                    Msgr::logprint("LoadPlantriPDCodes", "thread ", thread, " moves survivors to global storage.");
-                    
-                    thread_survivors[thread] = std::move(survivors);
-                    
-//                    Msgr::logprint("LoadPlantriPDCodes", "thread ", thread, " completed move of survivors.");
-                }
 
             },
             thread_count
@@ -308,27 +294,6 @@ void LoadPlantriPDCodes()
     );
         
     Msgr::logprint("LoadPlantriPDCodes", "Coarse sieving done. Time elapsed: ", std::format("{:.2f}", sieving_timer.Duration()), " s .");
-    
-    logprint("Filling subklutters...");
-    TimeInterval filling_timer;
-    filling_timer.Tic();
-    
-    // Now the survivors are distributed to the `Subklutter`s.
-    for( Size_T thread = 0; thread < thread_count; ++thread )
-    {
-        for( auto & [key,inv] : thread_survivors[thread] )
-        {
-            if( I_S.contains(inv) )
-            {
-                subklutters[I_S[inv]].InsertUnidentifiedKey(key);
-            }
-        }
-    }
-    
-    thread_survivors = std::vector<SurvivorSet_T>();
-    
-    filling_timer.Toc();
-    logprint("Filling subklutters done. Time elapsed: ", std::format("{:.2f}", filling_timer.Duration()), " s .");
     
     plantri_loadedQ = true;
     

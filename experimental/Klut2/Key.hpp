@@ -44,6 +44,16 @@ static Key_T MacLeodCodeToKey( cref<std::vector<T>> s_mac_leod )
     return MacLeodCodeToKey( &s_mac_leod[0], s_mac_leod.size() );
 }
 
+static std::string KeyString( cref<Key_T> key )
+{
+    std::array<CodeInt,max_crossing_count> a;
+    
+    const Size_T n = SignificantByteCount(key);
+    
+    KeyToMacLeodCode(key,&a[0],n);
+    
+    return OutString::FromVector(&a[0],n);
+}
 
 template<IntQ ExtInt>
 static Key_T ToKey( cref<PlanarDiagram<ExtInt>> pd )

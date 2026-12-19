@@ -5,68 +5,64 @@ namespace Knoodle
     /*!@brief Name space for things related to chirality transformations. */
     namespace Chiral
     {
+//        /*!@brief The group of chiral transformations on links. */
+//        enum class Group : UInt8
+//        {
+//            e  = (1 << 0), /**< Identity element. */
+//            m  = (1 << 1), /**< Mirror reflection in ambient space. */
+//            r  = (1 << 2), /**< Reversal of internal orientation of the link. */
+//            mr = (1 << 3)  /**< Combined mirror reflection and reversal. */
+//        };
+        
         /*!@brief The group of chiral transformations on links. */
         enum class Group : UInt8
         {
-            e  = (1 << 0), /**< Identity element. */
-            m  = (1 << 1), /**< Mirror reflection in ambient space. */
-            r  = (1 << 2), /**< Reversal of internal orientation of the link. */
-            mr = (1 << 3)  /**< Combined mirror reflection and reversal. */
+            e  = 0, /**< Identity element. */
+            m  = 1, /**< Mirror reflection in ambient space. */
+            r  = 2, /**< Reversal of internal orientation of the link. */
+            mr = 3  /**< Combined mirror reflection and reversal. */
         };
+        
+        static constexpr std::array<Group,4> GroupElements = { Group::e, Group::m, Group::r, Group::mr };
         
         constexpr Group Transform( Group g, Group h )
         {
-            switch( g )
-            {
-                case Group::e: return h;
-                case Group::m:
-                {
-                    UInt8 a = ToUnderlying(h);
-                    return Group(
-                        (get_bit(a,0)<<1) | (get_bit(a,1)<<0) | (get_bit(a,2)<<3) | (get_bit(a,3)<<2)
-                    );
-                }
-                case Group::r:
-                {
-                    UInt8 a = ToUnderlying(h);
-                    return Group(
-                        (get_bit(a,0)<<2) | (get_bit(a,1)<<3) | (get_bit(a,2)<<0) | (get_bit(a,3)<<1)
-                    );
-                }
-                case Group::mr:
-                {
-                    UInt8 a = ToUnderlying(h);
-                    return Group(
-                        (get_bit(a,0)<<3) | (get_bit(a,1)<<2) | (get_bit(a,2)<<1) | (get_bit(a,3)<<0)
-                    );
-                }
-            }
+            return Group{static_cast<UInt8>(ToUnderlying(g) ^ ToUnderlying(h))};
+//            switch( g )
+//            {
+//                case Group::e: return h;
+//                case Group::m:
+//                {
+//                    UInt8 a = ToUnderlying(h);
+//                    return Group(
+//                        (get_bit(a,0)<<1) | (get_bit(a,1)<<0) | (get_bit(a,2)<<3) | (get_bit(a,3)<<2)
+//                    );
+//                }
+//                case Group::r:
+//                {
+//                    UInt8 a = ToUnderlying(h);
+//                    return Group(
+//                        (get_bit(a,0)<<2) | (get_bit(a,1)<<3) | (get_bit(a,2)<<0) | (get_bit(a,3)<<1)
+//                    );
+//                }
+//                case Group::mr:
+//                {
+//                    UInt8 a = ToUnderlying(h);
+//                    return Group(
+//                        (get_bit(a,0)<<3) | (get_bit(a,1)<<2) | (get_bit(a,2)<<1) | (get_bit(a,3)<<0)
+//                    );
+//                }
+//            }
+        }
+
+        constexpr Group ToGroup( bool mirrorQ, bool reverseQ )
+        {
+            return Group{static_cast<UInt8>(static_cast<UInt8>(UInt8{reverseQ} << UInt8{1}) | UInt8{mirrorQ})};
         }
         
         constexpr Group Transform( Group g, bool mirrorQ, bool reverseQ )
         {
-            if( mirrorQ )
-            {
-                if( reverseQ )
-                {
-                    return Transform(g,Group::mr);
-                }
-                else
-                {
-                    return Transform(g,Group::m);
-                }
-            }
-            else
-            {
-                if( reverseQ )
-                {
-                    return Transform(g,Group::r);
-                }
-                else
-                {
-                    return g;
-                }
-            }
+            return Transform(g,ToGroup(mirrorQ,reverseQ));
         }
         
         // Syntax sugar.

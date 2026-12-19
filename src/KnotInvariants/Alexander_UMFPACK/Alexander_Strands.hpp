@@ -188,7 +188,7 @@ Alexander_Strands_Normalization( cref<PD_T> pd ) const
                 
                 // We don't want t to be a root or pole of Alexander_Strands_Det.
                 // So a small or big magnitude of `c` tells us that we have to move `t` closer to 1.
-                if( !FiniteQ(c.Mantissa2()) || (c.Exponent2() <= Int{-10}) || (b.Exponent2() >= Int{10}) )
+                if( !FiniteQ(c.Mantissa2()) || (c.Exponent2() <= Int{-10}) || (c.Exponent2() >= Int{10}) )
                 {
                     t_squared = t;
                     t = std::sqrt(t);
@@ -226,6 +226,8 @@ Alexander_Strands_Normalization( cref<PD_T> pd ) const
                 
                 if( Abs(e - e_rounded) > tol )
                 {
+                    t_squared = t;
+                    t = std::sqrt(t);
                     ++failure_count;
                     continue;
                 }

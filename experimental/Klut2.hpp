@@ -6,15 +6,14 @@ namespace Knoodle
     
     
     /*!@brief A class to hold a prime knot table.*/
-    
-    template<bool chirality_compressQ_ = true>
     class Klut2 final
     {
     public:
 
         using Class_T = Klut2;
         
-        static constexpr bool chirality_compressQ = chirality_compressQ_;
+        static constexpr bool chirality_compressQ  = true;
+        static constexpr bool use_chiral_siblingsQ = true;
         
         using Int     = Int32;
         using PDC_T   = PlanarDiagramComplex<Int>;
@@ -36,7 +35,9 @@ namespace Knoodle
         using Id_T = UInt32;
         
         using KnotSymbol_T     = KnotSymbol<Id_T>;
-        using KnotSymbolList_T = Tensor1<KnotSymbol_T,Size_T>;
+//        using KnotSymbolList_T = Tensor1<KnotSymbol_T,Id_T>;
+        using KnotSymbolList_T = std::vector<KnotSymbol_T>;
+        using KnotSymbolLut_T  = AssociativeContainer<KnotSymbol_T,Id_T,Hash<KnotSymbol_T>>;
         
         /*!@brief Integral type for indexing. Must be large enough to address all bytes in LookupTree.*/
 //        using Int  = UInt64;
@@ -208,7 +209,7 @@ namespace Knoodle
         
         static consteval auto ClassName()
         {
-            return ct_string("Klut2<") + to_ct_string(chirality_compressQ) + ">";
+            return ct_string("Klut2");
         }
         
     }; // class Klut2

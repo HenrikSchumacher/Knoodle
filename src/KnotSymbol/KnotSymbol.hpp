@@ -30,6 +30,11 @@ namespace Knoodle
         ,   altQ  { altQ_ }
         ,   coset { coset_ }
         {}
+        
+        friend bool operator==( cref<KnotSymbol> K, cref<KnotSymbol> L )
+        {
+            return (K.id == L.id) && (K.c == L.c) && (K.altQ == L.altQ) && (K.coset == L.coset);
+        }
 
         static KnotSymbol Unknot()
         {
@@ -72,6 +77,12 @@ namespace Knoodle
         
         template<IntQ Id_T>
         constexpr KnotSymbol<Id_T> operator*( cref<KnotSymbol<Id_T>> k, Group g )
+        {
+            return Transform(k,g);
+        }
+        
+        template<IntQ Id_T>
+        constexpr KnotSymbol<Id_T> operator/( cref<KnotSymbol<Id_T>> k, Group g )
         {
             return Transform(k,g);
         }
@@ -217,4 +228,25 @@ namespace Tools
             return { .ptr = ptr, .failedQ = false};
         }
     };
+
+    template<IntQ Id_T>
+    struct Hash<Knoodle::KnotSymbol<Id_T>>
+    {
+        using is_avalanching [[maybe_unused]] = std::true_type; // instruct Boost.Unordered to not use post-mixing
+        
+        using Type_T = Knoodle::KnotSymbol<Id_T>;
+        
+        inline Size_T operator()(const Type_T & K ) const
+        {
+            static_assert(sizeof(decltype(K.c)) < Size_T{8},"");
+            Size_T seed = 0;
+            HashCombine(seed, K.id);
+            Size_T val =   (static_cast<Size_T>(K.c) << CHAR_BIT)
+                         | (static_cast<Size_T>(K.altQ) << 4)
+                         |  static_cast<Size_T>(ToUnderlying(K.coset));
+            HashCombine(seed, val);
+            return seed;
+        }
+    };
+    
 } // namespace Tools

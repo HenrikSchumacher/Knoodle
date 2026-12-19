@@ -5,7 +5,7 @@ template<typename T, IntQ ExtInt, IntQ ExtInt2>
 static PDC_T FromMacLeodCode(
     cptr<T>       s_mac_leod,
     const ExtInt  crossing_count_,
-    const ExtInt2 color,
+    const ExtInt2 color = 0,
     const bool    proven_minimalQ_ = false
 )
 {

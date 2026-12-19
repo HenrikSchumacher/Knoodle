@@ -203,11 +203,11 @@ void WriteLongMacLeodCode( mptr<T> code, mptr<Int> workspace ) const
     // Now `code` contains the unrotated code.
     // Next, we are looking for the rotation that makes the code lexicographically maximal.
         
-//    [[maybe_unused]]
-//    Size_T counter = LongMacLeodCode_Maximize<true,countQ>(code,ArcCount());
-    
     [[maybe_unused]]
-    Size_T counter = LongMacLeodCode_Maximize<false,countQ>(code,ArcCount());
+    Size_T counter = LongMacLeodCode_Maximize<true,countQ>(code,ArcCount());
+    
+//    [[maybe_unused]]
+//    Size_T counter = LongMacLeodCode_Maximize<false,countQ>(code,ArcCount());
     
     if constexpr ( countQ )
     {
@@ -229,83 +229,83 @@ void WriteLongMacLeodCode( mptr<T> code ) const
 }
 
 
-/*!@brief For the input (maybe uncycled) long MacLeod code stored in `C_00`, write the cycled and 180-degree-modded long MacLeod codes to `C_00`, `C_01`, `C_10`, and `C_11`.
+/*!@brief For the input (maybe uncycled) long MacLeod code stored in `C_e`, write the cycled and 180-degree-modded long MacLeod codes to `C_e`, `C_m`, `C_e`, and `C_me`.
  *
  * We intentionally request 4 different, non-overlapping scratch space pointers so that the compiler can utilize instruction parallelism and vectorization. It is in the user's responsibility to ensure that these conditions are not violated.
  *
- * @param C_00 Input and output buffer. Must have room for `code_size` elements.
+ * @param C_e  Input and output buffer. Must have room for `code_size` elements.
  *
- * @param C_01 Input and output buffer. Must have room for `code_size` elements.
+ * @param C_m  Input and output buffer. Must have room for `code_size` elements.
  *
- * @param C_10 Input and output buffer. Must have room for `code_size` elements.
+ * @param C_r  Input and output buffer. Must have room for `code_size` elements.
  *
- * @param C_11 Input and output buffer. Must have room for `code_size` elements.
+ * @param C_mr Input and output buffer. Must have room for `code_size` elements.
  *
  * @param a_count Input length. (Number of arcs.)
  */
 template<IntQ T, IntQ ExtInt>
 static void LongMacLeodCode_WriteChiralSiblings(
-    mptr<T> C_00, mptr<T> C_01, mptr<T> C_10, mptr<T> C_11, ExtInt a_count
+    mptr<T> C_e, mptr<T> C_m, mptr<T> C_r, mptr<T> C_mr, ExtInt a_count
 )
 {
     const T m = static_cast<T>(a_count);
     
     for( T a = 0; a < m; ++a )
     {
-        T a_code   = C_00[a];
-        T a_leap   = static_cast<T>(a_code >> T{2});
-        T a_bits   = static_cast<T>(a_code &  T{3});
+        T a_code = C_e[a];
+        T a_leap = static_cast<T>(a_code >> T{2});
+        T a_bits = static_cast<T>(a_code &  T{3});
         
-        C_10[a]    = static_cast<T>(a_code ^ T{1});
+        C_m[a]   = static_cast<T>(a_code ^ T{1});
         
-        T b_leap   = static_cast<T>(m - a_leap);   // reverse leap
-        T b        = static_cast<T>((m - T{1}) - a); // reverse traversal
+        T b_leap = static_cast<T>(m - a_leap);   // reverse leap
+        T b      = static_cast<T>((m - T{1}) - a); // reverse traversal
         T b_code   = static_cast<T>(static_cast<T>(b_leap << T{2}) | a_bits);
         
         // Beware: if a was an overarc, then b is an underarc. Therefore, we toggle also bit number 1.
         // It does not matter if we mod out the 180-degree rotation; but this should work as expected also without modding it out.
-        C_01[b] = b_code;
-        C_11[b] = static_cast<T>(b_code ^ T{3});
+        C_r [b]  = b_code;
+        C_mr[b]  = static_cast<T>(b_code ^ T{3});
     }
     
 //    logprint("pre");
-//    logvalprint("C_00", OutString::FromVector(C_00,m));
-//    logvalprint("C_01", OutString::FromVector(C_01,m));
-//    logvalprint("C_10", OutString::FromVector(C_10,m));
-//    logvalprint("C_11", OutString::FromVector(C_11,m));
+//    logvalprint("C_e ", OutString::FromVector(C_e ,m));
+//    logvalprint("C_m ", OutString::FromVector(C_m ,m));
+//    logvalprint("C_r ", OutString::FromVector(C_r ,m));
+//    logvalprint("C_mr", OutString::FromVector(C_mr,m));
     
-    (void)LongMacLeodCode_Maximize<true>(C_00,m);
-    (void)LongMacLeodCode_Maximize<true>(C_01,m);
-    (void)LongMacLeodCode_Maximize<true>(C_10,m);
-    (void)LongMacLeodCode_Maximize<true>(C_11,m);
+    (void)LongMacLeodCode_Maximize<true>(C_e ,m);
+    (void)LongMacLeodCode_Maximize<true>(C_m ,m);
+    (void)LongMacLeodCode_Maximize<true>(C_r ,m);
+    (void)LongMacLeodCode_Maximize<true>(C_mr,m);
     
 //    logprint("post");
-//    logvalprint("C_00", OutString::FromVector(C_00,m));
-//    logvalprint("C_01", OutString::FromVector(C_01,m));
-//    logvalprint("C_10", OutString::FromVector(C_10,m));
-//    logvalprint("C_11", OutString::FromVector(C_11,m));
+//    logvalprint("C_e ", OutString::FromVector(C_e ,m));
+//    logvalprint("C_m ", OutString::FromVector(C_m ,m));
+//    logvalprint("C_r ", OutString::FromVector(C_r ,m));
+//    logvalprint("C_mr", OutString::FromVector(C_mr,m));
 }
 
-/*!@brief For the input (maybe uncycled) long MacLeod code stored in `C_00`, find the lexicographically maximal one among all its chiral siblings, their cyclic permutations, and 180-degree rotations. Write the maximal code to buffer `C_00`. Use `C_01`, `C_10`, and `C_11` as scratch space.
+/*!@brief For the input (maybe uncycled) long MacLeod code stored in `C_e`, find the lexicographically maximal one among all its chiral siblings, their cyclic permutations, and 180-degree rotations. Write the maximal code to buffer `C_e`. Use `C_m`, `C_r`, and `C_mr` as scratch space.
  *
  * We intentionally request 4 different, non-overlapping scratch space pointers so that the compiler can utilize instruction parallelism and vectorization.
  *
- * @param C_00 Input and output buffer. Must have room for `code_size` elements.
+ * @param C_e  Input and output buffer. Must have room for `code_size` elements.
  *
- * @param C_01 A scratch buffer. Must have room for `code_size` elements.
+ * @param C_m  A scratch buffer. Must have room for `code_size` elements.
  *
- * @param C_10 A scratch buffer. Must have room for `code_size` elements.
+ * @param C_r  A scratch buffer. Must have room for `code_size` elements.
  *
- * @param C_11 A scratch buffer. Must have room for `code_size` elements.
+ * @param C_mr A scratch buffer. Must have room for `code_size` elements.
  *
  * @param a_count Input length. (Number of arcs.)
  */
 template<IntQ T, IntQ ExtInt>
 static Chiral::Group LongMacLeodCode_MaximizeChiral(
-    mptr<T> C_00, mptr<T> C_01, mptr<T> C_10, mptr<T> C_11, ExtInt a_count
+    mptr<T> C_e , mptr<T> C_m, mptr<T> C_r, mptr<T> C_mr, ExtInt a_count
 )
 {
-    LongMacLeodCode_WriteChiralSiblings(C_00, C_01, C_10, C_11, a_count);
+    LongMacLeodCode_WriteChiralSiblings(C_e, C_m, C_r, C_mr, a_count);
     
     const T m = static_cast<T>(a_count);
     
@@ -314,10 +314,10 @@ static Chiral::Group LongMacLeodCode_MaximizeChiral(
         return std::lexicographical_compare(a, a+m, b, b+m);
     };
     
-    const bool m0 = lessQ(C_00,C_10);
-    const bool m1 = lessQ(C_01,C_11);
+    const bool m0 = lessQ(C_e ,C_m );
+    const bool m1 = lessQ(C_r ,C_mr);
     
-    const bool r  = lessQ(m0 ? C_10 : C_00, m1 ? C_11 : C_01);
+    const bool r  = lessQ(m0 ? C_m : C_e , m1 ? C_mr : C_r);
     
     Chiral::Group g;
     
@@ -325,11 +325,11 @@ static Chiral::Group LongMacLeodCode_MaximizeChiral(
     {
         if( m1 )
         {
-            copy_buffer(C_11, C_00, m);
+            copy_buffer(C_mr, C_e, m);
         }
         else
         {
-            copy_buffer(C_01, C_00, m);
+            copy_buffer(C_r, C_e, m);
         }
         g = Chiral::Transform(Chiral::Group::e,m1,r);
     }
@@ -337,12 +337,12 @@ static Chiral::Group LongMacLeodCode_MaximizeChiral(
     {
         if( m0 )
         {
-            copy_buffer(C_10, C_00, m);
+            copy_buffer(C_m, C_e, m);
         }
         else
         {
             // Nothing to be done.
-//            copy_buffer(C_00, C_00, m);
+//            copy_buffer(C_e,C_e, m);
         }
         g = Chiral::Transform(Chiral::Group::e,m0,r);
     }

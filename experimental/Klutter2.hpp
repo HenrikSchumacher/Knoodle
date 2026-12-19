@@ -6,11 +6,23 @@ namespace Knoodle
 {
     /*! The purpose of this class is to generate the data underlying Klut. */
     
-    template<bool chirality_compressQ_ = true>
+    template<typename Klut_T_>
     class Klutter2 final
     {
     public:
-    
+        
+        using Klut_T          = Klut_T_;
+        using Class_T         = Klutter2;
+        using Int             = Klut_T::Int;
+        using KnotSymbol_T    = Klut_T::KnotSymbol_T;
+        using PDC_T           = Klut_T::PDC_T;
+        using PD_T            = PDC_T::PD_T;
+        using Reapr_T         = PDC_T::Reapr_T;
+        using LinkEmbedding_T = Reapr_T::LinkEmbedding_T;
+        using Energy_T        = Reapr_T::Energy_T;
+        using Compaction_T    = PDC_T::OrthoDraw_T::CompactionMethod_T;
+        using BendMethod_T    = PDC_T::OrthoDraw_T::BendMethod_T;
+        
         static constexpr bool import_KnotInfoQ         = 1;
         static constexpr bool export_KnotInfo_verboseQ = 1;
         
@@ -24,28 +36,15 @@ namespace Knoodle
         
         // The type `Int` is used only in `PlanarDiagramComplex` and related things. Since we only generate diagrams with very few crossings, a rather small type will suffice here. But in the end, this type does not matter much.
         
-        static constexpr bool chirality_compressQ = chirality_compressQ_;
+
         
-        using Class_T         = Klutter2;
-        using Klut_T          = Klut2<chirality_compressQ>;
-        using Int             = Klut_T::Int;
-        using KnotSymbol_T    = Klut_T::KnotSymbol_T;
-        using PDC_T           = Klut_T::PDC_T;
-        using PD_T            = PDC_T::PD_T;
-        using Reapr_T         = PDC_T::Reapr_T;
-        using LinkEmbedding_T = Reapr_T::LinkEmbedding_T;
-        using Energy_T        = Reapr_T::Energy_T;
-        using Compaction_T    = PDC_T::OrthoDraw_T::CompactionMethod_T;
-        using BendMethod_T    = PDC_T::OrthoDraw_T::BendMethod_T;
-        
-        static constexpr Size_T max_crossing_count = Klut_T::max_crossing_count;
+        static constexpr Size_T max_crossing_count   = Klut_T::max_crossing_count;
+        static constexpr bool   chirality_compressQ  = Klut_T::chirality_compressQ;
+        static constexpr bool   use_chiral_siblingsQ = Klut_T::use_chiral_siblingsQ;
         
         using CodeInt = Klut_T::CodeInt;
-        
-        // During generation of the table we need to store way more things than just the knot classes in the lookup table.
-        using Id_T   = Size_T;
-        static constexpr Id_T not_found = std::numeric_limits<Id_T>::max();
-        
+        using Id_T    = Klut_T::Id_T;
+                
         static constexpr bool debugQ = false;
 //        static constexpr bool debugQ = true;
         
@@ -56,12 +55,15 @@ namespace Knoodle
         using Path_T           = Klut_T::Path_T;
         
         using KnotSymbolList_T = Klut_T::KnotSymbolList_T;
+        using KnotSymbolLut_T  = Klut_T::KnotSymbolLut_T;
+
         
 //        using NameList_T  = Klut_T::NameList_T;
         
         static constexpr Size_T KeyLength  = Key_T::ByteCount();
         static constexpr Key_T  InvalidKey = Klut_T::InvalidKey;
         static constexpr std::endian external_endian = Klut_T::external_endian;
+        
         
         enum class Flag_T : int
         {
@@ -74,8 +76,8 @@ namespace Knoodle
         
         struct KlutterSettings_T
         {
-            Size_T c_min = 3;
-            Size_T c_max = 13;
+            Size_T c_min            = 3;
+            Size_T c_max            = 13;
             Size_T thread_count     = 1;
             Size_T embedding_trials = 2;
             Size_T rotation_trials  = 2;
@@ -89,13 +91,18 @@ namespace Knoodle
 //#include "Klutter2/Alexander2.hpp"
 #include "Klutter2/KnotDeterminant.hpp"
         
+    public:
+        
 //        using Classifier_T = DummyClassifier;
 //        using Classifier_T = Alexander2;
         using Classifier_T = KnotDeterminant;
 
         using Inv_T = Classifier_T::Result_T;
-
         
+        // TODO: Fuse them to one integer.
+        using SubbucketIdx_T = std::pair<Id_T,Chiral::Group>;
+
+#include "Klutter2/Bucket.hpp"
 #include "Klutter2/Subklutter.hpp"
         
     public:
@@ -110,7 +117,7 @@ namespace Knoodle
         
         static consteval auto ClassName()
         {
-            return ct_string("Klutter2<") + to_ct_string(chirality_compressQ) + ">";
+            return ct_string("Klutter2<") + Klut_T::ClassName() + ">";
         }
         
     private:
@@ -132,16 +139,24 @@ namespace Knoodle
             },
             .scaling             = 3.
         };
-
         
-        std::vector<Reapr_T> reaprs;
-        std::vector<Subklutter> subklutters;
+        
+        // A list of _all_ knot symbols for this number of crossings. The position of a KnotSymbol in this list is referred to as the `internal knot_id`.
         KnotSymbolList_T symbols;
+        // We can look up the internal knot_id of each KnotSymbol_T here.
+        // TODO: If the KnotSymbols_T in `symbols` are sorted, this might be obsolete. On the other hand, it is by far not the biggest data structure here.
+        KnotSymbolLut_T  symbol_lut;
         
+
+        // A Reapr_T for every thread.
+        std::vector<Reapr_T> reaprs;
+                
         // This maps values computed by `Classifier_T` to the the `Subklutter` that is responsible for all diagrams with that value.
+        // For each invariant, we look up the according `Subklutter` in `subklutter`.
         AssociativeContainer<Inv_T,Size_T> I_S;
-        
-        Size_T max_name_size = 0;
+
+        // A subklutter for each attained value of the the invariant. We like this to be a simple array (not an associative container) so that we can simply use `ParallelDo_Dynamic` for parallelization. This is also why `I_S` is needed.
+        std::vector<Subklutter> subklutters;
         
         bool failedQ = false;
         bool knot_info_loadedQ = false;
@@ -188,7 +203,7 @@ namespace Knoodle
 
         Size_T KnotTypeCount() const
         {
-            return symbols.Size();
+            return symbols.size();
         }
         
         Size_T CodeSize() const
@@ -199,11 +214,6 @@ namespace Knoodle
         Size_T SubklutterCount() const
         {
             return subklutters.size();
-        }
-        
-        Size_T MaxNameSize() const
-        {
-            return max_name_size;
         }
         
         bool KnotInfoLoadedQ() const
@@ -249,18 +259,7 @@ namespace Knoodle
         
         Size_T KeyCount() const
         {
-            Size_T result = 0;
-            
-            for( auto & subklutter : subklutters )
-            {
-//                for( auto & [id,bucket] : subklutter.identified_buckets )
-//                {
-//                    result += bucket.size();
-//                }
-                result += subklutter.IdentifiedKeyCount();
-            }
-            
-            return result;
+            return IdentifiedKeyCount();
         }
         
         Size_T IdentifiedKeyCount() const
@@ -288,7 +287,7 @@ namespace Knoodle
 //        Size_T IdentifiedBucketCount() const
 //        {
 //            Size_T result = 0;
-//            
+//
 //            for( const auto & subklutter : subklutters )
 //            {
 //                result += subklutter.IdentifiedBucketCount();
@@ -296,13 +295,13 @@ namespace Knoodle
 //            return result;
 //        }
         
-        Size_T UnidentifiedBucketCount() const
+        Size_T BucketCount() const
         {
             Size_T result = 0;
             
             for( const auto & subklutter : subklutters )
             {
-                result += subklutter.UnidentifiedBucketCount();
+                result += subklutter.BucketCount();
             }
             return result;
         }
@@ -357,7 +356,6 @@ namespace Knoodle
             const Size_T rotation_trials
         )
         {
-
             if( !knot_info_loadedQ )
             {
                 Msgr::wprint("GenerateUnidentified", "No data from KnotInfo loaded, yet. Call LoadKnotInfo first.");

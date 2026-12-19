@@ -10,18 +10,6 @@ Path_T VerboseTableFile() const
     return target_directory / ("Klut_VerboseTable_" + StringWithLeadingZeroes(crossing_count,Size_T{2}) + ".txt");
 }
 
-bool ExportThisKnotClassQ( const Id_T id ) const
-{
-    if constexpr ( Klut_T::chirality_compressQ )
-    {
-        return bool(ToUnderlying(symbols[id].coset) & ToUnderlying(Chiral::Group::e));
-    }
-    else
-    {
-        return true;
-    }
-}
-
 bool ExportTable() const
 {
     Path_T file = TableFile();
@@ -45,36 +33,16 @@ bool ExportTable() const
     
     Size_T k = 0;
     
-    
     // TODO: Could be exported also from identified_lut, no?
     for( auto & subklutter : subklutters )
     {
         for( auto & [key,id] : subklutter.identified_lut )
         {
-            if( ExportThisKnotClassQ(id) )
-            {
-                ids [k] = id;
-                keys[k] = key;
-                ++k;
-            }
+            ids [k] = id;
+            keys[k] = key;
+            ++k;
         }
     }
-    
-//    for( auto & subklutter : subklutters )
-//    {
-//        for( auto & [id,bucket] : subklutter.identified_buckets )
-//        {
-//            if( ExportThisKnotClassQ(id) )
-//            {
-//                for( const Key_T & key : bucket )
-//                {
-//                    ids [k] = id;
-//                    keys[k] = key;
-//                    ++k;
-//                }
-//            }
-//        }
-//    }
     
     logprint("Number of keys actually exported: ", k, "; total number of keys: ", key_count, "." );
     
@@ -137,37 +105,9 @@ bool ExportVerboseTable() const
             s.Put(inv);
             s.PutChar('\t');
             s.Put(id);
-            s.PutChar('\t');
-            s.Put(ExportThisKnotClassQ(id));
             s.PutChar('\n');
         }
     }
-    
-//    for( auto [inv,sub] : I_S )
-//    {
-//        const auto & subklutter = subklutters[sub];
-//        
-//        for( auto & [id,bucket] : subklutter.identified_buckets )
-//        {
-//            for( const Key_T & key : bucket )
-//            {
-//                auto [shadow,bit_vec] = Klut_T::SplitKey(key);
-//                
-//                Klut_T::PutKey(s, key, key_size);
-//                s.PutChar('\t');
-//                Klut_T::PutKey(s, shadow, key_size);
-//                s.PutChar('\t');
-//                s.Put(bit_vec);
-//                s.PutChar('\t');
-//                s.Put(inv);
-//                s.PutChar('\t');
-//                s.Put(id);
-//                s.PutChar('\t');
-//                s.Put(ExportThisKnotClassQ(id));
-//                s.PutChar('\n');
-//            }
-//        }
-//    }
     
     stream << s;
     

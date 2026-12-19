@@ -35,8 +35,8 @@ using namespace Tensors;
 using namespace Tools;
 
 
-using Klutter_T = Knoodle::Klutter2<>;
-using Klut_T    = Klutter_T::Klut_T;
+using Klut_T    = Klut2;
+using Klutter_T = Knoodle::Klutter2<Klut_T>;
 using Path_T    = std::filesystem::path;
 
 int main()
@@ -61,20 +61,25 @@ int main()
     Profiler::Clear(path);
     
     using namespace Chiral;
-    
-    TOOLS_DUMP(ToString( Coset::e_r * Group::mr ));
-    TOOLS_DUMP(ToString( Coset::e_m * Group::mr ));
-    TOOLS_DUMP(ToString( Coset::e_m_r_mr * Group::mr ));
-    
 
+    print("");
+    
+    TOOLS_DUMP(sizeof(Klutter_T::Id_T));
+    TOOLS_DUMP(sizeof(Klut_T::Id_T));
+
+    TOOLS_DUMP(sizeof(Klutter_T::SubbucketIdx_T));
+    TOOLS_DUMP(sizeof(Klutter_T::KnotSymbol_T));
+
+    print("");
+    
     Klutter_T::CreateTables(
         path / "Klutter",
         path / "Klut",
         {
-            .c_min            =  3,
-            .c_max            =  8,
+            .c_min            = 15,
+            .c_max            = 15,
             
-            .thread_count     =  1,
+            .thread_count     =  8,
             .embedding_trials =  2,
             .rotation_trials  =  2,
             .max_iter         = 20

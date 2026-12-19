@@ -23,6 +23,7 @@ static bool LongMacLeodCode_Check( cptr<T> l_mac_leod, IntQ auto a_count )
         if( l_mac_leod[b] != b_code )
         {
             Msgr::eprint("LongMacLeodCode_Check", "problem at a = ", a, " (code[a] = ", l_mac_leod[a],  "), b = ", b, " (code[b] = ", l_mac_leod[b],  "). Code at b should be ", b_code, ".");
+            logvalprint("l_mac_leod", OutString::FromVector(l_mac_leod,a_count));
             return false;
         }
     }

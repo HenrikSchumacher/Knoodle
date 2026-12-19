@@ -13,22 +13,22 @@ static std::array<Key_T,4> ToKeyQuadruple( cref<PlanarDiagram<ExtInt>> pd )
     const Size_T n = static_cast<Size_T>(pd.CrossingCount());
     
     ExtInt  workspace [max_arc_count];
-    CodeInt L [2][2][max_arc_count];
-    CodeInt S [2][2][max_crossing_count];
+    CodeInt L [4][max_arc_count];
+    CodeInt S [4][max_crossing_count];
     
-    pd.LongMacLeodCode_WriteUncycled(&L[0][0][0], workspace);
+    pd.LongMacLeodCode_WriteUncycled(&L[0][0], workspace);
     PD_T::LongMacLeodCode_WriteChiralSiblings(
-        &L[0][0][0], &L[0][1][0], &L[1][0][0], &L[1][1][0], m
+        &L[0][0], &L[1][0], &L[2][0], &L[3][0], m
     );
-    PD_T::LongMacLeodCode_to_MacLeodCode(&L[0][0][0], &S[0][0][0], n);
-    PD_T::LongMacLeodCode_to_MacLeodCode(&L[0][1][0], &S[0][1][0], n);
-    PD_T::LongMacLeodCode_to_MacLeodCode(&L[1][0][0], &S[1][0][0], n);
-    PD_T::LongMacLeodCode_to_MacLeodCode(&L[1][1][0], &S[1][1][0], n);
+    PD_T::LongMacLeodCode_to_MacLeodCode(&L[0][0], &S[0][0], n);
+    PD_T::LongMacLeodCode_to_MacLeodCode(&L[1][0], &S[1][0], n);
+    PD_T::LongMacLeodCode_to_MacLeodCode(&L[2][0], &S[2][0], n);
+    PD_T::LongMacLeodCode_to_MacLeodCode(&L[3][0], &S[3][0], n);
 
-//    logvalprint("L[0][0]", OutString::FromVector(&L[0][0][0],m));
-//    logvalprint("L[0][1]", OutString::FromVector(&L[0][1][0],m));
-//    logvalprint("L[1][0]", OutString::FromVector(&L[1][0][0],m));
-//    logvalprint("L[1][1]", OutString::FromVector(&L[1][1][0],m));
+//    logvalprint("L[0]", OutString::FromVector(&L[0][0],m));
+//    logvalprint("L[1]", OutString::FromVector(&L[1][0],m));
+//    logvalprint("L[2]", OutString::FromVector(&L[2][0],m));
+//    logvalprint("L[3]", OutString::FromVector(&L[3][0],m));
     
 
 //    auto pd_00 = pd.CachelessCopy();
@@ -53,10 +53,10 @@ static std::array<Key_T,4> ToKeyQuadruple( cref<PlanarDiagram<ExtInt>> pd )
     
     
     return {
-        MacLeodCodeToKey(&S[0][0][0], n),
-        MacLeodCodeToKey(&S[0][1][0], n),
-        MacLeodCodeToKey(&S[1][0][0], n),
-        MacLeodCodeToKey(&S[1][1][0], n)
+        MacLeodCodeToKey(&S[0][0], n),
+        MacLeodCodeToKey(&S[1][0], n),
+        MacLeodCodeToKey(&S[2][0], n),
+        MacLeodCodeToKey(&S[3][0], n)
     };
 }
 
@@ -64,44 +64,24 @@ static std::array<Key_T,4> ToKeyQuadruple( cref<PlanarDiagram<ExtInt>> pd )
 template<typename ExtInt>
 static std::pair<Key_T,Chiral::Group> ToMaximalKey( cref<PlanarDiagram<ExtInt>> pd )
 {
+    // TODO: This can be optimized. We can maximize over cyclic permutations, the 180 degree rotation _and_ the reflect in one loop.
+    // TODO: Then we have to do the same also for the reverse key.
+    // TODO: So we don't have to generate all 4 keys.
     auto k = ToKeyQuadruple(pd);
 
-    constexpr Chiral::Group g [4] = {
-        Chiral::Transform(Chiral::Group::e, 0, 0),
-        Chiral::Transform(Chiral::Group::e, 0, 1),
-        Chiral::Transform(Chiral::Group::e, 1, 0),
-        Chiral::Transform(Chiral::Group::e, 1, 1)
-    };
+    UInt8 g_max = 0;
     
-//    logvalprint("g[0]", g[0]);
-//    logvalprint("g[1]", g[1]);
-//    logvalprint("g[2]", g[2]);
-//    logvalprint("g[3]", g[3]);
-    
-    Size_T i_max = 0;
-    
-    for( Size_T i = 1; i < Size_T{4}; ++i )
+    for( UInt8 g = 1; g < UInt8{4}; ++g )
     {
-        if( k[i] > k[i_max] ) { i_max = i; }
+        if( k[g] > k[g_max] ) { g_max = g; }
     }
 
-//    logvalprint("output key", k[i_min]);
-//    logvalprint("g", ToString(g[i_min]));
+    // DEBUGGING
     
-    return {k[i_max], g[i_max]};
+    Check_ToMaximalKey(pd,k[g_max],Chiral::Group{g_max});
+    
+    return {k[g_max], Chiral::Group{g_max}};
 }
-
-
-//    Chiral::Group g = PD_T::LongMacLeodCode_MaximizeChiral(
-//        &L[0][0][0], &L[0][1][0], &L[1][0][0], &L[1][1][0], m
-//    );
-//
-//    PD_T::LongMacLeodCode_to_MacLeodCode(&L[0][0][0], &S[0], n);
-//
-//    logvalprint("output key", OutString::FromVector(&S[0],n));
-//    logvalprint("g", ToString(g));
-//
-//    return {MacLeodCodeToKey(&S[0], n), g};
 
 template<typename ExtInt>
 static bool Check_ToMaximalKey( cref<PlanarDiagram<ExtInt>> pd, cref<Key_T> key, Chiral::Group g )
