@@ -95,11 +95,6 @@ void LoadKnotInfo()
     PD_T pd;
     pd.Unlock();
     
-    
-    // DEBUGGING
-    PD_T pd_test;
-    pd_test.Unlock();
-    
     Msgr::logprint("LoadKnotInfo", "Reading inputs...");
     TimeInterval input_timer;
     
@@ -167,11 +162,6 @@ void LoadKnotInfo()
         const Inv_T inv = classifier(pd);
 
         auto [key,g] = Klut_T::ToMaximalKey(pd);
-        
-        Klut_T::ReadKey(pd_test,key);
-        
-        // DEBUGGING
-        Klut_T::Check_ToMaximalKey(pd,key,g);
         
         K = symbols[input_counter] * g;
         
@@ -298,24 +288,39 @@ bool ExportKnotSymbols() const
     s.Put(crossing_count);
     s.PutChar('\n');
     
-    s.PutChars("symbol_count ");
+    s.PutChars("knot_count ");
     s.Put(symbols.size());
-    s.PutChar('\n');
+//    s.PutChar('\n');
     
     // We write all cosets of a knot in the same row.
     
     KnotSymbol_T K ;
     
-    for( Id_T knot_id = 0; knot_id < symbols.size(); ++knot_id )
+    Id_T prev_id = 0;
+    
+    for( Id_T i = 0; i < symbols.size(); ++i )
     {
-        K = symbols[knot_id];
-        s.Put(K.id);
-        s.PutChar(' ');
-        s.Put(K.altQ);
-        s.PutChar(' ');
-        s.Put(ToUnderlying(K.coset));
-        s.PutChar('\n');
+        K = symbols[i];
+        
+        if( K.id == prev_id )
+        {
+            s.PutChar(' ');
+            s.Put(ToUnderlying(K.coset));
+        }
+        else
+        {
+            s.PutChar('\n');
+            s.Put(K.id);
+            s.PutChar(' ');
+            s.Put(K.altQ);
+            s.PutChar(' ');
+            s.Put(ToUnderlying(K.coset));
+        }
+        
+        prev_id = K.id;
     }
+    
+    s.PutChar('\n');
 
     stream << s;
     

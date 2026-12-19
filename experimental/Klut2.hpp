@@ -77,8 +77,6 @@ namespace Knoodle
         
         std::vector<Subtable> subtables {1};
         
-        Tensor1<CodeInt,Size_T> s_mac_leod_buffer { max_crossing_count };
-        
     public:
         
         Klut2() = default;
@@ -101,7 +99,7 @@ namespace Knoodle
             
             Size_T c_count = std::min(max_crossing_count,crossing_count);
             
-            subtables = std::vector<Subtable>( c_count + Size_T{1});
+            subtables = std::vector<Subtable>(c_count + Size_T{1});
 
             for( Size_T c = 3; c <= c_count; ++c )
             {

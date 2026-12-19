@@ -122,30 +122,13 @@ public:
             }
             
             Size_T cc_count = 0;
-            Id_T   symbol_count = 0;
+            Id_T   knot_count = 0;
             
             s.SkipChars("crossing_count ");
             s.Take(cc_count);
-            s.SkipNewline();
-            
-            if( s.FailedQ() )
-            {
-                Msgr::eprint("Subtable", "Could not read the first header line of symbol file \"", symbol_file,"\"", msg);
-                failedQ = true;
-                return;
-            }
-        
-            if( cc_count != crossing_count )
-            {
-                Msgr::eprint("Subtable", "Crossing count in symbol file \"", symbol_file, "\" is ", cc_count, " but it should be ", crossing_count, msg);
-                failedQ = true;
-                return;
-            }
-            
-             
-            s.SkipChars("symbol_count ");
-            s.Take(symbol_count);
-            s.SkipNewline();
+            s.SkipChar('\n');
+            s.SkipChars("knot_count ");
+            s.Take(knot_count);
             
             if( s.FailedQ() )
             {
@@ -154,33 +137,43 @@ public:
                 return;
             }
             
-            symbols = KnotSymbolList_T(symbol_count);
+            symbols = KnotSymbolList_T(knot_count);
         
             KnotSymbol_T K;
             K.c = static_cast<KnotSymbol_T::C_T>(crossing_count);
             
             Underlying_T<KnotSymbol_T::Coset_T> coset;
             
-            for( Id_T knot_id = 0; knot_id < symbols.size(); ++knot_id )
+            for( Id_T i = 0; i < symbols.size(); ++i )
             {
-                s.Take(K.id);
-                s.SkipChar(' ');
-                s.Take(K.altQ);
-                s.SkipChar(' ');
-                s.Take(coset);
-                K.coset = KnotSymbol_T::Coset_T(coset);
+                if( s.CurrentChar() == ' ' )
+                {
+                    s.SkipChar(' ');
+                    s.Take(coset);
+                    K.coset = KnotSymbol_T::Coset_T(coset);
+                }
+                else
+                {
+                    s.SkipChar('\n');
+                    s.Take(K.id);
+                    s.SkipChar(' ');
+                    s.Take(K.altQ);
+                    s.SkipChar(' ');
+                    s.Take(coset);
+                    K.coset = KnotSymbol_T::Coset_T(coset);
+                }
                 
                 if( s.FailedQ() )
                 {
-                    Msgr::eprint("Subtable", "Reading symbol ", knot_id, " from file \"", symbol_file, "\" failed. Current position = ", s.Position(), "; current character code = ", static_cast<int>(s.CurrentChar()), msg
+                    Msgr::eprint("Subtable", "Reading symbol ", i, " from file \"", symbol_file, "\" failed. Current position = ", s.Position(), "; current character code = ", static_cast<int>(s.CurrentChar()), msg
                     );
                     failedQ = true;
                     return;
                 }
-                symbols[knot_id] = K;
-                
-                s.SkipNewline();
+                symbols[i] = K;
             }
+            
+            s.SkipChar('\n');
             
             if( s.FailedQ() || std::cmp_equal(symbols.size(), 0) )
             {
@@ -190,7 +183,6 @@ public:
             }
         }
 
-        
         loadedQ = !failedQ;
     }
     

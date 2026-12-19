@@ -241,9 +241,9 @@ namespace Knoodle
             return a;
         }
         
-        std::vector<Id_T> InvariantsToSubklutters_Values() const
+        std::vector<Size_T> InvariantsToSubklutters_Values() const
         {
-            std::vector<Id_T> a( I_S.size() );
+            std::vector<Size_T> a( I_S.size() );
             
             Size_T i = 0;
             

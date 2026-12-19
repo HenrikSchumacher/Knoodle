@@ -39,9 +39,6 @@ void ResetPath()
     path_ptr = 2;
     Path(path_ptr) = PNIL;
     current = root;
-//    
-//    // DEBUGGING
-//    fill_buffer( &path[0], PNIL, max_path_size + Int{2});
 }
 
 template<bool verboseQ = false>

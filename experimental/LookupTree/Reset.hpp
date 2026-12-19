@@ -3,9 +3,6 @@ private:
 template<IntQ I_0, IntQ I_1>
 int Reset( I_0 key_count_, I_1 max_block_size_ = default_block_size )
 {
-//    // DEBUGGING
-//    logprint(MethodName("Reset"), "<", TypeName<I_0>, ",", TypeName<I_1>, ">");
-    
     loadedQ = false;
     failedQ = false;
     

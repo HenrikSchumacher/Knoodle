@@ -28,9 +28,7 @@ namespace Knoodle
         using Int   = Int_;
         using BReal = BReal_;
         
-        
-        // DEBUGGING
-        static constexpr bool countersQ = true;
+        static constexpr bool countersQ = false;
         
         using Base_T          = Link<Int>;
         using Class_T         = LinkEmbedding_Float;

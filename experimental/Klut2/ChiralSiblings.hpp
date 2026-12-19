@@ -76,9 +76,8 @@ static std::pair<Key_T,Chiral::Group> ToMaximalKey( cref<PlanarDiagram<ExtInt>> 
         if( k[g] > k[g_max] ) { g_max = g; }
     }
 
-    // DEBUGGING
-    
-    Check_ToMaximalKey(pd,k[g_max],Chiral::Group{g_max});
+//    // DEBUGGING
+//    Check_ToMaximalKey(pd,k[g_max],Chiral::Group{g_max});
     
     return {k[g_max], Chiral::Group{g_max}};
 }

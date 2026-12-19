@@ -76,8 +76,8 @@ int main()
         path / "Klutter",
         path / "Klut",
         {
-            .c_min            = 15,
-            .c_max            = 15,
+            .c_min            =  3,
+            .c_max            = 13,
             
             .thread_count     =  8,
             .embedding_trials =  2,
