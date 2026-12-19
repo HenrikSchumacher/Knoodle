@@ -240,96 +240,7 @@ public:
                 
         return byte_count;
     }
-    
-    Lut_T::FindResult_T FindId( cref<Key_T> key ) const
-    {
-        return lut.Find(key);
-    }
-    
-    KnotSymbol_T Symbol( Id_T id ) const
-    {
-        // TODO: Bound checks.
-        return symbols[id];
-    }
-    
-    /*!@brief Lookup the `key_count` keys in `keys` and write the resulting knot classes to `knot_symbols`.*/
-    void Find( cptr<Key_T> keys, mptr<KnotSymbol_T> knot_symbols, Size_T key_count ) const
-    {
-        PD_T pd (crossing_count);
-        pd.Unlock();
-        
-        // Create a lambda that allows us to reuse pd.
-        auto find = [&pd,this]( cref<Key_T> key ) -> KnotSymbol_T
-        {
-            Lut_T::FindResult_T r = lut.Find(key);
-            
-            // TODO: Compressed storage.
-            
-            switch( r.err )
-            {
-                case Flag_T::Success      : return symbols[r.val];
-                case Flag_T::NotLoaded    : return KnotSymbol_T::Invalid();
-                case Flag_T::Failed       : return KnotSymbol_T::Invalid();
-                case Flag_T::NotFound     : break;
-                case Flag_T::InvalidQuery : return KnotSymbol_T::Invalid();
-                default                   : return KnotSymbol_T::Invalid();
-            }
-            
-            ReadKey(pd,key);
-            
-            // g == Chiral::Group::m;
-            pd.ChiralityTransform(1,0);
-            
-            r = lut.Find(ToKey(pd));
-            
-            switch( r.err )
-            {
-                case Flag_T::Success      : return symbols[r.val] * Chiral::Group::m;
-                case Flag_T::NotFound     : break;
-                default                   : return KnotSymbol_T::Invalid();
-            }
-            
-            // g == Chiral::Group::mr;
-            pd.ChiralityTransform(0,1);
-            
-            r = lut.Find(ToKey(pd));
-            
-            switch( r.err )
-            {
-                case Flag_T::Success      : return symbols[r.val] * Chiral::Group::mr;
-                case Flag_T::NotFound     : break;
-                default                   : return KnotSymbol_T::Invalid();
-            }
-            
-            // g == Chiral::Group::r;
-            pd.ChiralityTransform(1,0);
-            
-            r = lut.Find(ToKey(pd));
-            
-            switch( r.err )
-            {
-                case Flag_T::Success      : return symbols[r.val] * Chiral::Group::r;
-                case Flag_T::NotFound     : break;
-                default                   : return KnotSymbol_T::Invalid();
-            }
-            
-            return KnotSymbol_T::Unknown();
-        };
-        
-        for( Size_T k = 0; k < key_count; ++k )
-        {
-            knot_symbols[k] = find(keys[k]);
-        }
-    }
-    
-    KnotSymbol_T Find( cref<Key_T> key ) const
-    {
-        KnotSymbol_T r;
-        
-        Find( &key, &r, Size_T{1} );
-        
-        return r;
-    }
+
     
     template<IntQ T = Lut_T::Byte_T, IntQ ExtInt = Size_T>
     Tensor2<T,ExtInt> Codes() const
@@ -342,14 +253,52 @@ public:
         return lut.Values();
     }
                    
-//    const StringList<NameList_T::Int> & KnotNames() const
-//    {
-//        return knot_names;
-//    }
-    
     const KnotSymbolList_T & KnotSymbols() const
     {
         return symbols;
+    }
+    
+    
+
+private:
+    
+    KnotSymbol_T FindFromMaximalKey( cref<std::pair<Key_T,Chiral::Group>> p ) const
+    {
+        const auto [key,g] = p;
+        
+        const Lut_T::FindResult_T r = lut.Find(key);
+        
+        switch( r.err )
+        {
+            case Flag_T::Success      : return symbols[r.val] / g;
+            case Flag_T::NotLoaded    : return KnotSymbol_T::Invalid();
+            case Flag_T::Failed       : return KnotSymbol_T::Invalid();
+            case Flag_T::NotFound     : return KnotSymbol_T::Unknown();
+            case Flag_T::InvalidQuery : return KnotSymbol_T::Invalid();
+            default                   : return KnotSymbol_T::Invalid();
+        }
+    }
+    
+public:
+    
+    /*!@brief Lookup from planar diagram.*/
+    template<IntQ ExtInt>
+    KnotSymbol_T Find( cref<PlanarDiagram<ExtInt>> pd ) const
+    {
+        return FindFromMaximalKey(ToMaximalKey(pd));
+    }
+    
+    /*!@brief Lookup from MacLeod code.*/
+    template<IntQ T>
+    KnotSymbol_T Find( cptr<T> s_mac_leod ) const
+    {
+        return FindFromMaximalKey(ToMaximalKey(s_mac_leod,crossing_count));
+    }
+    
+    /*!@brief Lookup from key.*/
+    KnotSymbol_T Find( cref<Key_T> key ) const
+    {
+        return FindFromMaximalKey(ToMaximalKey(key));
     }
     
 }; // class Subtable

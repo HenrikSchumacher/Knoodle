@@ -36,11 +36,6 @@ static void LongMacLeodCode_to_MacLeodCode(
     cptr<S> l_mac_leod, mptr<T> s_mac_leod, IntQ auto c_count
 )
 {
-//    TOOLS_PTIMER(timer,MethodName("LongMacLeodCode_to_MacLeodCode")
-//        + "<" + TypeName<S>
-//        + "," + TypeName<T>
-//        + ">");
-    
     const T n = static_cast<T>(c_count);
     const T m = static_cast<T>(T{2} * n);
     
@@ -63,11 +58,6 @@ static void MacLeodCode_to_LongMacLeodCode(
     cptr<S> s_mac_leod, mptr<T> l_mac_leod, IntQ auto c_count
 )
 {
-//    TOOLS_PTIMER(timer,MethodName("MacLeodCode_to_LongMacLeodCode")
-//        + "<" + TypeName<S>
-//        + "," + TypeName<T>
-//        + ">");
-    
     const T n = static_cast<T>(c_count);
     const T m = static_cast<T>(T{2} * n);
     

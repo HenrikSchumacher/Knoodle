@@ -300,6 +300,7 @@ static void LongMacLeodCode_WriteChiralSiblings(
  *
  * @param a_count Input length. (Number of arcs.)
  */
+
 template<IntQ T, IntQ ExtInt>
 static Chiral::Group LongMacLeodCode_MaximizeChiral(
     mptr<T> C_e , mptr<T> C_m, mptr<T> C_r, mptr<T> C_mr, ExtInt a_count
@@ -342,11 +343,9 @@ static Chiral::Group LongMacLeodCode_MaximizeChiral(
         else
         {
             // Nothing to be done.
-//            copy_buffer(C_e,C_e, m);
         }
         g = Chiral::Transform(Chiral::Group::e,m0,r);
     }
-
 
     return g;
 }

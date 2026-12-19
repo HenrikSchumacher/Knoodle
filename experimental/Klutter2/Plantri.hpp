@@ -178,6 +178,7 @@ void LoadPlantriPDCodes()
                     
                     for( UInt64 i = 0; i < i_max; ++i )
                     {
+                        // Here we require the guarantee that the crossings in `pd` are ordered exactly as in the key `input[p]`.
                         for( Int c = 0; c < crossing_count; ++c )
                         {
                             if( pd.CrossingRightHandedQ(c) != get_bit(i,c) )

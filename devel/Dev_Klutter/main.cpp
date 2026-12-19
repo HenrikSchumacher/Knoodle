@@ -76,7 +76,7 @@ int main()
         path / "Klutter",
         path / "Klut",
         {
-            .c_min            =  3,
+            .c_min            = 13,
             .c_max            = 13,
             
             .thread_count     =  8,
@@ -88,5 +88,3 @@ int main()
     
     return EXIT_SUCCESS;
 }
-
-// TODO: Kutter2::Subklutter::GenerateUnidentified -- check precision issue in Reapr.
